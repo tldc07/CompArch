@@ -781,10 +781,10 @@
 
     function renderInputs() {
       $('perf-classes-inputs').innerHTML = currentClasses.map((c, idx) => `
-        <div class="flex items-center gap-2 mb-2">
-          <input type="text" value="${esc(c.name)}" data-pc-name="${idx}" style="flex:1.4">
-          <input type="number" step="0.1" value="${+c.pct.toFixed(2)}" data-pc-pct="${idx}" style="width:78px" title="Tỉ lệ %">
-          <input type="number" step="0.1" value="${c.cpi}" data-pc-cpi="${idx}" style="width:72px" title="CPI">
+        <div class="mb-2" style="display:grid;grid-template-columns:minmax(0,1fr) 68px 62px;gap:6px;align-items:center">
+          <input type="text" value="${esc(c.name)}" data-pc-name="${idx}" style="width:100%;min-width:0">
+          <input type="number" step="0.1" value="${+c.pct.toFixed(2)}" data-pc-pct="${idx}" style="width:100%;min-width:0" title="Tỉ lệ %">
+          <input type="number" step="0.1" value="${c.cpi}" data-pc-cpi="${idx}" style="width:100%;min-width:0" title="CPI">
         </div>
       `).join('');
 
@@ -923,7 +923,7 @@
     if (state.mode === 'vm') {
       const vm = C.simulatePageReplacement(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3', state.frames || 3, state.algo || 'LRU');
       body.innerHTML = `
-        <div class="flex gap-2 mb-2 items-center">
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
           <button class="btn btn-sm ${vm.algo==='LRU'?'btn-primary':''}" data-vm-algo="LRU">LRU</button>
           <button class="btn btn-sm ${vm.algo==='FIFO'?'btn-primary':''}" data-vm-algo="FIFO">FIFO</button>
           <span class="text-sm text-muted">Chuỗi: <code>${esc(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3')}</code></span>
@@ -964,9 +964,9 @@
       const idx = Math.max(0, Math.min(steps.length - 1, state.stackStep ?? 0));
       const cur = steps[idx];
       body.innerHTML = `
-        <div class="flex justify-between items-center mb-2">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
           <span class="badge badge-violet">Stack &amp; jal / jr $ra</span>
-          <div class="flex gap-2 items-center">
+          <div class="flex flex-wrap gap-2 items-center">
             <button class="btn btn-sm" data-stk-prev ${idx<=0?'disabled':''}>◀</button>
             <span class="badge badge-cyan">${idx+1}/${steps.length}</span>
             <button class="btn btn-sm" data-stk-next ${idx>=steps.length-1?'disabled':''}>▶</button>
@@ -1044,7 +1044,7 @@
     if (state.mode === 'banks') {
       const mb = C.analyzeMemoryBanks(state.bankAddr || '0x0FE12C3D', state.busBits || 32);
       body.innerHTML = `
-        <div class="flex gap-2 mb-2 items-center">
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
           <button class="btn btn-sm ${mb.busBits===32?'btn-primary':''}" data-bk-bus="32">Bus 32-bit (4 Banks)</button>
           <button class="btn btn-sm ${mb.busBits===64?'btn-primary':''}" data-bk-bus="64">Bus 64-bit (8 Banks)</button>
         </div>

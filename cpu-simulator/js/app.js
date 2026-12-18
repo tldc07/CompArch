@@ -158,7 +158,7 @@
         <div class="sim-walkthrough-box${wasExpanded ? ' expanded' : ''}">
           <div class="sim-walkthrough-header">
             <div class="sim-walkthrough-title">📖 ${esc(title)}</div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               ${subtitle ? `<span class="badge badge-emerald">${esc(subtitle)}</span>` : ''}
               <button type="button" class="btn btn-sm" data-wt-toggle>${wasExpanded ? '⤡ Thu gọn' : '⤢ Mở rộng'}</button>
             </div>
@@ -419,7 +419,7 @@ add $t5, $t1, $t4`
                 <button class="stage-pill ${state.scStage===st?'active-'+st:''}" data-sc-stage="${st}">${st==='ALL'?'Toàn bộ':st}</button>
               `).join('')}
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button class="btn btn-sm ${state.scShowCrit?'btn-rose':''}" data-sc-crit>⚡ Critical Path</button>
               <button class="btn btn-sm" data-sc-prev ${state.scStepIdx<=0?'disabled':''}>◀</button>
               <span class="badge badge-cyan">Lệnh ${total?state.scStepIdx+1:0}/${total}</span>
@@ -482,7 +482,7 @@ add $t5, $t1, $t4`
               <span class="badge badge-amber">RAW Hazards: ${res.rawHazards.length}</span>
               <span class="badge badge-violet">Speedup vs Multi: ${res.speedupVsMulti}×</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button class="btn btn-sm" data-pp-prev ${state.pipeCC<=1?'disabled':''}>◀ CC</button>
               <span class="badge badge-emerald">CC ${state.pipeCC}/${res.totalCycles}</span>
               <button class="btn btn-sm" data-pp-next ${state.pipeCC>=res.totalCycles?'disabled':''}>CC ▶</button>
@@ -876,7 +876,7 @@ add $t5, $t1, $t4`
       if (!box || !doc) return;
       const isAct = stepData?.activeBlocks[id];
       box.innerHTML = `
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <strong>${esc(doc.title)}</strong>
           <span class="badge ${isAct?'badge-emerald':'badge-rose'}">${isAct?'ĐANG THAM GIA':'KHÔNG DÙNG Ở LỆNH NÀY'} · ${doc.stage}</span>
         </div>
@@ -1620,7 +1620,7 @@ add $t5, $t1, $t4`
         if (chosen !== undefined) stCls = chosen === q.correct ? ' answered-correct' : ' answered-wrong';
         return `
           <div class="exam-list-item ${q.id===selectedId?'selected':''}${stCls}" data-qid="${q.id}">
-            <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <span class="badge badge-cyan">${esc(q.source)}</span>
               ${chosen !== undefined ? (chosen === q.correct ? '<span class="badge badge-emerald">✓ Đúng</span>' : '<span class="badge badge-rose">✕ Sai</span>') : ''}
             </div>
@@ -2695,7 +2695,7 @@ add $t5, $t1, $t4`
                 <span class="badge" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-secondary)">${esc(codeText)}</span>
                 <span class="mr-name">${esc(ins.name)}</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 ${ins.sample ? `<button class="btn btn-sm btn-emerald" data-mr-decode="${esc(ins.sample)}" title="Gửi lệnh mẫu sang công cụ Giải mã 32-bit">🔢 Giải mã</button>` : ''}
                 <button class="btn btn-sm" data-mr-copy="${esc(ins.syntax)}" title="Sao chép cú pháp">📋 Copy</button>
               </div>
