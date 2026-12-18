@@ -286,7 +286,8 @@ body[data-style="cartoon"] .app-header {
 body[data-style="cartoon"] .card,
 body[data-style="cartoon"] .theory-handbook-bar,
 body[data-style="cartoon"] .ex-type-card,
-body[data-style="cartoon"] .mr-inst-card {
+body[data-style="cartoon"] .mr-inst-card,
+body[data-style="cartoon"] .sim-walkthrough-box {
   border: 2.5px solid var(--border-ink);
   box-shadow: 5px 5px 0 var(--border-ink);
 }
@@ -391,6 +392,7 @@ body[data-style="sketch"] .card,
 body[data-style="sketch"] .theory-handbook-bar,
 body[data-style="sketch"] .ex-type-card,
 body[data-style="sketch"] .mr-inst-card,
+body[data-style="sketch"] .sim-walkthrough-box,
 body[data-style="sketch"] .callout {
   border: 2px solid var(--border-ink);
   border-radius: 22px 6px 20px 8px / 7px 20px 6px 18px;

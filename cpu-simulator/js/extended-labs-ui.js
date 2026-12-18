@@ -299,6 +299,49 @@
       };
     }
 
+    let lastCacheState = {};
+    function updateCacheWalkthrough() {
+      if (!window.AppBridge?.renderWalkthroughBox || !$('cache-walkthrough')) return;
+      const { geom, split, trace, cperfParams, cperfRes, vm } = lastCacheState;
+      if (!geom || !split || !trace) return;
+      const traceSummary = trace.steps.slice(0, 12).map(st =>
+        `- **Bước ${st.step}** (\`${st.addr}\` / \`${st.hex}\`): Block \`${st.blockAddr}\` → Set \`${st.index}\`, Tag \`${st.tag}\` ⇒ **${st.outcome}**${st.evicted ? ` *(đuổi Block \`${st.evicted.blockAddr}\`, Tag \`${st.evicted.tag}\` theo ${trace.replacement})*` : ''}`
+      ).join('\n') + (trace.steps.length > 12 ? `\n- *(...còn ${trace.steps.length - 12} bước nữa trong bảng phía trên)*` : '');
+
+      const steps = [
+        {
+          title: 'Bước 1 — Tính Hình học Cache & Tổng số Bit phần cứng',
+          badge: `T=${geom.tagBits} · I=${geom.indexBits} · O=${geom.offsetBits}`,
+          body: `• Số Block: $B = \\frac{${geom.cacheSizeBytes}}{${geom.blockSizeBytes}} = \\mathbf{${geom.numBlocks}}$ blocks; Ánh xạ **${geom.mapping}** ($K=${geom.ways}$) ⇒ Số Set: $S = \\frac{${geom.numBlocks}}{${geom.ways}} = \\mathbf{${geom.numSets}}$ sets.\n• Phân chia ${geom.addrBits} bit địa chỉ (đơn vị truy xuất ${geom.accessUnitBytes}B): **Offset** = \`${geom.offsetBits} bit\`, **Index** = \`${geom.indexBits} bit\`, **Tag** = \`${geom.tagBits} bit\`.\n• **Tổng số bit phần cứng (${geom.writePolicy}):** $${geom.numBlocks} \\times (${geom.dataBitsPerBlock}\\text{ data} + ${geom.tagBits}\\text{ tag} + ${geom.validBits}\\text{ V}${geom.dirtyBits ? ' + 1\\text{ D}' : ''}) = \\mathbf{${geom.totalBits.toLocaleString()}\\text{ bits}}$ (\`${geom.totalKbits} Kbit\`).`
+        },
+        {
+          title: `Bước 2 — Tách địa chỉ mẫu ${split.hex} (${split.addr})`,
+          badge: `Set ${split.index}`,
+          body: `• Chuỗi nhị phân: \`${split.bin}\`.\n• Cắt từ trái sang phải → **Tag** = \`${split.tagBin || '—'}\` (**${split.tag}**), **Index (Set)** = \`${split.indexBin || '0'}\` (**Set ${split.index}**), **Offset** = \`${split.offsetBin || '0'}\` (**${split.offset}**).`
+        },
+        {
+          title: `Bước 3 — Mô phỏng từng bước Hit / Miss (${trace.replacement})`,
+          badge: `Hit ${trace.hits}/${trace.total} (${trace.hitRate}%)`,
+          tone: 'ok',
+          body: traceSummary || 'Chưa có địa chỉ nào trong chuỗi truy xuất.'
+        }
+      ];
+
+      if (cperfParams && cperfRes) {
+        steps.push({
+          title: 'Bước 4 — Tính CPI có Stall Bộ nhớ (L1 / L1+L2) & Virtual Memory',
+          badge: cperfParams.useL2 ? `L1+L2 CPI = ${cperfRes.cpiWithL2}` : `L1 CPI = ${cperfRes.cpiL1Only}`,
+          body: `• **Miss Penalty:** $${cperfParams.mainMemNs}\\text{ ns} \\times ${cperfParams.freqGHz}\\text{ GHz} = \\mathbf{${cperfRes.missPenaltyCycles}\\text{ CC}}$; **Combined Miss/Inst** = \`${+(cperfRes.combinedMissPerInst * 100).toFixed(3)}%\`.\n• **CPI chỉ có L1** = **\`${cperfRes.cpiL1Only}\`** (AMAT L1 = \`${cperfRes.amatL1} CC\`); ${cperfParams.useL2 ? `thêm **L2 Cache (${cperfParams.l2IsLocalRate ? 'Local' : 'Global'} ${cperfParams.l2GlobalMissPct}%)** ⇒ **CPI mới = \`${cperfRes.cpiWithL2}\`** (tăng tốc **${cperfRes.speedupL2vsL1}×**).` : 'chưa bật L2 Cache.'}${vm ? `\n• **Virtual Memory (${vm.algo}, ${vm.numFrames} frames):** **${vm.faults} Page Faults** (${vm.faultRate}%) và **${vm.hits} Hits** (${vm.hitRate}%) trên ${vm.total} lần truy trang.` : ''}`
+        });
+      }
+
+      window.AppBridge.renderWalkthroughBox($('cache-walkthrough'), {
+        title: 'Giải thích từng bước Hệ thống Cache, Hit/Miss & Hiệu suất Bộ nhớ',
+        subtitle: `${geom.mapping} • ${geom.cacheSizeBytes >= 1024 ? (geom.cacheSizeBytes / 1024) + 'KB' : geom.cacheSizeBytes + 'B'}`,
+        steps
+      });
+    }
+
     function renderCache() {
       const cfg = readGeomCfg();
       const geom = C.computeCacheGeometry(cfg);
@@ -306,6 +349,10 @@
       const trace = C.simulateCacheTrace(cfg, $('cache-trace-input').value, $('cache-repl').value);
       $('cache-geom-output').innerHTML = renderCacheGeometryHTML(geom, split);
       $('cache-trace-output').innerHTML = renderCacheTraceHTML(trace);
+      lastCacheState.geom = geom;
+      lastCacheState.split = split;
+      lastCacheState.trace = trace;
+      updateCacheWalkthrough();
       window.AppBridge?.notifyContext();
     }
 
@@ -324,11 +371,16 @@
       };
       const res = C.calculateCachePerf(params);
       $('cperf-output').innerHTML = renderCachePerfHTML(params, res);
+      lastCacheState.cperfParams = params;
+      lastCacheState.cperfRes = res;
+      updateCacheWalkthrough();
     }
 
     function renderVM() {
       const vm = C.simulatePageReplacement($('vm-pages-input').value, Number($('vm-frames-input').value) || 3, $('vm-algo-select').value);
       $('vm-output').innerHTML = renderVMHTML(vm);
+      lastCacheState.vm = vm;
+      updateCacheWalkthrough();
     }
 
     function renderBanksAndCS() {
@@ -418,6 +470,42 @@
       });
     }
 
+    let lastISA = {};
+    function updateISAWalkthrough() {
+      if (!window.AppBridge?.renderWalkthroughBox || !$('isa-walkthrough')) return;
+      const { memRes, stackCur, stackIdx, stackLen, reach } = lastISA;
+      if (!memRes) return;
+      const steps = [
+        {
+          title: `Bước 1 — Đọc/Ghi Bộ nhớ Byte: ${state.op} $t0, ${state.offset}($s0)`,
+          badge: memRes.ok ? memRes.resultHex : 'Alignment Error',
+          tone: memRes.ok ? 'ok' : 'warn',
+          body: memRes.ok
+            ? `• Địa chỉ hiệu dụng: \`EA = $s0 + offset\` = \`${state.regS0} + ${state.offset}\` = **\`${memRes.effAddr}\`** (kích thước ${memRes.size} byte — hợp lệ căn biên!).\n• Chế độ **${state.endian === 'big' ? 'Big-Endian (MSB ở địa chỉ thấp nhất)' : 'Little-Endian (LSB ở địa chỉ thấp nhất)'}** ⇒ ${memRes.explanation}\n• Kết quả thanh ghi / bộ nhớ: **\`${memRes.resultHex}\`**.`
+            : `• Địa chỉ hiệu dụng: \`EA = $s0 + offset\` = \`${state.regS0} + ${state.offset}\` = **\`${memRes.effAddr}\`**.\n• **⛔ Lỗi:** ${memRes.error}`
+        }
+      ];
+      if (stackCur) {
+        steps.push({
+          title: `Bước 2 — Truy vết Stack ($sp) & Thủ tục jal / jr $ra (Bước ${stackIdx + 1}/${stackLen})`,
+          badge: `PC = ${stackCur.pc}`,
+          body: `• Lệnh đang thực thi: \`${stackCur.inst}\`.\n• Trạng thái sau lệnh: \`Next PC = ${stackCur.nextPC}\`, \`$ra = ${stackCur.ra}\`, \`$sp = ${stackCur.sp}\`.\n• Diễn giải: ${stackCur.note}`
+        });
+      }
+      if (reach) {
+        steps.push({
+          title: 'Bước 3 — Tầm với Nhảy / Rẽ nhánh từ PC hiện tại',
+          badge: reach.pcHex,
+          body: `• Từ \`PC = ${reach.pcHex}\` (\`PC + 4 = ${reach.pcPlus4Hex}\`, 4 bit cao \`${reach.top4Bits}\`):\n• **Branch (\`beq/bne\`):** nhảy tương đối ${reach.branchRangeInst} (\`${reach.minBranchHex} .. ${reach.maxBranchHex}\`).\n• **Jump (\`j/jal\`):** nhảy trong vùng 256 MB \`${reach.jumpSegStartHex} .. ${reach.jumpSegEndHex}\`${reach.jTargetHex ? `; với mã \`${$('isa-jword-reach')?.value}\` ⇒ **\`PC mới = ${reach.jTargetHex}\`**` : ''}.`
+        });
+      }
+      window.AppBridge.renderWalkthroughBox($('isa-walkthrough'), {
+        title: 'Giải thích từng bước Bộ nhớ Byte, Endianness, Stack & Địa chỉ Nhảy',
+        subtitle: `${state.endian === 'big' ? 'Big-Endian' : 'Little-Endian'} • ${state.op}`,
+        steps
+      });
+    }
+
     function renderMem() {
       const res = I.executeMemOp({
         op: state.op,
@@ -433,6 +521,8 @@
       $('isa-mem-result').innerHTML = res.ok
         ? `<div class="callout callout-emerald"><strong>${state.op} $t0, ${state.offset}($s0)</strong> (${state.endian === 'big' ? 'Big-Endian' : 'Little-Endian'}) ⇒ <code class="mono" style="font-size:15px">${res.resultHex}</code><div class="mt-2">${window.GeminiTutor.formatMarkdown(res.explanation)}</div></div>`
         : `<div class="callout callout-rose"><strong>⛔ LỖI THỰC THI:</strong> ${window.GeminiTutor.formatMarkdown(res.error)}</div>`;
+      lastISA.memRes = res;
+      updateISAWalkthrough();
       window.AppBridge?.notifyContext();
     }
 
@@ -461,6 +551,10 @@
             : cur.stack.map(slot => `<div class="flex justify-between items-center mono" style="padding:8px 12px;border:2px solid var(--emerald);background:var(--emerald-dim);border-radius:8px"><span>${slot.addr} ← $sp</span><strong>${slot.label}: ${slot.val}</strong></div>`).join('')}
         </div>
       `;
+      lastISA.stackCur = cur;
+      lastISA.stackIdx = state.stackStep;
+      lastISA.stackLen = steps.length;
+      updateISAWalkthrough();
     }
 
     function renderReach() {
@@ -472,6 +566,8 @@
           <tr><td><strong>Lệnh Jump (j / jal)</strong></td><td>Nhảy trong cùng vùng 256MB xác định bởi 4 bit cao <code>${r.top4Bits}</code>:<br><span class="mono text-muted">${r.jumpSegStartHex} .. ${r.jumpSegEndHex}</span>${r.jTargetHex ? `<br>Mã máy <code>${esc($('isa-jword-reach').value)}</code> ⇒ <strong>PC mới = ${r.jTargetHex}</strong>` : ''}</td></tr>
         </table>
       `;
+      lastISA.reach = r;
+      updateISAWalkthrough();
     }
 
     $('isa-endian')?.addEventListener('change', (e) => { state.endian = e.target.value; renderMem(); });
@@ -511,11 +607,54 @@
     if (!$('fp-output')) return;
 
     let lastInfo = null;
+    let lastArith = null;
+    let lastHw = null;
+
+    function updateFPWalkthrough() {
+      if (!window.AppBridge?.renderWalkthroughBox || !$('fp-walkthrough') || !lastInfo) return;
+      const steps = [
+        {
+          title: `Bước 1 — Giải mã Chuẩn IEEE 754 (${lastInfo.precision}-bit): ${lastInfo.hex}`,
+          badge: lastInfo.valueStr,
+          tone: 'ok',
+          body: `• Tách bit: **Sign** = \`${lastInfo.signBit}\` (${lastInfo.signBit === '1' ? 'Âm −' : 'Dương +'}), **Exponent** = \`${lastInfo.expStr}\` (thập phân \`${lastInfo.expRaw}\`, trừ Bias \`${lastInfo.bias}\` ⇒ số mũ thực $e = ${lastInfo.expUnbiased}$), **Fraction** = \`${lastInfo.fracStr.slice(0, 23)}${lastInfo.fracStr.length > 23 ? '...' : ''}\`.\n• Phân loại: **${lastInfo.category}**.\n• Công thức: \`${lastInfo.formula}\` ⇒ **\`${lastInfo.valueStr}\`** (đổi dấu bằng XOR bit dấu: \`${lastInfo.flippedHex}\`).`
+        }
+      ];
+      if (lastArith) {
+        steps.push({
+          title: `Bước 2 — Số nguyên Bù 2 (${lastArith.bits}-bit): ${lastArith.aS} ${lastArith.op === 'add' ? '+' : '−'} ${lastArith.bS}`,
+          badge: lastArith.overflow ? 'OVERFLOW!' : 'Không tràn',
+          tone: lastArith.overflow ? 'warn' : '',
+          body: `• Biểu diễn nhị phân: \`${lastArith.aBin} ${lastArith.op === 'add' ? '+' : '−'} ${lastArith.bBin} = ${lastArith.resBin}\` (lưu trong ${lastArith.bits}-bit: **${lastArith.wrappedResult}**, đúng toán học: **${lastArith.trueResult}**).\n• Kết luận: ${lastArith.reason}\n• Với \`div ${lastArith.aS}, ${lastArith.bS}\`: Thương vào **\`LO = ${lastArith.div.lo}\`** (\`mflo\`), Số dư vào **\`HI = ${lastArith.div.hi}\`** (\`mfhi\`); \`mult\` cho tích 64-bit = \`${lastArith.mult.prod64}\`.`
+        });
+      }
+      if (lastHw) {
+        const hwBody = lastHw.mode === 'div'
+          ? `• Thực hiện **Chia phục hồi 4-bit** cho \`${lastHw.res.dividend} ÷ ${lastHw.res.divisor}\` qua ${lastHw.res.steps.length - 1} bước:\n` +
+            lastHw.res.steps.slice(1).map(s => `- **Vòng ${s.iter}:** ${s.action} → \`Q=${s.quotientBin}\`, \`Rem=${s.remBin} (${s.remVal})\``).join('\n') +
+            `\n• **Kết quả cuối:** Thương **\`Q = ${lastHw.res.quotient}\`**, Số dư **\`R = ${lastHw.res.remainder}\`**.`
+          : `• Thực hiện **Nhân Shift-Add 4-bit** cho \`${lastHw.res.a} × ${lastHw.res.b}\` qua ${lastHw.res.steps.length - 1} bước:\n` +
+            lastHw.res.steps.slice(1).map(s => `- **Vòng ${s.iter}:** ${s.action} → \`Product=${s.productBin} (${s.productDec})\``).join('\n') +
+            `\n• **Kết quả cuối:** **\`${lastHw.res.result}\`** (\`${lastHw.res.resultBin}₂\`).`;
+        steps.push({
+          title: `Bước 3 — Từng vòng lặp Phần cứng ${lastHw.mode === 'div' ? 'Chia phục hồi (Restoring Division)' : 'Nhân dịch bit (Shift-Add)'}`,
+          badge: lastHw.mode === 'div' ? `Q=${lastHw.res.quotient}, R=${lastHw.res.remainder}` : `=${lastHw.res.result}`,
+          body: hwBody
+        });
+      }
+      window.AppBridge.renderWalkthroughBox($('fp-walkthrough'), {
+        title: 'Giải thích từng bước IEEE 754, Tràn số Bù 2 & Thuật toán Nhân/Chia',
+        subtitle: `IEEE 754 ${lastInfo.precision}-bit • ${lastInfo.hex}`,
+        steps
+      });
+    }
+
     function renderFromDec() {
       const prec = Number($('fp-precision').value) || 32;
       lastInfo = A.decimalToIEEE754($('fp-dec-input').value, prec);
       $('fp-hex-input').value = lastInfo.hex;
       $('fp-output').innerHTML = renderIEEE754HTML(lastInfo);
+      updateFPWalkthrough();
       window.AppBridge?.notifyContext();
     }
 
@@ -524,11 +663,13 @@
       lastInfo = A.hexToIEEE754($('fp-hex-input').value, prec);
       $('fp-dec-input').value = lastInfo.valueStr;
       $('fp-output').innerHTML = renderIEEE754HTML(lastInfo);
+      updateFPWalkthrough();
       window.AppBridge?.notifyContext();
     }
 
     function renderArith() {
       const r = A.analyzeIntegerArith(Number($('ar-a').value) || 0, Number($('ar-b').value) || 0, $('ar-op').value, Number($('ar-bits').value) || 8);
+      lastArith = r;
       $('ar-output').innerHTML = `
         <div class="callout ${r.overflow ? 'callout-rose' : 'callout-emerald'}">
           <strong>${r.aS} ${r.op === 'add' ? '+' : '−'} ${r.bS}</strong> (${r.bits}-bit bù 2):
@@ -541,6 +682,7 @@
           <div class="metric-card"><div class="metric-label">mult $t0, $t1 (64-bit)</div><div class="metric-value" style="color:var(--emerald)">${r.mult.prod64}</div><div class="metric-sub">HI=${r.mult.hi}, LO=${r.mult.lo}</div></div>
         </div>
       `;
+      updateFPWalkthrough();
     }
 
     $('fp-dec-btn')?.addEventListener('click', renderFromDec);
@@ -566,6 +708,11 @@
       const b = Number($('hw-m-b')?.value) ?? 3;
       const mode = $('hw-m-mode')?.value || 'mul';
       $('hw-mult-output').innerHTML = renderMultDivHWHTML(a, b, mode);
+      lastHw = {
+        mode,
+        res: mode === 'div' ? A.simulateRestoringDivision(a, b, 4) : A.simulateShiftAddMultiply(a, b, 4)
+      };
+      updateFPWalkthrough();
     }
 
     ['ar-a', 'ar-b', 'ar-op', 'ar-bits'].forEach(id => $(id)?.addEventListener('input', renderArith));
@@ -667,6 +814,41 @@
           <strong>Speedup tổng thể = ${am.speedup}×</strong> (giảm ${am.savedPct}% thời gian; giới hạn trần nếu S → ∞ là <strong>${am.maxSpeedup}×</strong>).
         </div>
       `;
+
+      if (window.AppBridge?.renderWalkthroughBox && $('perf-walkthrough')) {
+        const cpiTerms = res.analysis.map(r => `${+r.pct.toFixed(2)}\\% \\times ${r.cpi}`).join(' + ');
+        const invLines = res.analysis.map(r =>
+          `- **${r.name}** (chiếm ${r.timeSharePct}% thời gian, trần cải tiến tối đa \`${r.maxTheoreticalSpeedup}×\`): để đạt **${res.targetSpeedup}×** ⇒ ${r.feasible ? `cần giảm CPI từ \`${r.cpi}\` xuống **\`${r.reqNewCPI}\`** *(Khả thi!)*` : '**BẤT KHẢ THI** *(tổng đóng góp của các nhóm lệnh khác đã vượt mức `CPI mục tiêu`!)*'}`
+        ).join('\n');
+
+        window.AppBridge.renderWalkthroughBox($('perf-walkthrough'), {
+          title: 'Giải thích từng bước tính Weighted CPI, CPU Time & Amdahl',
+          subtitle: `AvgCPI = ${res.avgCPI} @ ${res.freqGHz} GHz`,
+          steps: [
+            {
+              title: 'Bước 1 — Tính CPI trung bình có trọng số (Weighted CPI)',
+              badge: `CPI = ${res.avgCPI}`,
+              body: `$$\\text{CPI}_{\\text{avg}} = \\sum (f_i \\times \\text{CPI}_i) = ${cpiTerms} = \\mathbf{${res.avgCPI}}$$`
+            },
+            {
+              title: 'Bước 2 — Tính Tổng số chu kỳ & Thời gian thực thi CPU',
+              badge: `${res.totalCycles.toLocaleString()} CC`,
+              body: `• **Tổng chu kỳ:** $\\text{Cycles} = \\text{IC} \\times \\text{CPI}_{\\text{avg}} = ${res.totalIC.toLocaleString()} \\times ${res.avgCPI} = \\mathbf{${res.totalCycles.toLocaleString()}\\text{ CC}}$.\n• **Thời gian CPU:** $T_{\\text{CPU}} = \\frac{\\text{Cycles}}{f} = \\frac{${res.totalCycles.toLocaleString()}}{${res.freqGHz}\\text{ GHz}} = \\mathbf{${res.execTimeSec >= 0.001 ? res.execTimeSec.toFixed(4) + ' s' : res.execTimeNs + ' ns'}}$.`
+            },
+            {
+              title: `Bước 3 — Bài toán ngược Amdahl (Mục tiêu tăng tốc ${res.targetSpeedup}×)`,
+              badge: `CPI mục tiêu = ${res.targetNewAvgCPI}`,
+              tone: res.analysis.some(r => r.feasible) ? 'ok' : 'warn',
+              body: `• Để toàn chương trình nhanh gấp **${res.targetSpeedup}×**, CPI trung bình mới tối đa là: $\\text{CPI}_{\\text{mục tiêu}} = \\frac{${res.avgCPI}}{${res.targetSpeedup}} = \\mathbf{${res.targetNewAvgCPI}}$.\n${invLines}`
+            },
+            {
+              title: `Bước 4 — Áp dụng Định luật Amdahl thuận (F = ${$('amdahl-f').value}%, S = ${$('amdahl-s').value}×)`,
+              badge: `${am.speedup}×`,
+              body: `$$\\text{Speedup} = \\frac{1}{(1 - ${am.F}) + \\frac{${am.F}}{${am.S}}} = \\mathbf{${am.speedup}\\times} \\qquad \\text{Speedup}_{\\max} = \\frac{1}{1 - ${am.F}} = \\mathbf{${am.maxSpeedup}\\times}$$\nTiết kiệm được **${am.savedPct}%** tổng thời gian thực thi.`
+            }
+          ]
+        });
+      }
       window.AppBridge?.notifyContext();
     }
 

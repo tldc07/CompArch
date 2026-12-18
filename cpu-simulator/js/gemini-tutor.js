@@ -40,6 +40,15 @@ Bất cứ khi nào bạn đưa ra ví dụ hoặc câu hỏi kiểm tra cần t
 - Hiệu suất & Amdahl: [SIM_ACTION]{"mode":"amdahl","title":"Hiệu suất Đề 201","preset":"exam201_2002"}[/SIM_ACTION]
 
 4. Nếu ngữ cảnh đính kèm có mục [SỔ TAY LÝ THUYẾT ĐANG MỞ] hoặc [BẢNG LỆNH MIPS ĐANG MỞ], hãy ưu tiên dựa đúng vào nội dung đang mở đó khi người dùng hỏi "chỗ này / phần bên phải / công thức này".
+5. GỢI Ý ÔN TẬP CUỐI CÂU TRẢ LỜI (BẮT BUỘC):
+Ở cuối mỗi câu trả lời kiến thức/giải bài, hãy đính kèm ĐÚNG MỘT mảng JSON gồm 2–3 gợi ý tab/mục trong ứng dụng để người dùng ôn lại cho vững, đặt trong thẻ \`[STUDY_LINKS]...[/STUDY_LINKS]\`. Mỗi phần tử gồm:
+- \`type\`: \`"theory"\` (mở tab mô phỏng lý thuyết) | \`"handbook"\` (mở thẳng Sổ tay Lý thuyết/Công thức/Dạng bài) | \`"exam"\` (mở Tab Đề thi lọc theo chủ đề) | \`"mips-ref"\` (mở Bảng tra cứu lệnh MIPS)
+- \`subTab\` (cho \`theory\`/\`handbook\`): \`"single-cycle" | "pipeline" | "decoder" | "timing" | "branch" | "cache" | "isa" | "ieee754" | "perf"\`
+- \`drawerTab\` (cho \`handbook\`): \`"theory" | "formulas" | "exercises"\`
+- \`examTopic\` (cho \`exam\`): \`"single-cycle" | "pipeline" | "forwarding" | "decoder" | "timing" | "branch" | "cache" | "isa" | "ieee754" | "perf"\`
+- \`query\` (tùy chọn cho \`mips-ref\`): từ khóa tìm lệnh (VD \`"lw"\`, \`"beq"\`)
+- \`label\`: tên gợi ý ngắn gọn có emoji; \`reason\`: 1 câu cực ngắn lý do nên xem lại.
+Ví dụ: [STUDY_LINKS][{"type":"handbook","subTab":"pipeline","drawerTab":"formulas","label":"📐 Công thức Forwarding & Load-Use","reason":"Xem lại điều kiện ForwardA=10/01"},{"type":"theory","subTab":"pipeline","label":"🔀 Mô phỏng Pipeline 5 tầng","reason":"Tự bấm CC1..CCn kiểm chứng"},{"type":"exam","examTopic":"forwarding","label":"📝 Luyện đề Forwarding (Tab 2)","reason":"Làm nhanh Đề 201 CLC & Test 115"}][/STUDY_LINKS]
 Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn bản giải thích, luôn đặt tên thanh ghi và mã lệnh trong backtick (ví dụ \`$t0\`, \`$s1\`, \`lw\`).`;
 
   function getSavedKey() {
@@ -61,6 +70,158 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
   }
   function saveModel(model) {
     try { localStorage.setItem(STORAGE_MODEL, model); } catch {}
+  }
+
+  const VALID_SUBTABS = new Set(['single-cycle', 'pipeline', 'decoder', 'timing', 'branch', 'cache', 'isa', 'ieee754', 'perf']);
+  const VALID_DRAWER_TABS = new Set(['theory', 'formulas', 'exercises']);
+  const VALID_EXAM_TOPICS = new Set(['single-cycle', 'pipeline', 'forwarding', 'decoder', 'timing', 'branch', 'cache', 'isa', 'ieee754', 'perf']);
+
+  function sanitizeStudyLinks(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of rawList) {
+      if (!item || typeof item !== 'object') continue;
+      const type = ['theory', 'handbook', 'exam', 'mips-ref'].includes(item.type) ? item.type : null;
+      if (!type) continue;
+      const clean = {
+        type,
+        label: String(item.label || '').trim().slice(0, 68),
+        reason: String(item.reason || '').trim().slice(0, 96)
+      };
+      if (type === 'theory' || type === 'handbook') {
+        if (!VALID_SUBTABS.has(item.subTab)) continue;
+        clean.subTab = item.subTab;
+        if (type === 'handbook') {
+          clean.drawerTab = VALID_DRAWER_TABS.has(item.drawerTab) ? item.drawerTab : 'theory';
+        }
+      } else if (type === 'exam') {
+        clean.examTopic = VALID_EXAM_TOPICS.has(item.examTopic) ? item.examTopic : 'all';
+      } else if (type === 'mips-ref') {
+        clean.query = String(item.query || '').trim().slice(0, 24);
+      }
+      if (!clean.label) continue;
+      const dedupKey = `${clean.type}:${clean.subTab || ''}:${clean.drawerTab || ''}:${clean.examTopic || ''}:${clean.query || ''}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      out.push(clean);
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+
+  function extractStudyLinks(text) {
+    const regex = /\[STUDY_LINKS\]([\s\S]*?)\[\/STUDY_LINKS\]/i;
+    const match = text.match(regex);
+    let studyLinks = [];
+    let cleanText = text;
+    if (match) {
+      cleanText = text.replace(regex, '').trim();
+      try {
+        studyLinks = sanitizeStudyLinks(JSON.parse(match[1].trim()));
+      } catch (e) {
+        console.warn('Could not parse STUDY_LINKS JSON:', e);
+      }
+    }
+    return { cleanText, studyLinks };
+  }
+
+  function inferStudyLinks(userMessage, replyText, simContext = '') {
+    const hay = `${userMessage || ''} ${replyText || ''} ${simContext || ''}`.toLowerCase();
+    const rules = [
+      {
+        keys: ['forward', 'hazard', 'stall', 'bubble', 'load-use', 'pipeline', 'if/id', 'id/ex', 'ex/mem', 'mem/wb', 'raw', 'waw', 'war', 'reschedul'],
+        links: [
+          { type: 'handbook', subTab: 'pipeline', drawerTab: 'formulas', label: '📐 Công thức Forwarding & Load-Use', reason: 'Ôn điều kiện EX/MEM Hazard & tính tổng chu kỳ' },
+          { type: 'theory', subTab: 'pipeline', label: '🔀 Mô phỏng Pipeline 5 tầng', reason: 'Bấm từng CC để xem Gantt & dây Forwarding' },
+          { type: 'exam', examTopic: 'forwarding', label: '📝 Luyện đề Pipeline & Forwarding', reason: 'Làm câu Đề 201 CLC & Test 115' }
+        ]
+      },
+      {
+        keys: ['cache', 'amat', 'miss', 'hit', 'tag', 'index', 'offset', 'lru', 'fifo', 'write-back', 'write-through', 'tlb', 'virtual', 'page fault', 'bank', 'chip select', 'cs1', 'cs2', 'cs3'],
+        links: [
+          { type: 'handbook', subTab: 'cache', drawerTab: 'formulas', label: '📐 Công thức Cache, AMAT & VM', reason: 'Tổng hợp tách bit, tổng số bit & CPI L1+L2' },
+          { type: 'theory', subTab: 'cache', label: '💾 Mô phỏng Cache & Bộ nhớ (Ch5–6)', reason: 'Thử tách Tag/Index/Offset và chạy Trace LRU' },
+          { type: 'exam', examTopic: 'cache', label: '📝 Luyện đề Cache & VM (Tab 2)', reason: 'Thực chiến 20 câu đề thi Chương 5–6' }
+        ]
+      },
+      {
+        keys: ['ieee', '754', 'mantissa', 'exponent', 'bias', 'nan', 'float', 'double', 'overflow', 'tràn số', 'bù 2', 'shift-add', 'restoring', 'mfhi', 'mflo', 'mult', 'div'],
+        links: [
+          { type: 'handbook', subTab: 'ieee754', drawerTab: 'exercises', label: '📝 Dạng bài IEEE 754 & Số học', reason: 'Ôn phương pháp đổi Hex ↔ số thực & Overflow' },
+          { type: 'theory', subTab: 'ieee754', label: '🧮 Mô phỏng IEEE 754 & Nhân/Chia', reason: 'Tách Sign/Exp/Frac và xem từng vòng Shift-Add' },
+          { type: 'exam', examTopic: 'ieee754', label: '📝 Luyện đề Chương 3 (Tab 2)', reason: 'Thực chiến 13 câu IEEE 754 & HI/LO' }
+        ]
+      },
+      {
+        keys: ['endian', 'big-endian', 'little-endian', 'alignment', 'căn lề', 'căn biên', 'stack', '$sp', 'jal', '$ra', 'jr ', 'lb ', 'lh ', 'lbu', 'lhu', 'lui', 'andi'],
+        links: [
+          { type: 'handbook', subTab: 'isa', drawerTab: 'theory', label: '📖 Sổ tay Endian, Stack & Thanh ghi', reason: 'Ôn quy tắc căn biên, Sign/Zero-Extend & $sp' },
+          { type: 'theory', subTab: 'isa', label: '📦 Mô phỏng Bộ nhớ Byte & Stack', reason: 'Thử chạy lb/lh/lw Big vs Little-Endian trực quan' },
+          { type: 'exam', examTopic: 'isa', label: '📝 Luyện đề Chương 2 ISA (Tab 2)', reason: 'Thực chiến 16 câu Endian & gọi hàm' }
+        ]
+      },
+      {
+        keys: ['amdahl', 'cpi trung bình', 'weighted cpi', 'cpu time', 'speedup', 'power wall', 'throughput', 'response time', 'hiệu suất', 'bất khả thi'],
+        links: [
+          { type: 'handbook', subTab: 'perf', drawerTab: 'formulas', label: '📐 Công thức Hiệu suất & Amdahl', reason: 'Ôn Iron Law, Weighted CPI & bài toán ngược' },
+          { type: 'theory', subTab: 'perf', label: '📈 Máy tính Hiệu suất & Amdahl', reason: 'Kiểm chứng Speedup & bài toán bất khả thi' },
+          { type: 'exam', examTopic: 'perf', label: '📝 Luyện đề Chương 1 (Tab 2)', reason: 'Thực chiến 10 câu Hiệu suất & Amdahl' }
+        ]
+      },
+      {
+        keys: ['critical path', 'đường găng', 'multi-cycle', 't_single', 't_pipe', 'f_max', 'tần số cực đại', 'độ trễ'],
+        links: [
+          { type: 'handbook', subTab: 'timing', drawerTab: 'formulas', label: '📐 Công thức Critical Path & Timing', reason: 'So sánh Single-Cycle, Multi-Cycle & Pipeline' },
+          { type: 'theory', subTab: 'timing', label: '⏱ Mô phỏng Critical Path (Ch4)', reason: 'Thử thay đổi độ trễ khối và xem nút cổ chai' },
+          { type: 'exam', examTopic: 'timing', label: '📝 Luyện đề Critical Path (Tab 2)', reason: 'Thực chiến các câu Đề 151, 201 & Test 115' }
+        ]
+      },
+      {
+        keys: ['branch predict', 'saturating', '2-bit', '1-bit', 'control hazard', 'flush', 'taken', 'not-taken', 'delay slot'],
+        links: [
+          { type: 'handbook', subTab: 'branch', drawerTab: 'exercises', label: '📝 Dạng bài Branch Prediction', reason: 'Ôn cách truy vết 1-bit vs 2-bit & Flush' },
+          { type: 'theory', subTab: 'branch', label: '🌿 Mô phỏng Branch Predictor FSM', reason: 'Chạy chuỗi T/N và đối chiếu 4 trạng thái 00..11' },
+          { type: 'exam', examTopic: 'branch', label: '📝 Luyện đề Control Hazard', reason: 'Ôn câu hỏi chuẩn đề thi về rẽ nhánh' }
+        ]
+      },
+      {
+        keys: ['giải mã', 'mã máy', 'opcode', 'funct', 'r-type', 'i-type', 'j-type', '0x', 'nop', 'shamt', 'pseudo', 'lệnh giả'],
+        links: [
+          { type: 'theory', subTab: 'decoder', label: '🔢 Bộ Giải mã Lệnh 32-bit', reason: 'Nhập Hex hoặc hợp ngữ để soi từng trường bit' },
+          { type: 'mips-ref', query: '', label: '📋 Bảng Tra cứu Lệnh MIPS (Green Card)', reason: 'Tra nhanh mã Hex opcode/funct & 32 thanh ghi' },
+          { type: 'exam', examTopic: 'decoder', label: '📝 Luyện đề Giải mã 32-bit', reason: 'Làm các câu Test 115 & Quiz 26–28' }
+        ]
+      },
+      {
+        keys: ['single-cycle', 'đơn chu kỳ', 'datapath', 'regdst', 'alusrc', 'memtoreg', 'regwrite', 'memread', 'memwrite', 'aluop', 'aluctrl', 'pcsrc', 'sign-extend'],
+        links: [
+          { type: 'handbook', subTab: 'single-cycle', drawerTab: 'theory', label: '📖 Sổ tay Single-Cycle & Bảng Control', reason: 'Xem lại 5 giai đoạn IF..WB và bảng chân trị' },
+          { type: 'theory', subTab: 'single-cycle', label: '⚡ Mô phỏng Single-Cycle Datapath', reason: 'Click từng khối phần cứng & chạy 5 bước' },
+          { type: 'exam', examTopic: 'single-cycle', label: '📝 Luyện đề Single-Cycle (Tab 2)', reason: 'Thực chiến 10 câu Datapath & tín hiệu' }
+        ]
+      }
+    ];
+
+    let best = null;
+    let bestScore = 0;
+    for (const r of rules) {
+      let score = 0;
+      for (const k of r.keys) {
+        if (hay.includes(k)) score++;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = r;
+      }
+    }
+
+    if (best) return best.links;
+    return [
+      { type: 'theory', subTab: 'single-cycle', label: '⚡ Mô phỏng Single-Cycle CPU', reason: 'Ôn nền tảng 5 bước thực thi lệnh MIPS' },
+      { type: 'mips-ref', query: '', label: '📋 Bảng Tra cứu Lệnh MIPS', reason: 'Tra nhanh tập lệnh, thanh ghi & opcode' },
+      { type: 'exam', examTopic: 'all', label: '📝 Ngân hàng 93 câu Đề thi (Tab 2)', reason: 'Luyện đề cuối kỳ kèm mô phỏng trực quan' }
+    ];
   }
 
   function extractSimAction(text) {
@@ -570,11 +731,16 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
         const res = await callSingleModel({ apiKey, model: m, body });
         if (res.ok) {
           const rawText = res.data.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || 'Không nhận được phản hồi từ Gemini.';
-          const { cleanText, action } = extractSimAction(rawText);
+          const step1 = extractSimAction(rawText);
+          const step2 = extractStudyLinks(step1.cleanText);
+          const studyLinks = step2.studyLinks.length > 0
+            ? step2.studyLinks
+            : inferStudyLinks(userMessage, step2.cleanText, simContext);
           return {
             rawText,
-            cleanText,
-            action,
+            cleanText: step2.cleanText,
+            action: step1.action,
+            studyLinks,
             usedModel: m,
             switchedFrom: m !== model ? model : null
           };
@@ -596,14 +762,14 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
   /* Offline Demo Responder so user can try the Tutor + Live Visualizer even before pasting a key! */
   function getDemoResponse(userMessage, simContext = '') {
     const q = (userMessage || '').toLowerCase();
+    let res;
     if (simContext && (q.includes('màn hình') || q.includes('bên phải') || q.includes('sổ tay') || q.includes('chưa rõ') || q.includes('công thức này'))) {
-      return {
+      res = {
         cleanText: `**[Chế độ Demo — Đã đồng bộ trực tiếp màn hình hiện tại!]**\n\nNgữ cảnh mình đang đọc được từ màn hình của bạn:\n\`\`\`\n${simContext.slice(0, 950)}${simContext.length > 950 ? '\n...(rút gọn)' : ''}\n\`\`\`\nHãy dán **Gemini API Key** (miễn phí tại Google AI Studio) ở thanh trên để Gemini phân tích chi tiết đúng câu hỏi *"${userMessage}"* dựa trên ngữ cảnh này!`,
         action: null
       };
-    }
-    if (q.includes('quiz') || q.includes('kiểm tra') || q.includes('câu hỏi') || q.includes('ra đề')) {
-      return {
+    } else if (q.includes('quiz') || q.includes('kiểm tra') || q.includes('câu hỏi') || q.includes('ra đề')) {
+      res = {
         cleanText: `**[Chế độ Demo] Câu hỏi kiểm tra Pipeline & Forwarding (Chuẩn đề HCMUT):**\n\nCho đoạn mã MIPS chạy trên Pipeline 5 tầng **CÓ Forwarding**:\n\`\`\`mips\nlw $t0, 0($s0)\nadd $t1, $t0, $s1\nsub $t2, $t1, $s2\n\`\`\`\n**Câu hỏi:** Tại **chu kỳ 5 (CC5)**, giá trị tín hiệu \`ForwardA\` và \`ForwardB\` lần lượt là bao nhiêu, và tổng số chu kỳ thực thi là mấy?\n\n- **A.** ForwardA = 10, ForwardB = 00; Tổng = 7 chu kỳ\n- **B.** ForwardA = 01, ForwardB = 00; Tổng = 8 chu kỳ\n- **C.** ForwardA = 00, ForwardB = 01; Tổng = 9 chu kỳ\n- **D.** ForwardA = 01, ForwardB = 10; Tổng = 8 chu kỳ\n\n*(Hãy nhập đáp án của bạn, hoặc dán Gemini API Key ở trên để trò chuyện không giới hạn với Gemini!)*`,
         action: {
           mode: 'pipeline',
@@ -613,9 +779,8 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
           targetCycle: 5
         }
       };
-    }
-    if (q.trim() === 'b' || q.includes('đáp án b') || q.includes('chọn b')) {
-      return {
+    } else if (q.trim() === 'b' || q.includes('đáp án b') || q.includes('chọn b')) {
+      res = {
         cleanText: `**Chính xác! Đáp án là B!** 🎉\n\nGiải thích trực quan (xem cửa sổ mô phỏng bên phải ở **CC5**):\n1. Lệnh 1 (\`lw $t0\`) và Lệnh 2 (\`add $t1, $t0, $s1\`) tạo ra **Load-Use Hazard** vì dữ liệu từ Data Memory chỉ sẵn sàng cuối tầng MEM (CC4) ⇒ phải chèn **1 Stall** ở CC4.\n2. Tại **CC5**, Lệnh 1 đang ở WB (\`MEM/WB.rd = $t0\`), còn Lệnh 2 ở EX cần \`$t0\` cho toán hạng đầu (\`rs\`) ⇒ **ForwardA = 01**, **ForwardB = 00**.\n3. Lệnh 3 (\`sub $t2, $t1, $s2\`) nhận \`$t1\` từ tầng EX/MEM ở CC6 (ForwardA = 10) nên không tốn thêm stall.\n4. Tổng chu kỳ = \`5 + (3 - 1) + 1 = 8 chu kỳ\`!`,
         action: {
           mode: 'pipeline',
@@ -625,9 +790,8 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
           targetCycle: 5
         }
       };
-    }
-    if (q.includes('lw') || q.includes('single') || q.includes('datapath') || q.includes('đơn chu kỳ')) {
-      return {
+    } else if (q.includes('lw') || q.includes('single') || q.includes('datapath') || q.includes('đơn chu kỳ')) {
+      res = {
         cleanText: `**[Chế độ Demo] Giải thích lệnh \`lw $s0, 100($s2)\` trên Single-Cycle Datapath:**\n\nLệnh \`lw\` đi qua **tất cả 5 công đoạn** (là lệnh có đường găng dài nhất quyết định chu kỳ xung nhịp):\n1. **IF**: Đọc lệnh từ Instruction Memory theo \`PC\`.\n2. **ID**: Đọc thanh ghi nền \`$s2\` (Read data 1) và mở rộng dấu hằng số \`100\` qua Sign-Extend.\n3. **EX**: \`ALUSrc = 1\`, \`ALUOp = 00\` ⇒ ALU cộng \`$s2 + 100\` tạo địa chỉ RAM.\n4. **MEM**: \`MemRead = 1\`, \`MemWrite = 0\` ⇒ Đọc từ 32-bit tại địa chỉ đó từ Data Memory.\n5. **WB**: \`MemtoReg = 1\`, \`RegDst = 0\`, \`RegWrite = 1\` ⇒ Ghi dữ liệu đọc được vào thanh ghi \`rt = $s0\`.\n\n*(Mình đã tự động nạp lệnh \`lw $s0, 100($s2)\` sang cửa sổ mô phỏng bên phải!)*`,
         action: {
           mode: 'single-cycle',
@@ -637,17 +801,20 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
           stage: 'ALL'
         }
       };
+    } else {
+      res = {
+        cleanText: `**[Chế độ Demo]** Bạn đang ở chế độ trải nghiệm nhanh chưa cần API Key! Bạn có thể:\n- Dán **Gemini API Key** (miễn phí tại Google AI Studio) vào ô cấu hình phía trên để đặt mọi câu hỏi tự do và nhận đề kiểm tra động.\n- Hoặc thử bấm nút **"Ra câu hỏi kiểm tra Pipeline"** / hỏi về **"lệnh lw trên Single-Cycle"** ngay bây giờ để xem cách Gia sư AI tự động điều khiển cửa sổ mô phỏng bên phải!`,
+        action: {
+          mode: 'pipeline',
+          title: 'Ví dụ Forwarding (Chapter 4 Slide 60)',
+          code: 'sub $s2, $s1, $s3\nand $s7, $s2, $s5\nor $s8, $s6, $s2\nadd $s0, $s2, $s2',
+          forwarding: true,
+          targetCycle: 4
+        }
+      };
     }
-    return {
-      cleanText: `**[Chế độ Demo]** Bạn đang ở chế độ trải nghiệm nhanh chưa cần API Key! Bạn có thể:\n- Dán **Gemini API Key** (miễn phí tại Google AI Studio) vào ô cấu hình phía trên để đặt mọi câu hỏi tự do và nhận đề kiểm tra động.\n- Hoặc thử bấm nút **"Ra câu hỏi kiểm tra Pipeline"** / hỏi về **"lệnh lw trên Single-Cycle"** ngay bây giờ để xem cách Gia sư AI tự động điều khiển cửa sổ mô phỏng bên phải!`,
-      action: {
-        mode: 'pipeline',
-        title: 'Ví dụ Forwarding (Chapter 4 Slide 60)',
-        code: 'sub $s2, $s1, $s3\nand $s7, $s2, $s5\nor $s8, $s6, $s2\nadd $s0, $s2, $s2',
-        forwarding: true,
-        targetCycle: 4
-      }
-    };
+    res.studyLinks = inferStudyLinks(userMessage, res.cleanText, simContext);
+    return res;
   }
 
   async function listAvailableModels(apiKey) {
@@ -699,6 +866,7 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
     clearChatHistory,
     listAvailableModels,
     formatMarkdown,
+    inferStudyLinks,
     callGemini,
     getDemoResponse
   };

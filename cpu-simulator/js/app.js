@@ -35,9 +35,66 @@
     closeTheoryDrawer: null,
     closeMipsRefDrawer: null,
     openDecoderWithAsm: null,
+    openTheoryHandbook: null,
+    openMipsRef: null,
     getTheoryDrawerState: null,
     getMipsRefDrawerState: null,
     tab3SideViz: null,
+    navigateStudyLink(link) {
+      if (!link || typeof link !== 'object') return;
+      if (this.closeMipsRefDrawer) this.closeMipsRefDrawer();
+      if (link.type === 'mips-ref') {
+        if (this.openMipsRef) this.openMipsRef(link.query || '');
+        return;
+      }
+      if (link.type === 'exam') {
+        if (this.closeAiDrawer && window.innerWidth < 1280) this.closeAiDrawer();
+        if (this.openExamTopic) this.openExamTopic(link.examTopic || 'all');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (link.type === 'handbook') {
+        if (this.closeAiDrawer && window.innerWidth < 1500) this.closeAiDrawer();
+        if (this.switchMainTab) this.switchMainTab('theory');
+        if (link.subTab && this.switchSubTab) this.switchSubTab(link.subTab);
+        if (this.openTheoryHandbook) this.openTheoryHandbook(link.drawerTab || 'theory');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (link.type === 'theory') {
+        if (this.closeAiDrawer && window.innerWidth < 1280) this.closeAiDrawer();
+        if (this.closeTheoryDrawer) this.closeTheoryDrawer();
+        if (this.switchMainTab) this.switchMainTab('theory');
+        if (link.subTab && this.switchSubTab) this.switchSubTab(link.subTab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    buildStudyLinksElement(links) {
+      if (!Array.isArray(links) || links.length === 0) return null;
+      const card = document.createElement('div');
+      card.className = 'study-links-card';
+      card.innerHTML = `
+        <div class="study-links-title">🧭 Gợi ý ôn tập thêm để nắm vững phần này:</div>
+        <div class="study-links-list">
+          ${links.map((lk, idx) => `
+            <button type="button" class="study-link-btn" data-sl-idx="${idx}">
+              <span class="study-link-main">
+                <span class="study-link-label">${esc(lk.label)}</span>
+                ${lk.reason ? `<span class="study-link-reason">${esc(lk.reason)}</span>` : ''}
+              </span>
+              <span class="study-link-arrow">→</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      card.querySelectorAll('[data-sl-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = links[Number(btn.dataset.slIdx)];
+          if (item) this.navigateStudyLink(item);
+        });
+      });
+      return card;
+    },
     getOpenDrawersContext() {
       const badges = [];
       const blocks = [];
@@ -80,6 +137,42 @@
     },
     notifyExamAnswers() {
       this.onExamAnswersChanged.forEach(fn => fn());
+    },
+    renderWalkthroughBox(containerEl, { title, subtitle, steps }) {
+      if (!containerEl) return;
+      const wasExpanded = !!containerEl.querySelector('.sim-walkthrough-box.expanded');
+      const prevScroll = containerEl.querySelector('.sim-walkthrough-scroll')?.scrollTop || 0;
+      const items = (steps || []).map(st => {
+        const cls = st.tone === 'active' ? ' wt-step-active' : (st.tone === 'warn' ? ' wt-step-warn' : (st.tone === 'ok' ? ' wt-step-ok' : ''));
+        return `
+          <div class="wt-step${cls}">
+            <div class="wt-step-head">
+              <span>${esc(st.title)}</span>
+              ${st.badge ? `<span class="badge ${st.badgeCls || 'badge-cyan'}">${esc(st.badge)}</span>` : ''}
+            </div>
+            <div class="wt-step-body">${GT.formatMarkdown(st.body)}</div>
+          </div>`;
+      }).join('');
+
+      containerEl.innerHTML = `
+        <div class="sim-walkthrough-box${wasExpanded ? ' expanded' : ''}">
+          <div class="sim-walkthrough-header">
+            <div class="sim-walkthrough-title">📖 ${esc(title)}</div>
+            <div class="flex items-center gap-2">
+              ${subtitle ? `<span class="badge badge-emerald">${esc(subtitle)}</span>` : ''}
+              <button type="button" class="btn btn-sm" data-wt-toggle>${wasExpanded ? '⤡ Thu gọn' : '⤢ Mở rộng'}</button>
+            </div>
+          </div>
+          <div class="sim-walkthrough-scroll">${items}</div>
+        </div>`;
+
+      const box = containerEl.querySelector('.sim-walkthrough-box');
+      const scrollEl = containerEl.querySelector('.sim-walkthrough-scroll');
+      if (scrollEl) scrollEl.scrollTop = prevScroll;
+      containerEl.querySelector('[data-wt-toggle]')?.addEventListener('click', (e) => {
+        const exp = box.classList.toggle('expanded');
+        e.currentTarget.textContent = exp ? '⤡ Thu gọn' : '⤢ Mở rộng';
+      });
     }
   };
   window.AppBridge = appBridge;
@@ -842,6 +935,51 @@ add $t5, $t1, $t4`
             return `<div class="reg-item ${cls}"><span>${M.regName(idx)}</span><strong>${val}</strong></div>`;
           }).join('');
         }
+
+        // Scrollable Step-by-Step Walkthrough (Single-Cycle)
+        const c = cur.inst.ctrl;
+        const wRegName = M.regName(cur.writeReg);
+        const oldVal = cur.regsBefore[cur.writeReg];
+        const newVal = cur.regsAfter[cur.writeReg];
+        const stageTone = (st) => state.stage === st ? 'active' : '';
+        appBridge.renderWalkthroughBox($('sc-walkthrough'), {
+          title: `Giải thích từng bước lệnh: ${cur.inst.text}`,
+          subtitle: `Lệnh ${cur.step}/${total} • ${cur.inst.format}-type`,
+          steps: [
+            {
+              title: 'Bước 1 — IF (Instruction Fetch: Nạp lệnh & Tính PC + 4)',
+              badge: 'IF',
+              tone: stageTone('IF'),
+              body: `• Đưa địa chỉ \`PC = ${M.toHex32(cur.pc)}\` vào **Instruction Memory** ⇒ đọc từ lệnh máy 32-bit \`${cur.inst.hex}\` (**${cur.inst.format}-type**: \`${cur.inst.text}\`).\n• Song song, bộ cộng **PC Adder** cộng 4 byte: \`PC + 4 = ${M.toHex32(cur.pc + 4)}\`.`
+            },
+            {
+              title: 'Bước 2 — ID (Instruction Decode: Giải mã Control & Đọc Thanh ghi)',
+              badge: 'ID',
+              tone: stageTone('ID'),
+              body: `• **Control Unit** đọc 6 bit \`opcode\` → xuất \`RegDst=${c.RegDst}\`, \`ALUSrc=${c.ALUSrc}\`, \`ALUOp=${c.ALUOp}\`, \`MemRead=${c.MemRead}\`, \`MemWrite=${c.MemWrite}\`, \`Branch=${c.Branch}\`, \`Jump=${c.Jump}\`, \`MemtoReg=${c.MemtoReg}\`, \`RegWrite=${c.RegWrite}\`.\n• **Registers File** đọc đồng thời \`Read Reg 1 = ${cur.readReg1} (${M.regName(cur.readReg1)}) → RD1 = ${cur.readData1}\` và \`Read Reg 2 = ${cur.readReg2} (${M.regName(cur.readReg2)}) → RD2 = ${cur.readData2}\`.\n• **Sign-Extend** mở rộng 16 bit thấp \`0x${cur.inst.imm16.toString(16).toUpperCase().padStart(4, '0')}\` thành giá trị 32-bit có dấu \`${cur.signExt}\`.`
+            },
+            {
+              title: 'Bước 3 — EX (Execute: Chọn toán hạng, Tính ALU & Địa chỉ nhánh)',
+              badge: 'EX',
+              tone: stageTone('EX'),
+              body: `• **MUX ALUSrc = \`${c.ALUSrc}\`**: chọn toán hạng thứ 2 cho ALU là ${c.ALUSrc === '1' ? `\`SignExt = ${cur.signExt}\`` : `\`RD2 (${M.regName(cur.readReg2)}) = ${cur.readData2}\``}.\n• **ALU Control = \`${c.ALUCtrl}\` (${c.ALUFnName})**: thực hiện trên \`In1 = ${cur.aluIn1}\`, \`In2 = ${cur.aluIn2}\` ⇒ **\`ALU Result = ${cur.aluResult}\`**, cờ **\`Zero = ${cur.zeroFlag}\`**${cur.inst.isBranch ? `.\n• Song song, **Shift Left 2 + Branch Adder** tính địa chỉ đích rẽ nhánh: \`(PC+4) + (${cur.signExt} << 2) = ${M.toHex32(cur.branchTarget)}\`` : ''}.`
+            },
+            {
+              title: 'Bước 4 — MEM (Memory Access: Truy xuất Data Memory & Cập nhật PC)',
+              badge: 'MEM',
+              tone: stageTone('MEM'),
+              body: `• **Data Memory:** ${cur.inst.isLoad ? `\`MemRead = 1\` ⇒ đọc từ bộ nhớ tại địa chỉ \`${cur.aluResult}\` thu được **\`Read Data = ${cur.memReadData}\`**.` : (cur.inst.isStore ? `\`MemWrite = 1\` ⇒ ghi giá trị \`RD2 = ${cur.readData2}\` vào ô nhớ \`Mem[${cur.aluResult}]\`.` : `\`MemRead = 0, MemWrite = 0\` ⇒ **không đọc/ghi bộ nhớ** (dù dây địa chỉ \`${cur.aluResult}\` và dữ liệu \`${cur.readData2}\` vẫn nối vật lý vào khối).`)}\n• **Cập nhật PC:** \`PCSrc = Branch & Zero = ${cur.pcSrc}\`, \`Jump = ${c.Jump}\` ⇒ **\`Next PC = ${M.toHex32(cur.nextPC)}\`**${cur.nextPC !== cur.pc + 4 ? ' *(rẽ nhánh / nhảy thành công!)*' : ' *(tuần tự `PC + 4`)*'}.`
+            },
+            {
+              title: 'Bước 5 — WB (Write Back: Ghi kết quả về Thanh ghi đích)',
+              badge: 'WB',
+              tone: stageTone('WB'),
+              body: c.RegWrite === '1'
+                ? `• \`RegWrite = 1\` ⇒ **MUX RegDst = \`${c.RegDst}\`** chọn thanh ghi đích **\`${wRegName}\` ($${cur.writeReg})**; **MUX MemtoReg = \`${c.MemtoReg}\`** chọn nguồn dữ liệu từ ${c.MemtoReg === '1' ? `**Data Memory** (\`${cur.memReadData}\`)` : `**ALU Result** (\`${cur.aluResult}\`)`}.\n• Cập nhật thanh ghi: \`${wRegName}\` đổi từ \`${oldVal}\` → **\`${newVal}\`**${cur.writeReg === 0 ? ' *(nhưng `$zero` luôn cố định bằng 0)*' : ''}!`
+                : `• \`RegWrite = 0\` ⇒ **không ghi ngược về Registers File** (do đó \`RegDst\` và \`MemtoReg\` đều là Don't Care \`X\`).`
+            }
+          ]
+        });
       }
       appBridge.notifyContext();
     }
@@ -1001,6 +1139,50 @@ add $t5, $t1, $t4`
             </tr>`).join('');
         }
       }
+
+      // Scrollable Step-by-Step Walkthrough (Pipeline)
+      if (cyc) {
+        const rawList = res.deps.filter(d => d.type === 'RAW' && d.isHazard);
+        const loadUseCount = rawList.filter(d => d.isLoadUse).length;
+        const eventsLog = res.cycles
+          .filter(c => c.stall || c.fwdADetail || c.fwdBDetail)
+          .map(c => {
+            const parts = [];
+            if (c.stall) parts.push(`⚠ **Stall** (${c.stallReason})`);
+            if (c.fwdADetail) parts.push(`ForwardA=\`${c.ForwardA}\` (\`${c.fwdADetail.reg}\` từ \`${c.fwdADetail.source}\` I${c.fwdADetail.fromIdx + 1}→I${c.fwdADetail.toIdx + 1})`);
+            if (c.fwdBDetail) parts.push(`ForwardB=\`${c.ForwardB}\` (\`${c.fwdBDetail.reg}\` từ \`${c.fwdBDetail.source}\` I${c.fwdBDetail.fromIdx + 1}→I${c.fwdBDetail.toIdx + 1})`);
+            return `- **CC${c.cc}:** ${parts.join(' • ')}`;
+          }).join('\n');
+
+        appBridge.renderWalkthroughBox($('pp-walkthrough'), {
+          title: `Giải thích hệ thống Pipeline tại chu kỳ CC${cyc.cc} / ${res.totalCycles}`,
+          subtitle: `Forwarding: ${state.forwarding ? 'BẬT' : 'TẮT'} • ${res.instructions.length} lệnh`,
+          steps: [
+            {
+              title: 'Bước 1 — Tổng quan chuỗi lệnh & Phân tích RAW Hazards',
+              badge: `${rawList.length} RAW Hazard`,
+              body: `• Chuỗi gồm **${res.instructions.length} lệnh** chạy trên đường ống 5 tầng (\`Forwarding = ${state.forwarding ? 'BẬT' : 'TẮT'}\`, \`Internal RegFile Bypass = ${state.sameCycleRegWB ? 'BẬT' : 'TẮT'}\`).\n• Phát hiện **${rawList.length} Data Hazard thực sự (RAW khoảng cách ≤ 2)**${loadUseCount > 0 ? `, trong đó có **${loadUseCount} Load-Use Hazard** (bắt buộc chèn 1 Stall dù bật Forwarding!)` : ' (không có Load-Use Hazard)'}.`
+            },
+            {
+              title: `Bước 2 — Soi chi tiết từng tầng phần cứng ở đúng chu kỳ CC${cyc.cc}`,
+              badge: `CC${cyc.cc}`,
+              tone: cyc.stall ? 'warn' : ((cyc.fwdADetail || cyc.fwdBDetail) ? 'ok' : 'active'),
+              body: `• **IF:** ${cyc.stages.IF ? `Nạp \`${cyc.stages.IF.text}\`` : 'Rảnh / đã nạp hết lệnh'}${cyc.PCWrite === '0' ? ' (**đóng băng** vì `PCWrite = 0`)' : ''}.\n• **ID:** ${cyc.stages.ID ? `Giải mã \`${cyc.stages.ID.text}\`` : 'Rảnh'}${cyc.stall ? ` ⇒ **⚠ STALL:** ${cyc.stallReason} (\`PCWrite=0, IF/ID.Write=0\`, chèn Bubble sang EX!)` : ''}.\n• **EX:** ${cyc.stages.EX ? `Thực thi \`${cyc.stages.EX.text}\` với \`ForwardA=${cyc.ForwardA}\`, \`ForwardB=${cyc.ForwardB}\`` : 'Bubble (NOP — không tính toán)'}${cyc.fwdADetail ? `\n  ↳ *ForwardA=\`${cyc.ForwardA}\`*: lấy \`${cyc.fwdADetail.reg}\` trực tiếp từ **${cyc.fwdADetail.source}** (I${cyc.fwdADetail.fromIdx + 1}) đưa vào ALU In1!` : ''}${cyc.fwdBDetail ? `\n  ↳ *ForwardB=\`${cyc.ForwardB}\`*: lấy \`${cyc.fwdBDetail.reg}\` trực tiếp từ **${cyc.fwdBDetail.source}** (I${cyc.fwdBDetail.fromIdx + 1}) đưa vào ALU In2!` : ''}.\n• **MEM:** ${cyc.stages.MEM ? `\`${cyc.stages.MEM.text}\` (\`MemR=${cyc.activeControl.atMEM.MemRead}, MemW=${cyc.activeControl.atMEM.MemWrite}, Br=${cyc.activeControl.atMEM.Branch}\`)` : 'Bubble / Rảnh'}.\n• **WB:** ${cyc.stages.WB ? `\`${cyc.stages.WB.text}\` (\`RegWrite=${cyc.activeControl.atWB.RegWrite}, MemtoReg=${cyc.activeControl.atWB.MemtoReg}\`)` : 'Bubble / Rảnh'}.`
+            },
+            {
+              title: 'Bước 3 — Nhật ký toàn bộ các chu kỳ xảy ra Stall & Forwarding',
+              badge: `${res.stalls} Stall · ${res.forwards.length} Fwd`,
+              body: eventsLog || 'Không có Stall hay Forwarding nào xảy ra trong toàn bộ chuỗi lệnh này — đường ống chạy mượt ở tốc độ tối đa!'
+            },
+            {
+              title: 'Bước 4 — Công thức tổng số chu kỳ & So sánh hiệu năng',
+              badge: `${res.totalCycles} CC`,
+              tone: 'ok',
+              body: `• Áp dụng công thức: $\\text{Total Cycles} = 5 + (N - 1) + \\text{Stalls} = 5 + (${res.instructions.length} - 1) + ${res.stalls} = \\mathbf{${res.totalCycles}\\text{ CC}}$ ($\\text{CPI} = ${res.cpi}$).\n• So sánh: **Không Forwarding = ${resNoFwd.totalCycles} CC** vs **Có Forwarding = ${resWithFwd.totalCycles} CC** ⇒ Forwarding tăng tốc **${fwdSpeedup}×** (và nhanh hơn Multi-Cycle \`${res.multiCycleTotal} CC\` tới **${res.speedupVsMulti}×**).`
+            }
+          ]
+        });
+      }
       appBridge.notifyContext();
     }
 
@@ -1027,6 +1209,45 @@ add $t5, $t1, $t4`
       const dec = M.decodeMachineCode(hexStr, pcVal);
       lastDec = dec;
       $('dec-output').innerHTML = renderDecoderResultHTML(dec);
+      const bin32 = M.toBin(dec.word, 32);
+      const step3Body = dec.format === 'R'
+        ? `• \`rs [25:21]\` = \`${M.toBin(dec.rs, 5)}\` = **${dec.rs} (\`${M.regName(dec.rs)}\`)**.\n• \`rt [20:16]\` = \`${M.toBin(dec.rt, 5)}\` = **${dec.rt} (\`${M.regName(dec.rt)}\`)**.\n• \`rd [15:11]\` = \`${M.toBin(dec.rd, 5)}\` = **${dec.rd} (\`${M.regName(dec.rd)}\`)**.\n• \`shamt [10:6]\` = \`${M.toBin(dec.shamt, 5)}\` = **${dec.shamt}**, \`funct [5:0]\` = \`${M.toBin(dec.funct, 6)}\` (\`0x${dec.funct.toString(16).toUpperCase()}\`) ⇒ lệnh **\`${dec.assembly}\`**!`
+        : (dec.format === 'I'
+          ? `• \`rs [25:21]\` = \`${M.toBin(dec.rs, 5)}\` = **${dec.rs} (\`${M.regName(dec.rs)}\`)**.\n• \`rt [20:16]\` = \`${M.toBin(dec.rt, 5)}\` = **${dec.rt} (\`${M.regName(dec.rt)}\`)**.\n• \`imm [15:0]\` = \`${M.toBin(dec.imm16, 16)}\` = \`0x${dec.imm16.toString(16).toUpperCase().padStart(4, '0')}\` ⇒ giá trị có dấu bù 2 = **${dec.immSigned}** ⇒ lệnh **\`${dec.assembly}\`**!`
+          : `• \`address [25:0]\` = \`${M.toBin(dec.addr26, 26)}\` (\`0x${dec.addr26.toString(16).toUpperCase()}\`) ⇒ lệnh **\`${dec.assembly}\`**!`);
+      const step4Body = (dec.op === 'beq' || dec.op === 'bne')
+        ? `• Lệnh rẽ nhánh tính địa chỉ đích theo PC tương đối: $\\text{Target} = (\\text{PC}+4) + (\\text{imm}_{\\text{signed}} \\times 4) = \\texttt{${M.toHex32(dec.pc + 4)}} + (${dec.immSigned} \\times 4) = \\mathbf{\\texttt{${M.toHex32(dec.branchTarget)}}}$.\n• Tín hiệu điều khiển chính: \`Branch=1\`, \`ALUOp=01\` (SUB so sánh), \`RegWrite=0\`.`
+        : (dec.format === 'J'
+          ? `• Lệnh nhảy ghép **4 bit cao của \`PC+4\`** (\`${M.toHex32(dec.pc + 4).slice(0, 3)}\`) + \`addr26\` dịch trái 2 bit (\`00₂\`) ⇒ **\`JumpAddr = ${M.toHex32(dec.jumpTarget)}\`**.\n• Tín hiệu điều khiển chính: \`Jump=1\`, \`RegWrite=${dec.ctrl.RegWrite}\`.`
+          : `• Lệnh thực hiện tuần tự (\`Next PC = PC + 4 = ${M.toHex32(dec.pc + 4)}\`).\n• Tín hiệu điều khiển chính: \`RegDst=${dec.ctrl.RegDst}\`, \`ALUSrc=${dec.ctrl.ALUSrc}\`, \`ALUOp=${dec.ctrl.ALUOp}\` (\`${dec.ctrl.ALUCtrl} = ${dec.ctrl.ALUFnName}\`), \`MemRead=${dec.ctrl.MemRead}\`, \`MemWrite=${dec.ctrl.MemWrite}\`, \`RegWrite=${dec.ctrl.RegWrite}\`.`);
+
+      appBridge.renderWalkthroughBox($('dec-walkthrough'), {
+        title: `Giải thích từng bước giải mã 32-bit: ${dec.hex} → ${dec.assembly}`,
+        subtitle: `${dec.format}-TYPE • PC = ${M.toHex32(dec.pc)}`,
+        steps: [
+          {
+            title: 'Bước 1 — Đổi từ máy 32-bit sang Nhị phân',
+            badge: '32 bit',
+            body: `\`${dec.hex}\` = \`${bin32.match(/.{1,4}/g).join('_')}₂\`.`
+          },
+          {
+            title: 'Bước 2 — Đọc 6 bit cao [31:26] để nhận diện Khuôn dạng (Opcode)',
+            badge: `op = 0x${dec.opcode.toString(16).toUpperCase().padStart(2, '0')}`,
+            body: `6 bit đầu = \`${M.toBin(dec.opcode, 6)}\` (${dec.opcode}) ⇒ ${dec.format === 'R' ? 'bằng `0` nên chắc chắn là **R-type** (tra tiếp 6 bit cuối `funct` để biết tên lệnh)!' : (dec.format === 'J' ? 'bằng `2 (j)` hoặc `3 (jal)` ⇒ **J-type** (26 bit địa chỉ)!' : `khác \`0, 2, 3\` ⇒ **I-type** (lệnh \`${dec.op}\`, 16 bit immediate)!`)}`
+          },
+          {
+            title: 'Bước 3 — Bóc tách từng trường bit & Ghép lệnh Hợp ngữ',
+            badge: dec.assembly,
+            tone: 'ok',
+            body: step3Body
+          },
+          {
+            title: 'Bước 4 — Tính địa chỉ đích & Suy ra Tín hiệu Điều khiển',
+            badge: dec.ctrl.ALUFnName,
+            body: step4Body
+          }
+        ]
+      });
       appBridge.notifyContext();
     }
 
@@ -1162,6 +1383,33 @@ add $t5, $t1, $t4`
           </div>
         `;
       }
+      appBridge.renderWalkthroughBox($('time-walkthrough'), {
+        title: `Giải thích từng bước Critical Path & Speedup (N = ${N.toLocaleString()} lệnh)`,
+        subtitle: `Single ${t.singleCyclePeriod}ps vs Pipe ${t.pipeCyclePeriod}ps`,
+        steps: [
+          {
+            title: 'Bước 1 — Cộng độ trễ nối tiếp từng loại lệnh',
+            badge: '5 nhóm lệnh',
+            body: Object.entries(t.paths).map(([k, v]) => `• **${k}:** \`${v.chain}\` = **${v.delay} ps**${v.delay === t.singleCyclePeriod ? ' ← *(Đường găng dài nhất!)*' : ''}`).join('\n')
+          },
+          {
+            title: 'Bước 2 — Xác định Chu kỳ & Tần số cực đại Single-Cycle',
+            badge: `${t.singleFreqGHz} GHz`,
+            body: `Vì mọi lệnh dùng chung 1 chu kỳ xung nhịp cố định, ta bắt buộc chọn lệnh dài nhất:\n$$T_{\\text{single}} = \\max = \\mathbf{${t.singleCyclePeriod}\\text{ ps}} \\Rightarrow f_{\\max} = \\frac{1000}{${t.singleCyclePeriod}} = \\mathbf{${t.singleFreqGHz}\\text{ GHz}}$$`
+          },
+          {
+            title: 'Bước 3 — Xác định Chu kỳ Pipeline (Nút cổ chai 5 tầng)',
+            badge: `${t.pipeFreqGHz} GHz`,
+            body: `Độ trễ từng tầng: \`IF=${t.stages.IF}ps, ID=${t.stages.ID}ps, EX=${t.stages.EX}ps, MEM=${t.stages.MEM}ps, WB=${t.stages.WB}ps\`.\n$$T_{\\text{pipe}} = \\max(\\text{5 tầng}) = \\mathbf{${t.pipeCyclePeriod}\\text{ ps}} \\Rightarrow f_{\\text{pipe}} = \\mathbf{${t.pipeFreqGHz}\\text{ GHz}}$$\n*(Latency của 1 lệnh đơn lẻ trên Pipeline là \`5 × ${t.pipeCyclePeriod} = ${5 * t.pipeCyclePeriod} ps\`, KHÔNG giảm — Pipeline chỉ tăng **Throughput**!)*`
+          },
+          {
+            title: `Bước 4 — Tính Thời gian chạy N = ${N.toLocaleString()} lệnh & Speedup`,
+            badge: `${actualSpeedup}×`,
+            tone: 'ok',
+            body: `• **Single-Cycle:** $N \\times T_{\\text{single}} = ${N.toLocaleString()} \\times ${t.singleCyclePeriod} = \\mathbf{${totalSingle.toLocaleString()}\\text{ ps}}$.\n• **Pipeline 5 tầng (không stall):** $(5 + N - 1) \\times T_{\\text{pipe}} = ${(N + 4).toLocaleString()} \\times ${t.pipeCyclePeriod} = \\mathbf{${totalPipe.toLocaleString()}\\text{ ps}}$.\n• **Speedup thực tế:** $\\frac{${totalSingle.toLocaleString()}}{${totalPipe.toLocaleString()}} = \\mathbf{${actualSpeedup}\\times}$ (tiệm cận lý tưởng $\\frac{${t.singleCyclePeriod}}{${t.pipeCyclePeriod}} = \\mathbf{${t.idealSpeedup}\\times}$ khi $N \\to \\infty$).`
+          }
+        ]
+      });
       appBridge.notifyContext();
     }
 
@@ -1253,6 +1501,35 @@ add $t5, $t1, $t4`
       `;
 
       $('bp-table-wrap').innerHTML = renderBranchMiniHTML(bp2, bp1, state.outcomes || '(Trống)');
+
+      const initLabels2 = ['00 (Strongly Not Taken)', '01 (Weakly Not Taken)', '10 (Weakly Taken)', '11 (Strongly Taken)'];
+      const misses2 = bp2.history.filter(h => !h.correct).map(h => `Bước #${h.step} (đoán \`${h.predicted}\`, thực tế \`${h.actual}\` → sang \`${h.nextLabel.slice(0, 2)}\`)`);
+      const misses1 = bp1.history.filter(h => !h.correct).map(h => `Bước #${h.step}`);
+      const rescued = bp2.history.filter((h, idx) => h.correct && bp1.history[idx] && !bp1.history[idx].correct).map(h => `Bước #${h.step} (\`${h.prevLabel.slice(0, 2)}\` vẫn đoán đúng \`${h.predicted}\`)`);
+
+      appBridge.renderWalkthroughBox($('bp-walkthrough'), {
+        title: `Giải thích từng bước Dự đoán Rẽ nhánh 2-Bit vs 1-Bit (${bp2.total} nhánh)`,
+        subtitle: `2-bit: ${bp2.accuracy}% vs 1-bit: ${bp1.accuracy}%`,
+        steps: [
+          {
+            title: 'Bước 1 — Trạng thái khởi tạo & Quy tắc chuyển trạng thái bão hòa',
+            badge: initLabels2[state.initState]?.slice(0, 2) || '11',
+            body: `• **2-bit Saturating Counter** khởi tạo ở **\`${initLabels2[state.initState]}\`** (\`00/01\` → đoán **N**, \`10/11\` → đoán **T**). Mỗi lần gặp \`T\` tăng 1 (tối đa \`11\`), gặp \`N\` giảm 1 (tối thiểu \`00\`).\n• **1-bit Predictor** khởi tạo ở \`${state.initState >= 2 ? '1 (Taken)' : '0 (Not Taken)'}\` — chỉ cần sai 1 lần là lật hướng ngay lập tức.`
+          },
+          {
+            title: 'Bước 2 — Truy vết các bước đoán SAI (gây Flush Pipeline)',
+            badge: `2-bit sai ${bp2.misses} · 1-bit sai ${bp1.misses}`,
+            tone: bp2.misses > 0 ? 'warn' : 'ok',
+            body: `• **Bộ 2-bit đoán sai (${bp2.misses} lần):** ${misses2.length ? misses2.join('; ') : 'Không sai lần nào!'}.\n• **Bộ 1-bit đoán sai (${bp1.misses} lần):** ${misses1.length ? misses1.join(', ') : 'Không sai lần nào!'}.\n• **Điểm 2-bit vượt trội 1-bit:** ${rescued.length ? `Cứu được **${rescued.length} lần đoán sai** nhờ bộ đệm trễ 2 bước tại: ${rescued.join(', ')}!` : 'Ở chuỗi này hai bộ dự đoán có cùng số lần đoán sai.'}`
+          },
+          {
+            title: 'Bước 3 — Tổng kết Độ chính xác & Chi phí phạt Flush',
+            badge: `Đúng ${bp2.hits}/${bp2.total}`,
+            tone: 'ok',
+            body: `• **Độ chính xác 2-bit:** $\\frac{${bp2.hits}}{${bp2.total}} = \\mathbf{${bp2.accuracy}\\%}$ (trạng thái kết thúc: \`${initLabels2[bp2.finalState]}\`).\n• **Độ chính xác 1-bit:** $\\frac{${bp1.hits}}{${bp1.total}} = \\mathbf{${bp1.accuracy}\\%}$.\n• **Tổng chu kỳ phạt Flush (với 2-bit):** nếu quyết định nhánh sớm ở tầng **ID** (1 CC/sai) → tốn **${bp2.misses} CC**; nếu quyết định ở tầng **MEM** (3 CC/sai) → tốn **${bp2.misses * 3} CC**.`
+          }
+        ]
+      });
       appBridge.notifyContext();
     }
 
@@ -1612,7 +1889,7 @@ add $t5, $t1, $t4`
       el.style.color = color === 'emerald' ? 'var(--emerald)' : (color === 'rose' ? 'var(--rose)' : (color === 'amber' ? 'var(--amber)' : 'var(--cyan)'));
     }
 
-    function appendMessage(role, text, action = null, autoLoadViz = true) {
+    function appendMessage(role, text, action = null, autoLoadViz = true, studyLinks = null) {
       const box = $('ai-chat-messages');
       const div = document.createElement('div');
       div.className = 'msg ' + (role === 'user' ? 'msg-user' : 'msg-ai');
@@ -1630,6 +1907,11 @@ add $t5, $t1, $t4`
         if (autoLoadViz) sideViz.loadConfig(action);
       }
 
+      if (role !== 'user' && Array.isArray(studyLinks) && studyLinks.length > 0) {
+        const slEl = appBridge.buildStudyLinksElement(studyLinks);
+        if (slEl) div.appendChild(slEl);
+      }
+
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
@@ -1645,7 +1927,7 @@ add $t5, $t1, $t4`
     if (history.length > 0) {
       let lastAction = null;
       history.forEach(msg => {
-        appendMessage(msg.role === 'user' ? 'user' : 'ai', msg.text, msg.action || null, false);
+        appendMessage(msg.role === 'user' ? 'user' : 'ai', msg.text, msg.action || null, false, msg.studyLinks || null);
         if (msg.action) lastAction = msg.action;
       });
       if (lastAction && sideViz) sideViz.loadConfig(lastAction);
@@ -1696,9 +1978,9 @@ add $t5, $t1, $t4`
         }
         thinking.remove();
         history.push({ role: 'user', text });
-        history.push({ role: 'model', text: reply.cleanText, rawText: reply.rawText, action: reply.action || null });
+        history.push({ role: 'model', text: reply.cleanText, rawText: reply.rawText, action: reply.action || null, studyLinks: reply.studyLinks || [] });
         GT.saveChatHistory('tab3', history);
-        appendMessage('ai', reply.cleanText, reply.action);
+        appendMessage('ai', reply.cleanText, reply.action, true, reply.studyLinks);
       } catch (err) {
         thinking.remove();
         appendMessage('ai', `**⚠ Lỗi gọi Gemini API:** \`${err.message}\`\n\nKiểm tra lại API Key, bấm nút **🔄 DS Model** để chọn model mới (như \`gemini-3.5-flash-lite\`), hoặc kiểm tra kết nối mạng của bạn.`);
@@ -1826,7 +2108,7 @@ add $t5, $t1, $t4`
       if (keyForm) keyForm.style.display = 'none';
     });
 
-    function appendDrawerMsg(role, text, action = null) {
+    function appendDrawerMsg(role, text, action = null, studyLinks = null) {
       const div = document.createElement('div');
       div.className = 'msg ' + (role === 'user' ? 'msg-user' : 'msg-ai');
       div.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : GT.formatMarkdown(text);
@@ -1846,6 +2128,11 @@ add $t5, $t1, $t4`
         div.appendChild(card);
       }
 
+      if (role !== 'user' && Array.isArray(studyLinks) && studyLinks.length > 0) {
+        const slEl = appBridge.buildStudyLinksElement(studyLinks);
+        if (slEl) div.appendChild(slEl);
+      }
+
       msgBox.appendChild(div);
       msgBox.scrollTop = msgBox.scrollHeight;
     }
@@ -1855,7 +2142,7 @@ add $t5, $t1, $t4`
 
     if (drawerHistory.length > 0) {
       drawerHistory.forEach(msg => {
-        appendDrawerMsg(msg.role === 'user' ? 'user' : 'ai', msg.text, msg.action || null);
+        appendDrawerMsg(msg.role === 'user' ? 'user' : 'ai', msg.text, msg.action || null, msg.studyLinks || null);
       });
     } else {
       appendDrawerMsg('ai', DRAWER_WELCOME);
@@ -1884,10 +2171,12 @@ add $t5, $t1, $t4`
         let reply;
         if (!apiKey) {
           await new Promise(r => setTimeout(r, 380));
+          const demoText = `**[Chế độ Demo — Đang theo dõi: \`${ctx.badge}\`]**\n\nTrạng thái hiện tại mình đọc được từ màn hình bên trái:\n\`\`\`\n${ctx.summary}\n\`\`\`\nHãy bấm nút **🔑 Cài Key** ở trên (hoặc dán API Key ở Tab 3) để Gemini giải đáp chi tiết câu hỏi *"${text}"* theo đúng trạng thái này!`;
           reply = {
-            cleanText: `**[Chế độ Demo — Đang theo dõi: \`${ctx.badge}\`]**\n\nTrạng thái hiện tại mình đọc được từ màn hình bên trái:\n\`\`\`\n${ctx.summary}\n\`\`\`\nHãy bấm nút **🔑 Cài Key** ở trên (hoặc dán API Key ở Tab 3) để Gemini giải đáp chi tiết câu hỏi *"${text}"* theo đúng trạng thái này!`,
+            cleanText: demoText,
             rawText: '',
-            action: null
+            action: null,
+            studyLinks: GT.inferStudyLinks(text, demoText, ctx.summary)
           };
         } else {
           reply = await GT.callGemini({
@@ -1906,9 +2195,9 @@ add $t5, $t1, $t4`
         }
         thinking.remove();
         drawerHistory.push({ role: 'user', text });
-        drawerHistory.push({ role: 'model', text: reply.cleanText, rawText: reply.rawText || reply.cleanText, action: reply.action || null });
+        drawerHistory.push({ role: 'model', text: reply.cleanText, rawText: reply.rawText || reply.cleanText, action: reply.action || null, studyLinks: reply.studyLinks || [] });
         GT.saveChatHistory('drawer', drawerHistory);
-        appendDrawerMsg('ai', reply.cleanText, reply.action);
+        appendDrawerMsg('ai', reply.cleanText, reply.action, reply.studyLinks);
       } catch (err) {
         thinking.remove();
         appendDrawerMsg('ai', `**⚠ Lỗi Gemini API:** \`${err.message}\`\n\nThử sang Tab 3 bấm **🔄 DS Model** để kiểm tra model khả dụng cho Key của bạn.`);
@@ -2007,6 +2296,7 @@ add $t5, $t1, $t4`
       appBridge.notifyContext();
     }
     appBridge.closeTheoryDrawer = () => { if (isOpen) setOpen(false); };
+    appBridge.openTheoryHandbook = (targetTab) => { setOpen(true, targetTab || 'theory'); };
 
     appBridge.getTheoryDrawerState = () => {
       const { key, sec } = getCurrentSection();
@@ -2321,6 +2611,15 @@ add $t5, $t1, $t4`
       appBridge.notifyContext();
     }
     appBridge.closeMipsRefDrawer = () => { if (isOpen) setOpen(false); };
+    appBridge.openMipsRef = (searchQuery = '') => {
+      activeTab = 'instructions';
+      drawer.querySelectorAll('[data-mr-tab]').forEach(b => b.classList.toggle('active', b.dataset.mrTab === 'instructions'));
+      activeCat = 'all';
+      query = searchQuery || '';
+      if (searchEl) searchEl.value = query;
+      renderChips();
+      setOpen(true);
+    };
 
     appBridge.getMipsRefDrawerState = () => {
       const tabMap = { instructions: 'Tập lệnh MIPS', regs: '32 Thanh ghi & Syscall', opcodes: 'Tra ngược Hex & Control' };
