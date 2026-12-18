@@ -1308,7 +1308,7 @@ add $t5, $t1, $t4`
         if ($('dec-pc-input')) $('dec-pc-input').value = '0x00400000';
         runHex(ins.hex, pc);
       }
-      if (appBridge.closeMipsRefDrawer) appBridge.closeMipsRefDrawer();
+      if (window.innerWidth < 1180 && appBridge.closeMipsRefDrawer) appBridge.closeMipsRefDrawer();
       if (appBridge.switchMainTab) appBridge.switchMainTab('theory');
       if (appBridge.switchSubTab) appBridge.switchSubTab('decoder');
     };
@@ -2284,6 +2284,9 @@ add $t5, $t1, $t4`
       if (isOpen && !isRightMode && window.innerWidth < 1500 && appBridge.closeAiDrawer) {
         appBridge.closeAiDrawer();
       }
+      if (isOpen && !isRightMode && window.innerWidth < 1500 && appBridge.closeMipsRefDrawer) {
+        appBridge.closeMipsRefDrawer();
+      }
       drawer.classList.toggle('open', isOpen);
       drawer.classList.toggle('side-right', isRightMode);
       document.body.classList.toggle('theory-drawer-open', isOpen && !isRightMode);
@@ -2596,11 +2599,12 @@ add $t5, $t1, $t4`
     function setOpen(open) {
       isOpen = open;
       if (isOpen && appBridge.closeAiDrawer) appBridge.closeAiDrawer();
-      if (isOpen && appBridge.activeMainTab === 'gemini' && appBridge.closeTheoryDrawer) {
+      if (isOpen && (appBridge.activeMainTab === 'gemini' || window.innerWidth < 1500) && appBridge.closeTheoryDrawer) {
         appBridge.closeTheoryDrawer();
       }
       drawer.classList.toggle('open', isOpen);
-      if (backdrop) backdrop.classList.toggle('open', isOpen);
+      document.body.classList.toggle('mips-ref-open', isOpen);
+      if (backdrop) backdrop.classList.remove('open');
       if (openBtn) openBtn.classList.toggle('btn-primary', isOpen);
       if (isOpen) {
         renderBody();
@@ -2754,18 +2758,20 @@ add $t5, $t1, $t4`
         </div>
 
         <div class="mr-section-title">2. Tập 32 Thanh ghi Nguyên ($0 – $31)</div>
-        <table class="data-table">
-          <thead><tr><th>Tên</th><th>Số</th><th>Công dụng chuẩn MIPS</th><th>Bảo toàn?</th></tr></thead>
-          <tbody>
-            ${MR.REGISTERS.map(r => `
-              <tr>
-                <td class="mono fw-700" style="color:var(--cyan)">${esc(r.name)}</td>
-                <td class="mono">${esc(r.num)}</td>
-                <td>${esc(r.role)}</td>
-                <td><span class="badge ${r.saved.startsWith('Có') ? 'badge-emerald' : 'badge-amber'}">${esc(r.saved)}</span></td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="md-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Tên</th><th>Số</th><th>Công dụng chuẩn MIPS</th><th>Bảo toàn?</th></tr></thead>
+            <tbody>
+              ${MR.REGISTERS.map(r => `
+                <tr>
+                  <td class="mono fw-700" style="color:var(--cyan)">${esc(r.name)}</td>
+                  <td class="mono">${esc(r.num)}</td>
+                  <td>${esc(r.role)}</td>
+                  <td><span class="badge ${r.saved.startsWith('Có') ? 'badge-emerald' : 'badge-amber'}">${esc(r.saved)}</span></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
 
         <div class="mr-section-title">3. Tập Thanh ghi Số thực Coprocessor 1 ($f0 – $f31)</div>
         <div class="callout">
@@ -2777,18 +2783,20 @@ add $t5, $t1, $t4`
         </div>
 
         <div class="mr-section-title">4. Bảng mã Dịch vụ Hệ thống (Syscall — MARS / SPIM)</div>
-        <table class="data-table">
-          <thead><tr><th>Mã ($v0)</th><th>Dịch vụ</th><th>Tham số vào</th><th>Kết quả / Tác dụng</th></tr></thead>
-          <tbody>
-            ${MR.SYSCALLS.map(sc => `
-              <tr>
-                <td class="mono fw-700" style="color:var(--amber)">${esc(sc.code)}</td>
-                <td class="mono">${esc(sc.service)}</td>
-                <td class="mono text-sm">${esc(sc.args)}</td>
-                <td>${esc(sc.result)}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="md-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Mã ($v0)</th><th>Dịch vụ</th><th>Tham số vào</th><th>Kết quả / Tác dụng</th></tr></thead>
+            <tbody>
+              ${MR.SYSCALLS.map(sc => `
+                <tr>
+                  <td class="mono fw-700" style="color:var(--amber)">${esc(sc.code)}</td>
+                  <td class="mono">${esc(sc.service)}</td>
+                  <td class="mono text-sm">${esc(sc.args)}</td>
+                  <td>${esc(sc.result)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
       `;
     }
 
@@ -2824,33 +2832,37 @@ add $t5, $t1, $t4`
         </div>
 
         <div class="mr-section-title">2. Tra ngược theo Mã Funct (R-type: <code>opcode = 0x00</code>)</div>
-        <table class="data-table">
-          <thead><tr><th>Funct (Hex)</th><th>Dec</th><th>Lệnh</th><th>Cú pháp</th></tr></thead>
-          <tbody>
-            ${rOps.map(ins => `
-              <tr>
-                <td class="mono fw-700" style="color:var(--cyan)">${esc(ins.functHex)}</td>
-                <td class="mono text-muted">${esc(ins.opDec.replace(/^0 \/ /, ''))}</td>
-                <td class="mono fw-700">${esc(ins.mnemonic)}</td>
-                <td class="mono text-sm">${esc(ins.syntax)}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="md-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Funct (Hex)</th><th>Dec</th><th>Lệnh</th><th>Cú pháp</th></tr></thead>
+            <tbody>
+              ${rOps.map(ins => `
+                <tr>
+                  <td class="mono fw-700" style="color:var(--cyan)">${esc(ins.functHex)}</td>
+                  <td class="mono text-muted">${esc(ins.opDec.replace(/^0 \/ /, ''))}</td>
+                  <td class="mono fw-700">${esc(ins.mnemonic)}</td>
+                  <td class="mono text-sm">${esc(ins.syntax)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
 
         <div class="mr-section-title">3. Tra ngược theo Mã Opcode (I-type, J-type &amp; Coprocessor)</div>
-        <table class="data-table">
-          <thead><tr><th>Opcode (Hex)</th><th>Dec</th><th>Format</th><th>Lệnh</th><th>Cú pháp</th></tr></thead>
-          <tbody>
-            ${nonROps.map(ins => `
-              <tr>
-                <td class="mono fw-700" style="color:var(--amber)">${esc(ins.opHex)}</td>
-                <td class="mono text-muted">${esc(ins.opDec)}</td>
-                <td><span class="badge ${fmtBadgeClass(ins.format)}">${esc(ins.format)}</span></td>
-                <td class="mono fw-700">${esc(ins.mnemonic)}</td>
-                <td class="mono text-sm">${esc(ins.syntax)}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="md-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Opcode (Hex)</th><th>Dec</th><th>Format</th><th>Lệnh</th><th>Cú pháp</th></tr></thead>
+            <tbody>
+              ${nonROps.map(ins => `
+                <tr>
+                  <td class="mono fw-700" style="color:var(--amber)">${esc(ins.opHex)}</td>
+                  <td class="mono text-muted">${esc(ins.opDec)}</td>
+                  <td><span class="badge ${fmtBadgeClass(ins.format)}">${esc(ins.format)}</span></td>
+                  <td class="mono fw-700">${esc(ins.mnemonic)}</td>
+                  <td class="mono text-sm">${esc(ins.syntax)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
       `;
     }
 

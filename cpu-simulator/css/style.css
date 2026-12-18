@@ -268,6 +268,13 @@ body.light-theme .app-header {
   body.drawer-open .app-main {
     padding-right: 438px;
   }
+  body.mips-ref-open .app-main {
+    padding-right: 518px;
+  }
+  body.mips-ref-open .ai-fab,
+  body.mips-ref-open .theory-fab.side-right {
+    right: 522px;
+  }
 }
 @media (min-width: 1500px) {
   body.theory-drawer-open .app-main {
@@ -376,6 +383,14 @@ body.light-theme .app-header {
   body.drawer-open .grid-sidebar-right,
   body.drawer-open .split-workspace,
   body.drawer-open .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1520px) {
+  body.mips-ref-open .grid-sidebar-left,
+  body.mips-ref-open .grid-sidebar-right,
+  body.mips-ref-open .split-workspace,
+  body.mips-ref-open .grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1179,7 +1194,7 @@ body.light-theme .math-block { background: #f8fafc; }
   font-size: 13.5px;
   cursor: pointer;
   box-shadow: 0 10px 30px rgba(37, 99, 235, 0.45), 0 0 0 1px rgba(255,255,255,0.08) inset;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease, right 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ai-fab:hover {
   transform: translateY(-2px);
@@ -1323,7 +1338,7 @@ body.light-theme .math-block { background: #f8fafc; }
   font-size: 13.5px;
   cursor: pointer;
   box-shadow: 0 10px 30px rgba(5, 150, 105, 0.4), 0 0 0 1px rgba(255,255,255,0.08) inset;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease, right 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .theory-fab:hover {
   transform: translateY(-2px);
@@ -1632,32 +1647,22 @@ body.light-theme .theory-drawer-body code {
 }
 
 /* ==========================================================================
-   Global MIPS-32 Reference Sheet Drawer (Accessible from ANY Tab via Header)
+   Global MIPS-32 Reference Sheet Drawer (Side-by-Side Docked — No Dimming)
    ========================================================================== */
 .mips-ref-backdrop {
-  position: fixed;
-  inset: 60px 0 0 0;
-  z-index: 254;
-  background: rgba(2, 6, 23, 0.52);
-  backdrop-filter: blur(2px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-.mips-ref-backdrop.open {
-  opacity: 1;
-  pointer-events: auto;
+  display: none !important;
+  pointer-events: none !important;
 }
 .mips-ref-drawer {
   position: fixed;
   top: 60px;
   right: 0;
   bottom: 0;
-  width: min(680px, 96vw);
-  z-index: 260;
+  width: min(500px, 94vw);
+  z-index: 250;
   background: var(--bg-surface);
   border-left: 1px solid var(--border-strong);
-  box-shadow: -14px 0 46px rgba(0, 0, 0, 0.55);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.42);
   display: flex;
   flex-direction: column;
   transform: translateX(104%);
