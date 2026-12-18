@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIPS-32 CPU Visual Studio — Kiến Trúc Máy Tính (HCMUT CO2007/CO2008)</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-default-tab="theory" data-default-subtab="single-cycle">
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <header class="app-header">
+    <a class="brand" href="index.html">
+      <div class="brand-icon">CA</div>
+      <div>
+        <div class="brand-title">Computer Architecture Visual Studio</div>
+        <div class="brand-sub">Trọn bộ ôn thi cuối kỳ • CO2007 / CO2008 (L.O.1 → L.O.4)</div>
+      </div>
+    </a>
+
+    <nav class="main-tabs" aria-label="Main Tabs">
+      <button class="main-tab-btn active" data-main-tab="theory">🧠 Lý thuyết &amp; Mô phỏng (Ch1–5)</button>
+      <button class="main-tab-btn" data-main-tab="exam">📝 Đề thi &amp; Slide + Trực quan</button>
+      <button class="main-tab-btn" data-main-tab="gemini">✨ Gia sư Gemini AI</button>
+    </nav>
+
+    <div class="header-actions">
+      <div class="module-links" title="Các file HTML mở thẳng từng phân hệ">
+        <a class="module-pill" href="single-cycle.html">CPU</a>
+        <a class="module-pill" href="pipeline.html">Pipeline</a>
+        <a class="module-pill" href="cache-memory.html">Cache</a>
+        <a class="module-pill" href="isa-memory.html">ISA/Stack</a>
+        <a class="module-pill" href="arithmetic-perf.html">IEEE/Amdahl</a>
+        <a class="module-pill" href="exam-practice.html">Đề thi</a>
+      </div>
+      <button class="btn btn-sm" id="theme-toggle-btn">☀️ Light</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- ====================================================================
+         TAB 1: LÝ THUYẾT & MÔ PHỎNG TRỰC QUAN TOÀN DIỆN CƠ CHẾ CPU
+         ==================================================================== -->
+    <section id="tab-theory" class="tab-panel active">
+      <div class="sub-nav">
+        <button class="sub-tab-btn active" data-sub-tab="single-cycle">⚡ 1. Single-Cycle CPU (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="pipeline">🔀 2. Pipeline &amp; Forwarding (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="decoder">🔢 3. Giải mã 32-bit (Ch2/4)</button>
+        <button class="sub-tab-btn" data-sub-tab="timing">⏱ 4. Critical Path (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="branch">🌿 5. Branch Predictor (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="cache">💾 6. Cache, AMAT &amp; VM (Ch5)</button>
+        <button class="sub-tab-btn" data-sub-tab="isa">📦 7. Endian, Bộ nhớ &amp; Stack (Ch2)</button>
+        <button class="sub-tab-btn" data-sub-tab="ieee754">🧮 8. IEEE 754 &amp; Số học (Ch3)</button>
+        <button class="sub-tab-btn" data-sub-tab="perf">📈 9. Hiệu suất &amp; Amdahl (Ch1)</button>
+      </div>
+
+      <!-- -------- SUB-TAB 1.1: SINGLE-CYCLE CPU & 5 STAGES -------- -->
+      <div id="sub-single-cycle" class="sub-panel active">
+        <div class="grid-sidebar-left">
+          <!-- Left Control Panel -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚙ Chương trình MIPS &amp; Điều khiển</div>
+            </div>
+            <label class="text-sm text-muted">Chọn bài mẫu từ Slide / Đề thi HCMUT:</label>
+            <select id="sc-preset-select" class="w-full mt-2 mb-3"></select>
+
+            <label class="text-sm text-muted">Mã hợp ngữ MIPS (tự do chỉnh sửa):</label>
+            <textarea id="sc-code-input" class="code-editor mt-2 mb-2" spellcheck="false"></textarea>
+
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <select id="sc-reg-preset" style="flex:1" title="Giá trị khởi tạo các thanh ghi">
+                <option value="2x">Reg[i] = 2 × i (Slide 22 Ch4)</option>
+                <option value="3x">Reg[i] = 3 × i (Test Code 115)</option>
+                <option value="zero">Tất cả thanh ghi = 0</option>
+              </select>
+              <button class="btn btn-primary" id="sc-run-btn">▶ Nạp &amp; Chạy</button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-3">
+              <button class="btn btn-sm" id="sc-prev-btn">◀ Lệnh trước</button>
+              <span class="badge badge-cyan" id="sc-step-badge" style="padding:5px 10px">Lệnh 1 / 1</span>
+              <button class="btn btn-sm" id="sc-next-btn">Lệnh sau ▶</button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-3">
+              <button class="btn btn-emerald btn-sm" id="sc-stage-step-btn">⏭ Bước qua IF→ID→EX→MEM→WB</button>
+              <button class="btn btn-sm" id="sc-play-btn">▶ Tự động chạy 5 bước</button>
+              <button class="btn btn-sm" id="sc-crit-btn">⚡ Critical Path</button>
+            </div>
+
+            <div class="callout" id="sc-block-inspector">
+              <strong>💡 Mẹo tương tác:</strong> Click vào <em>bất kỳ khối phần cứng nào</em> trên sơ đồ Datapath bên phải (PC, Control, Registers, ALU, Data Memory, MUX...) để xem giải thích chi tiết bằng tiếng Việt!
+            </div>
+
+            <div class="mt-3">
+              <div class="fw-700 text-sm mb-2">Tập 32 Thanh ghi (Xanh lá = vừa ghi, Xanh dương = đang đọc)</div>
+              <div class="reg-grid" id="sc-regs-grid"></div>
+            </div>
+          </div>
+
+          <!-- Right Datapath Visual Panel -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🖥 Sơ đồ Datapath &amp; Controller MIPS Đơn Chu Kỳ (Ch4 Slide 21–24)</div>
+              <div class="stage-bar">
+                <button class="stage-pill active-ALL" data-theory-sc-stage="ALL">Toàn bộ</button>
+                <button class="stage-pill" data-theory-sc-stage="IF">1. IF</button>
+                <button class="stage-pill" data-theory-sc-stage="ID">2. ID</button>
+                <button class="stage-pill" data-theory-sc-stage="EX">3. EX</button>
+                <button class="stage-pill" data-theory-sc-stage="MEM">4. MEM</button>
+                <button class="stage-pill" data-theory-sc-stage="WB">5. WB</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-2" id="sc-current-banner"></div>
+
+            <div class="svg-stage-wrap" id="sc-svg-container"></div>
+
+            <div class="mt-3">
+              <div class="fw-700 text-sm">Bảng Tín hiệu Điều khiển (Control Signals &amp; ALU Control)</div>
+              <div id="sc-signals-container"></div>
+            </div>
+
+            <div class="mt-3">
+              <div class="fw-700 text-sm mb-2">Chi tiết Ngõ vào / Ngõ ra các khối chức năng (Functional Units I/O)</div>
+              <table class="data-table">
+                <thead><tr><th>Khối chức năng</th><th>Ngõ vào (Inputs)</th><th>Ngõ ra (Outputs)</th></tr></thead>
+                <tbody id="sc-io-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.2: 5-STAGE PIPELINE, HAZARDS & FORWARDING -------- -->
+      <div id="sub-pipeline" class="sub-panel">
+        <div class="grid-sidebar-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚙ Cấu hình Pipeline 5 tầng</div>
+            </div>
+            <label class="text-sm text-muted">Chọn chuỗi lệnh từ Slide / Đề thi HCMUT:</label>
+            <select id="pp-preset-select" class="w-full mt-2 mb-3"></select>
+
+            <label class="text-sm text-muted">Đoạn mã MIPS (mỗi dòng 1 lệnh):</label>
+            <textarea id="pp-code-input" class="code-editor mt-2 mb-3" style="min-height:155px" spellcheck="false"></textarea>
+
+            <div class="flex flex-wrap gap-2 mb-3">
+              <button class="btn btn-primary" id="pp-run-btn">▶ Mô phỏng Pipeline</button>
+              <button class="btn btn-emerald btn-sm" id="pp-play-cc">▶ Chạy từng CC</button>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;margin-bottom:12px">
+              <label class="flex items-center gap-2" style="cursor:pointer">
+                <input type="checkbox" id="pp-fwd-toggle" checked>
+                <span><strong>Bật Forwarding Unit</strong> (EX/MEM &amp; MEM/WB → ALU)</span>
+              </label>
+              <label class="flex items-center gap-2" style="cursor:pointer">
+                <input type="checkbox" id="pp-regwb-toggle" checked>
+                <span class="text-sm"><strong>Internal RegFile Bypass</strong> (WB ghi nửa đầu, ID đọc nửa sau cùng CC — chuẩn Slide 54)</span>
+              </label>
+            </div>
+
+            <div class="callout callout-emerald">
+              <strong>Công thức Forwarding (Slide 67):</strong><br>
+              • <code>10 (EX/MEM)</code>: EX Hazard — <code>EX/MEM.RegWrite &amp;&amp; EX/MEM.rd ≠ 0 &amp;&amp; EX/MEM.rd == ID/EX.rs(rt)</code><br>
+              • <code>01 (MEM/WB)</code>: MEM Hazard — chỉ kích hoạt khi KHÔNG trùng EX Hazard!<br>
+              • <strong>Load-Use Hazard (Slide 68):</strong> <code>ID/EX.MemRead &amp;&amp; (ID/EX.rt == IF/ID.rs || IF/ID.rt)</code> → chèn 1 Stall (<code>PCWrite=0, IF/ID.Write=0</code>).
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 Biểu đồ Đa chu kỳ (Gantt) &amp; Phần cứng Pipeline theo từng Chu kỳ</div>
+              <div class="flex items-center gap-2">
+                <button class="btn btn-sm" id="pp-prev-cc">◀ CC trước</button>
+                <span class="badge badge-emerald" id="pp-cc-badge" style="padding:5px 10px">Chu kỳ CC1 / 1</span>
+                <button class="btn btn-sm" id="pp-next-cc">CC sau ▶</button>
+              </div>
+            </div>
+
+            <div class="metrics-row" id="pp-metrics"></div>
+
+            <div class="text-sm text-muted mb-2">👆 Click vào bất kỳ cột <strong>CC1, CC2...</strong> nào dưới đây để soi trạng thái phần cứng, thanh ghi đường ống và dây Forwarding ở đúng chu kỳ đó:</div>
+            <div class="pipeline-gantt-wrap mb-3" id="pp-gantt-container"></div>
+
+            <div class="svg-stage-wrap mb-3" id="pp-svg-container"></div>
+
+            <div class="card" style="background:var(--bg-input);margin-bottom:14px" id="pp-cycle-detail"></div>
+
+            <div class="fw-700 text-sm mb-2">Phân tích Phụ thuộc Dữ liệu (RAW / WAR / WAW)</div>
+            <table class="data-table">
+              <thead><tr><th>Loại</th><th>Cặp lệnh</th><th>Thanh ghi</th><th>Khoảng cách</th><th>Ảnh hưởng trong MIPS 5 tầng</th></tr></thead>
+              <tbody id="pp-deps-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.3: 32-BIT INSTRUCTION DECODER -------- -->
+      <div id="sub-decoder" class="sub-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔢 Bộ Mã hóa &amp; Giải mã Lệnh MIPS 32-bit (R-type, I-type, J-type)</div>
+          </div>
+          <div class="grid-2 mb-3">
+            <div style="background:var(--bg-input);padding:12px;border-radius:10px;border:1px solid var(--border)">
+              <div class="fw-700 text-sm mb-2">Giải mã từ Mã máy 32-bit (Hex hoặc 32-bit Nhị phân)</div>
+              <div class="flex gap-2">
+                <input type="text" id="dec-hex-input" value="0x124BFFFC" style="flex:1;font-family:var(--font-mono)" placeholder="VD: 0x124BFFFC">
+                <input type="text" id="dec-pc-input" value="0x00400000" style="width:125px;font-family:var(--font-mono)" title="Giá trị PC hiện tại">
+                <button class="btn btn-primary" id="dec-hex-btn">Giải mã</button>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button class="btn btn-sm" data-dec-sample="0x124BFFFC">Test 115: 0x124BFFFC (beq)</button>
+                <button class="btn btn-sm" data-dec-sample="0x8E28FFE0">Quiz 28: 0x8E28FFE0 (lw)</button>
+                <button class="btn btn-sm" data-dec-sample="0x02324020">Quiz 26: 0x02324020 (add)</button>
+                <button class="btn btn-sm" data-dec-sample="0x00000000">Test 115: 0x00000000 (nop)</button>
+                <button class="btn btn-sm" data-dec-sample="0x08100010">J-type: 0x08100010 (j)</button>
+              </div>
+            </div>
+            <div style="background:var(--bg-input);padding:12px;border-radius:10px;border:1px solid var(--border)">
+              <div class="fw-700 text-sm mb-2">Hoặc Mã hóa từ Lệnh Hợp ngữ MIPS → 32-bit</div>
+              <div class="flex gap-2">
+                <input type="text" id="dec-asm-input" value="lw $t0, -32($s1)" style="flex:1;font-family:var(--font-mono)" placeholder="VD: add $t0, $s1, $s2">
+                <button class="btn btn-emerald" id="dec-asm-btn">Mã hóa →</button>
+              </div>
+              <div class="text-muted text-sm mt-2">Hỗ trợ đầy đủ R-type (<code>add, sub, and, or, slt, sll, jr</code>), I-type (<code>addi, lw, sw, beq, bne, lui</code>), J-type (<code>j, jal</code>).</div>
+            </div>
+          </div>
+
+          <div id="dec-output"></div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.4: CRITICAL PATH & ARCHITECTURE COMPARISON -------- -->
+      <div id="sub-timing" class="sub-panel">
+        <div class="grid-sidebar-left">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⏱ Tham số Độ trễ Phần cứng (ps)</div>
+            </div>
+            <label class="text-sm text-muted">Bộ thông số từ Đề thi / Slide HCMUT:</label>
+            <select id="time-preset-select" class="w-full mt-2 mb-3"></select>
+
+            <div class="grid-2-compact">
+              <div><label class="text-sm text-muted">I-Mem (ps)</label><input type="number" id="delay-IMem" value="200" class="w-full"></div>
+              <div><label class="text-sm text-muted">Regs R/W (ps)</label><input type="number" id="delay-Regs" value="100" class="w-full"></div>
+              <div><label class="text-sm text-muted">ALU (ps)</label><input type="number" id="delay-ALU" value="200" class="w-full"></div>
+              <div><label class="text-sm text-muted">D-Mem (ps)</label><input type="number" id="delay-DMem" value="200" class="w-full"></div>
+              <div><label class="text-sm text-muted">MUX (ps)</label><input type="number" id="delay-Mux" value="0" class="w-full"></div>
+              <div><label class="text-sm text-muted">Adder (ps)</label><input type="number" id="delay-Add" value="0" class="w-full"></div>
+              <div><label class="text-sm text-muted">Sign-Ext (ps)</label><input type="number" id="delay-SE" value="0" class="w-full"></div>
+              <div><label class="text-sm text-muted">Shift L2 (ps)</label><input type="number" id="delay-SL2" value="0" class="w-full"></div>
+            </div>
+
+            <div class="mt-3">
+              <label class="text-sm text-muted">Số lượng lệnh chương trình (N):</label>
+              <input type="number" id="time-icount" value="1000" min="1" class="w-full mt-2">
+            </div>
+
+            <div class="callout mt-3">
+              <strong>Công thức cốt lõi (Ch1 &amp; Ch4):</strong><br>
+              • <code>CPU Time = IC × CPI × T_clock</code><br>
+              • <code>T_single = max(Critical Path mọi lệnh)</code> (thường là <code>lw</code>)<br>
+              • <code>T_pipeline = max(IF, ID, EX, MEM, WB)</code><br>
+              • <code>T_exec(Pipeline, N lệnh) = (k + N - 1) × T_pipe</code>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📈 Phân tích Critical Path &amp; So sánh Single-Cycle vs Pipeline</div>
+            </div>
+            <div id="time-results"></div>
+            <div class="mt-4" style="padding:14px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px" id="time-visual-bars"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.5: CONTROL HAZARDS & BRANCH PREDICTION -------- -->
+      <div id="sub-branch" class="sub-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🌿 Control Hazards &amp; Bộ Dự đoán Nhánh Động (1-Bit vs 2-Bit Saturating Counter)</div>
+          </div>
+          <div class="callout">
+            <strong>Cơ chế Control Hazard (Ch4 Slide 70–71 &amp; Ôn tập CO2008):</strong> Khi lệnh <code>beq/bne</code> vào Pipeline, ta chưa biết có rẽ nhánh hay không cho tới tầng <strong>MEM</strong> (tốn <strong>3 Flush</strong> nếu đoán sai) hoặc tầng <strong>ID</strong> nếu có bộ so sánh sớm (tốn <strong>1 Flush</strong>). Để giảm số lần đoán sai ở vòng lặp, CPU hiện đại dùng <strong>Bộ dự đoán 2-bit (4 trạng thái)</strong>: phải đoán sai <em>2 lần liên tiếp</em> mới đổi hướng dự đoán!
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mt-3 mb-3">
+            <label class="text-sm text-muted">Chuỗi kết quả thực tế (T=Taken, N=Not-Taken):</label>
+            <input type="text" id="bp-outcomes-input" style="flex:1;min-width:220px;font-family:var(--font-mono)">
+            <select id="bp-init-state">
+              <option value="0">Khởi tạo: 00 (Strongly Not Taken)</option>
+              <option value="1">Khởi tạo: 01 (Weakly Not Taken)</option>
+              <option value="2">Khởi tạo: 10 (Weakly Taken)</option>
+              <option value="3" selected>Khởi tạo: 11 (Strongly Taken)</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="bp-run-btn">▶ Mô phỏng</button>
+            <button class="btn btn-emerald btn-sm" id="bp-add-t">+ Taken (T)</button>
+            <button class="btn btn-rose btn-sm" id="bp-add-n">+ Not-Taken (N)</button>
+            <button class="btn btn-sm" id="bp-clear">Xóa</button>
+          </div>
+
+          <div id="bp-fsm-display"></div>
+          <div class="mt-3" id="bp-table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.6: CACHE, AMAT & VIRTUAL MEMORY (CHAPTER 5) -------- -->
+      <div id="sub-cache" class="sub-panel">
+        <div class="grid-sidebar-left mb-3">
+          <div class="card">
+            <div class="card-header"><div class="card-title">⚙ Cấu hình Cache (L.O.4)</div></div>
+            <label class="text-sm text-muted">Bộ bài mẫu từ Đề thi cuối kỳ HCMUT:</label>
+            <select id="cache-preset-select" class="w-full mt-2 mb-3"></select>
+
+            <div class="grid-2-compact mb-2">
+              <div><label class="text-sm text-muted">Không gian địa chỉ (bit)</label><input type="number" id="cache-addrbits" value="32" min="8" max="32" class="w-full"></div>
+              <div>
+                <label class="text-sm text-muted">Dung lượng Cache</label>
+                <select id="cache-size" class="w-full">
+                  <option value="64">64 B (Anh Tuấn Q2)</option>
+                  <option value="256">256 B (Ch6 Bài 6.3)</option>
+                  <option value="1024">1 KB</option>
+                  <option value="4096">4 KB (Đề 142 Q20)</option>
+                  <option value="8192">8 KB</option>
+                  <option value="16384">16 KB</option>
+                  <option value="65536">64 KB</option>
+                  <option value="131072" selected>128 KB</option>
+                  <option value="524288">512 KB</option>
+                  <option value="1048576">1 MB</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-sm text-muted">Kích thước Block</label>
+                <select id="cache-block" class="w-full">
+                  <option value="4">4 B (1 word)</option>
+                  <option value="8">8 B (2 words)</option>
+                  <option value="16">16 B (4 words)</option>
+                  <option value="32" selected>32 B (8 words)</option>
+                  <option value="64">64 B (16 words)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-sm text-muted">Đơn vị truy xuất</label>
+                <select id="cache-unit" class="w-full">
+                  <option value="1" selected>1 Byte (Byte-addr)</option>
+                  <option value="2">2 Byte (Đề 142 Q22)</option>
+                  <option value="4">4 Byte (Word-addr)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-sm text-muted">Ánh xạ (Placement)</label>
+                <select id="cache-mapping" class="w-full">
+                  <option value="direct">Direct-Mapped</option>
+                  <option value="2-way">2-way Set Assoc</option>
+                  <option value="4-way" selected>4-way Set Assoc</option>
+                  <option value="8-way">8-way Set Assoc</option>
+                  <option value="fully">Fully Associative</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-sm text-muted">Chiến lược ghi</label>
+                <select id="cache-write" class="w-full">
+                  <option value="write-through">Write-Through (V)</option>
+                  <option value="write-back">Write-Back (V + D)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-sm text-muted">Thay thế</label>
+                <select id="cache-repl" class="w-full">
+                  <option value="LRU">LRU (Ít dùng nhất)</option>
+                  <option value="FIFO">FIFO (Vào trước ra trước)</option>
+                </select>
+              </div>
+            </div>
+            <label class="flex items-center gap-2 text-sm mb-2" style="cursor:pointer">
+              <input type="checkbox" id="cache-wordspace">
+              <span>Đầu vào là địa chỉ Word trên hệ 32-bit Byte (Đề Anh Tuấn Q2)</span>
+            </label>
+
+            <label class="text-sm text-muted">Địa chỉ cần tách Tag / Index / Offset (DEC hoặc 0xHEX):</label>
+            <input type="text" id="cache-sample-addr" value="19012021" class="w-full mt-2 mb-2 mono">
+
+            <label class="text-sm text-muted">Chuỗi địa chỉ truy xuất (mô phỏng Hit / Miss):</label>
+            <textarea id="cache-trace-input" class="code-editor mt-2 mb-2" style="min-height:66px">19012021, 19012024, 19012030, 19012064</textarea>
+            <button class="btn btn-primary w-full" id="cache-run-btn">▶ Tính Bit &amp; Mô phỏng Hit/Miss</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">💾 Tách trường Địa chỉ Cache, Tổng số Bit phần cứng &amp; Mô phỏng Hit/Miss</div></div>
+            <div id="cache-geom-output"></div>
+            <hr class="md-hr">
+            <div class="fw-700 text-sm mb-2">Mô phỏng từng bước truy xuất Cache (Hit / Miss &amp; Trạng thái Set)</div>
+            <div id="cache-trace-output"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Cache CPI & AMAT (L1 + L2) -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">📊 Máy tính CPI có Stall bộ nhớ &amp; Cache L1 + L2</div></div>
+            <label class="text-sm text-muted">Chọn bài mẫu từ Đề thi HCMUT:</label>
+            <select id="cperf-preset-select" class="w-full mt-2 mb-3"></select>
+            <div class="grid-2-compact mb-3">
+              <div><label class="text-sm text-muted">Tần số CPU (GHz)</label><input type="number" step="0.5" id="cperf-freq" value="4" class="w-full"></div>
+              <div><label class="text-sm text-muted">Base CPI lý tưởng</label><input type="number" step="0.1" id="cperf-basecpi" value="1" class="w-full"></div>
+              <div><label class="text-sm text-muted">Tỉ lệ lệnh L/S (%)</label><input type="number" id="cperf-ls" value="100" class="w-full"></div>
+              <div><label class="text-sm text-muted">RAM Access (ns)</label><input type="number" step="0.5" id="cperf-ram" value="100" class="w-full"></div>
+              <div><label class="text-sm text-muted">I-Cache Miss (%)</label><input type="number" step="0.1" id="cperf-imiss" value="2" class="w-full"></div>
+              <div><label class="text-sm text-muted">D-Cache Miss (%)</label><input type="number" step="0.1" id="cperf-dmiss" value="0" class="w-full"></div>
+              <div><label class="text-sm text-muted">L2 Hit Time (ns)</label><input type="number" step="0.5" id="cperf-l2hit" value="5" class="w-full"></div>
+              <div><label class="text-sm text-muted">L2 Miss Rate (%)</label><input type="number" step="0.1" id="cperf-l2miss" value="0.5" class="w-full"></div>
+            </div>
+            <div class="flex flex-wrap gap-3 mb-3 text-sm">
+              <label class="flex items-center gap-2"><input type="checkbox" id="cperf-usel2" checked> Có dùng L2 Cache</label>
+              <label class="flex items-center gap-2"><input type="checkbox" id="cperf-l2local"> L2 Miss là tỉ lệ cục bộ (Local, như Đề 151)</label>
+            </div>
+            <div id="cperf-output"></div>
+          </div>
+
+          <!-- Virtual Memory & Page Replacement -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">🗂 Bộ nhớ Ảo (Virtual Memory), TLB &amp; Thay trang (LRU / FIFO)</div></div>
+            <div class="callout mb-3">
+              <strong>Tóm tắt trọng tâm thi:</strong> Địa chỉ CPU phát ra là <strong>Logical / Virtual Address</strong>. <strong>TLB</strong> là bộ nhớ đệm tăng tốc dịch địa chỉ ảo → vật lý (Page Table). Khi <strong>TLB Miss</strong>, trang vẫn có thể đang ở RAM nên <em>có thể hoặc không</em> gây <strong>Page Fault</strong>!
+            </div>
+            <div class="flex flex-wrap gap-2 mb-3 items-center">
+              <input type="text" id="vm-pages-input" value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3" style="flex:1;min-width:180px" class="mono">
+              <input type="number" id="vm-frames-input" value="3" min="1" max="8" style="width:72px" title="Số Frame vật lý">
+              <select id="vm-algo-select">
+                <option value="LRU">LRU</option>
+                <option value="FIFO">FIFO</option>
+              </select>
+            </div>
+            <div id="vm-output"></div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-3">
+          <!-- Memory Banks & 2D Array (Chapter 6) -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">🏦 Băng nhớ (Memory Banks 32/64-bit) &amp; Mảng 2 chiều (Chương 6)</div></div>
+            <div class="flex flex-wrap gap-2 mb-2 items-center">
+              <label class="text-sm text-muted">Địa chỉ Byte:</label>
+              <input type="text" id="bank-addr-input" value="0x0FE12C3D" style="width:130px" class="mono">
+              <select id="bank-bus-select">
+                <option value="32" selected>Bus 32-bit (4 Banks)</option>
+                <option value="64">Bus 64-bit (8 Banks)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2 mb-2 items-center text-sm">
+              <span class="text-muted">Mảng 2D gốc:</span>
+              <input type="text" id="bank-2d-base" value="0x10018000" style="width:118px" class="mono">
+              <span class="text-muted">Cột:</span><input type="number" id="bank-2d-cols" value="7" style="width:56px">
+              <span class="text-muted">i:</span><input type="number" id="bank-2d-i" value="3" style="width:52px">
+              <span class="text-muted">j:</span><input type="number" id="bank-2d-j" value="5" style="width:52px">
+            </div>
+            <div id="banks-output"></div>
+          </div>
+
+          <!-- Chip Select Address Decoder (Exam 151 Q20-22 & Exam 142 Q8-10) -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔌 Mạch Giải mã Địa chỉ Chip nhớ CS1 / CS2 / CS3 (Đề 151 &amp; 142)</div></div>
+            <div class="flex flex-wrap gap-2 mb-2 items-center">
+              <label class="text-sm text-muted">Địa chỉ (DEC/HEX):</label>
+              <input type="text" id="cs-addr-input" value="15128" style="width:120px" class="mono">
+              <select id="cs-preset-select" style="flex:1">
+                <option value="standard_16b">Giải mã 2-to-4 chuẩn (4 chip × 16KiB)</option>
+                <option value="exam151_overlap">Giải mã rút gọn (8KiB + 8KiB + 32KiB)</option>
+              </select>
+            </div>
+            <div id="cs-output"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.7: ISA BYTE MEMORY, ENDIAN & STACK (CHAPTER 2) -------- -->
+      <div id="sub-isa" class="sub-panel">
+        <div class="grid-2 mb-3">
+          <div class="card">
+            <div class="card-header"><div class="card-title">📦 Bộ nhớ từng Byte: Big-Endian vs Little-Endian &amp; Căn lề (Alignment)</div></div>
+            <label class="text-sm text-muted">Chọn bản đồ bộ nhớ từ Đề thi HCMUT:</label>
+            <select id="isa-mem-preset" class="w-full mt-2 mb-3"></select>
+
+            <div class="flex flex-wrap gap-2 mb-2 items-center">
+              <select id="isa-endian">
+                <option value="big">Big-Endian (MIPS chuẩn — MSB ở địa chỉ thấp)</option>
+                <option value="little">Little-Endian (x86 — LSB ở địa chỉ thấp)</option>
+              </select>
+              <select id="isa-op">
+                <option value="lb">lb (Load Byte, Sign-Ext)</option>
+                <option value="lbu">lbu (Load Byte, Zero-Ext)</option>
+                <option value="lh">lh (Load Halfword, Sign-Ext)</option>
+                <option value="lhu">lhu (Load Halfword, Zero-Ext)</option>
+                <option value="lw">lw (Load Word, chia hết cho 4)</option>
+                <option value="sb">sb (Store Byte)</option>
+                <option value="sw">sw (Store Word)</option>
+              </select>
+              <input type="number" id="isa-offset" value="6" style="width:82px" title="Offset tính từ $s0">
+              <input type="text" id="isa-writeval" value="0x00CA2021" style="width:118px" class="mono" title="Giá trị ghi cho sb/sw">
+              <button class="btn btn-sm btn-emerald" id="isa-apply-store">Ghi (Store)</button>
+            </div>
+
+            <div id="isa-mem-grid"></div>
+            <div id="isa-mem-result"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📚 Mô phỏng Stack ($sp) &amp; Gọi hàm jal / jr $ra</div>
+              <div class="flex items-center gap-2">
+                <button class="btn btn-sm" id="isa-stack-prev">◀</button>
+                <span class="badge badge-cyan" id="isa-stack-badge">Bước 1 / 7</span>
+                <button class="btn btn-sm" id="isa-stack-next">▶</button>
+              </div>
+            </div>
+            <div id="isa-stack-view"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">🧭 Tính Tầm với Rẽ nhánh (Branch ±2¹⁵ lệnh) &amp; Nhảy Tuyệt đối (Jump 4-bit cao PC)</div></div>
+          <div class="flex flex-wrap gap-2 mb-3 items-center">
+            <label class="text-sm text-muted">PC hiện tại:</label>
+            <input type="text" id="isa-pc-reach" value="0x40000080" style="width:140px" class="mono">
+            <label class="text-sm text-muted">Mã máy lệnh j (tùy chọn, VD Ôn tập 1.1d):</label>
+            <input type="text" id="isa-jword-reach" value="0x08090A0B" style="width:140px" class="mono">
+          </div>
+          <div id="isa-reach-output"></div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.8: IEEE 754 FLOATING POINT & ARITHMETIC (CHAPTER 3) -------- -->
+      <div id="sub-ieee754" class="sub-panel">
+        <div class="card mb-3">
+          <div class="card-header"><div class="card-title">🧮 Trực quan hóa Chuẩn Số thực IEEE 754 (32-bit Single &amp; 64-bit Double)</div></div>
+          <div class="flex flex-wrap gap-2 mb-3 items-center">
+            <select id="fp-precision">
+              <option value="32" selected>Single Precision (32-bit, Bias 127)</option>
+              <option value="64">Double Precision (64-bit, Bias 1023)</option>
+            </select>
+            <input type="text" id="fp-dec-input" value="6.25" style="width:130px" class="mono" placeholder="Thập phân">
+            <button class="btn btn-primary btn-sm" id="fp-dec-btn">Đổi Dec → IEEE 754</button>
+            <input type="text" id="fp-hex-input" value="0x40C80000" style="width:185px" class="mono" placeholder="0x40C80000">
+            <button class="btn btn-emerald btn-sm" id="fp-hex-btn">Giải mã Hex → Dec</button>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button class="btn btn-sm" data-fp-hex="0x40C80000" data-fp-prec="32">Đề 201 CLC Q13: 0x40C80000</button>
+            <button class="btn btn-sm" data-fp-sample="12.625" data-fp-prec="32">Đề 201 CLC Q14: 12.625</button>
+            <button class="btn btn-sm" data-fp-sample="20" data-fp-prec="32">Đề 201 Q24: 20</button>
+            <button class="btn btn-sm" data-fp-hex="0x412C0000" data-fp-prec="32">Test 115 Q24: 0x412C0000</button>
+            <button class="btn btn-sm" data-fp-hex="0x7FFF7FFF7FFF7FFF" data-fp-prec="64">Đề 201 Q23: 64-bit NaN</button>
+          </div>
+          <div id="fp-output"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">➕➖ Kiểm tra Tràn số (Overflow) Bù 2 &amp; Thanh ghi HI / LO của mult / div</div></div>
+          <div class="flex flex-wrap gap-2 mb-3 items-center">
+            <label class="text-sm text-muted">Số A:</label><input type="number" id="ar-a" value="7" style="width:90px">
+            <select id="ar-op"><option value="add">Cộng (+)</option><option value="sub">Trừ (−)</option></select>
+            <label class="text-sm text-muted">Số B:</label><input type="number" id="ar-b" value="2" style="width:90px">
+            <select id="ar-bits"><option value="4">4-bit (−8..7)</option><option value="8" selected>8-bit (−128..127)</option></select>
+          </div>
+          <div id="ar-output"></div>
+        </div>
+
+        <div class="card mt-3">
+          <div class="card-header"><div class="card-title">⚙ Phần cứng Nhân dịch bit (Shift-Add) &amp; Chia Phục hồi (Restoring Division — Ch3 Slide 7–19)</div></div>
+          <div class="flex flex-wrap gap-2 mb-3 items-center">
+            <select id="hw-m-mode">
+              <option value="mul" selected>Nhân phần cứng 4-bit (Shift-Add Multiplier)</option>
+              <option value="div">Chia phần cứng 4-bit (Restoring Division)</option>
+            </select>
+            <label class="text-sm text-muted">Số A (0..15):</label><input type="number" id="hw-m-a" value="2" min="0" max="15" style="width:74px">
+            <label class="text-sm text-muted">Số B (1..15):</label><input type="number" id="hw-m-b" value="3" min="1" max="15" style="width:74px">
+          </div>
+          <div id="hw-mult-output"></div>
+        </div>
+      </div>
+
+      <!-- -------- SUB-TAB 1.9: CPU PERFORMANCE & AMDAHL'S LAW (CHAPTER 1) -------- -->
+      <div id="sub-perf" class="sub-panel">
+        <div class="grid-sidebar-left">
+          <div class="card">
+            <div class="card-header"><div class="card-title">⚙ Tham số Chương trình (L.O.1)</div></div>
+            <label class="text-sm text-muted">Bài mẫu từ Đề thi cuối kỳ HCMUT:</label>
+            <select id="perf-preset-select" class="w-full mt-2 mb-3"></select>
+
+            <div class="grid-2-compact mb-3">
+              <div><label class="text-sm text-muted">Tần số CPU (GHz)</label><input type="number" step="0.1" id="perf-freq" value="2" class="w-full"></div>
+              <div><label class="text-sm text-muted">Tổng số lệnh (IC)</label><input type="number" id="perf-ic" value="1000" class="w-full"></div>
+            </div>
+            <div class="mb-3">
+              <label class="text-sm text-muted">Mục tiêu Speedup cần đạt (Bài toán ngược Amdahl):</label>
+              <input type="number" step="0.1" id="perf-target" value="2.5" class="w-full mt-2">
+            </div>
+
+            <div class="fw-700 text-sm mb-2">Phân bố nhóm lệnh (Tên | % | CPI):</div>
+            <div id="perf-classes-inputs"></div>
+
+            <hr class="md-hr">
+            <div class="fw-700 text-sm mb-2">Máy tính nhanh Định luật Amdahl:</div>
+            <div class="grid-2-compact">
+              <div><label class="text-sm text-muted">Phần cải tiến F (%)</label><input type="number" id="amdahl-f" value="60" min="0" max="100" class="w-full"></div>
+              <div><label class="text-sm text-muted">Hệ số nhanh S (×)</label><input type="number" step="0.5" id="amdahl-s" value="6" min="0.1" class="w-full"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">📈 Phân tích CPI trung bình, Thời gian CPU &amp; Định luật Amdahl</div></div>
+            <div id="perf-output"></div>
+            <div class="mt-3" id="amdahl-output"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 2: CÂU HỎI ĐỀ THI & SLIDE + CỬA SỔ TRỰC QUAN HÓA SONG SONG
+         ==================================================================== -->
+    <section id="tab-exam" class="tab-panel">
+      <div class="card mb-3" style="padding:10px 14px">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex flex-wrap items-center gap-2" style="flex:1">
+            <strong class="text-sm">📂 Chọn Bộ Đề:</strong>
+            <select id="exam-set-select" style="min-width:260px;max-width:420px"></select>
+            <input type="text" id="exam-search-input" placeholder="🔍 Tìm nhanh từ khóa (VD: 19012021, ForwardA, lw, NaN...)" style="flex:1;min-width:210px">
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="badge badge-emerald" id="exam-score-badge" style="padding:6px 12px;font-size:12px">Điểm: 0/0</span>
+            <button class="btn btn-sm btn-rose" id="exam-reset-btn" title="Xóa toàn bộ đáp án đã chọn để thi lại">↺ Làm lại</button>
+          </div>
+        </div>
+        <div class="sub-nav" style="margin-bottom:0;padding-bottom:0;border-bottom:none">
+          <button class="sub-tab-btn active" data-exam-filter="all">Tất cả (L.O.1–4)</button>
+          <button class="sub-tab-btn" data-exam-filter="single-cycle">Single-Cycle</button>
+          <button class="sub-tab-btn" data-exam-filter="pipeline">Pipeline</button>
+          <button class="sub-tab-btn" data-exam-filter="forwarding">Forwarding</button>
+          <button class="sub-tab-btn" data-exam-filter="timing">Critical Path</button>
+          <button class="sub-tab-btn" data-exam-filter="decoder">32-bit</button>
+          <button class="sub-tab-btn" data-exam-filter="branch">Branch</button>
+          <button class="sub-tab-btn" data-exam-filter="cache">💾 Cache / CS / VM (Ch5–6)</button>
+          <button class="sub-tab-btn" data-exam-filter="isa">📦 Endian &amp; Stack (Ch2)</button>
+          <button class="sub-tab-btn" data-exam-filter="ieee754">🧮 IEEE 754 &amp; Số học (Ch3)</button>
+          <button class="sub-tab-btn" data-exam-filter="perf">📈 Amdahl (Ch1)</button>
+        </div>
+      </div>
+
+      <div class="split-workspace">
+        <!-- Left: Exam Selector & Question Card -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📚 Danh sách Câu hỏi trích từ Đề thi &amp; Slide HCMUT</div>
+            </div>
+            <div class="exam-list" id="exam-list"></div>
+          </div>
+
+          <div class="card" id="exam-question-card"></div>
+        </div>
+
+        <!-- Right: Synchronized Live Visualizer Window -->
+        <div class="card" id="exam-viz-root" style="position:sticky;top:72px">
+          <div class="card-header">
+            <div class="card-title">🔬 <span id="exam-viz-title">Cửa sổ Trực quan hóa Câu hỏi</span></div>
+            <div class="flex gap-2 flex-wrap">
+              <button class="btn btn-sm viz-mode-btn" data-mode="single-cycle">Single-Cycle</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="pipeline">Pipeline</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="cache">Cache</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="endian">Endian</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="ieee754">IEEE 754</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="amdahl">Amdahl</button>
+            </div>
+          </div>
+          <div id="exam-viz-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 3: GIA SƯ GEMINI AI + CỬA SỔ MÔ PHỎNG TRỰC QUAN SONG SONG
+         ==================================================================== -->
+    <section id="tab-gemini" class="tab-panel">
+      <!-- API Key Configuration Bar -->
+      <div class="card mb-3" style="padding:12px 16px">
+        <div class="flex flex-wrap items-center gap-2">
+          <strong style="white-space:nowrap">🔑 Gemini API Key:</strong>
+          <input type="password" id="gemini-api-key" placeholder="Dán API Key từ aistudio.google.com (lưu cục bộ trên trình duyệt)..." style="flex:1;min-width:240px;font-family:var(--font-mono)">
+          <select id="gemini-model-select" title="Chọn model Gemini">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+          <button class="btn btn-sm" id="gemini-fetch-models-btn" title="Tải danh sách model khả dụng từ API Key của bạn">🔄 DS Model</button>
+          <button class="btn btn-primary btn-sm" id="gemini-save-key-btn">💾 Lưu Key</button>
+          <button class="btn btn-emerald btn-sm" id="gemini-test-btn">🔌 Kiểm tra kết nối</button>
+          <button class="btn btn-rose btn-sm" id="gemini-clear-key-btn">Xóa</button>
+        </div>
+        <div class="flex items-center justify-between flex-wrap gap-2 mt-2">
+          <span class="text-sm" id="gemini-status-msg" style="color:var(--text-secondary)">API Key chỉ lưu trong <code>localStorage</code> máy bạn và gọi trực tiếp tới Google Gemini API. Không có Key vẫn có thể bấm gợi ý để dùng Chế độ Demo!</span>
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-sm" style="color:var(--cyan)">Lấy Gemini API Key miễn phí ↗</a>
+        </div>
+      </div>
+
+      <div class="split-workspace">
+        <!-- Left: Gemini Chat & Interactive Quizzer -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">✨ Gia sư Gemini AI — Hỏi đáp &amp; Kiểm tra Kiến thức CPU</div>
+            <button class="btn btn-sm" id="ai-clear-chat-btn">🗑 Làm mới</button>
+          </div>
+
+          <div class="prompt-chips">
+            <button class="prompt-chip" data-ai-chip="Hãy giải thích chi tiết trạng thái đang hiển thị ở cửa sổ mô phỏng bên phải!">🔍 Giải thích màn hình bên phải</button>
+            <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra trắc nghiệm về Pipeline, Data Hazard và ForwardA/ForwardB chuẩn đề thi HCMUT, đồng thời nạp đoạn mã MIPS lên cửa sổ mô phỏng bên phải!">📝 Quiz Pipeline</button>
+            <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra về Cache (tách Tag/Index/Offset hoặc tổng số bit hoặc Hit/Miss) chuẩn đề HCMUT và nạp lên cửa sổ mô phỏng bên phải!">💾 Quiz Cache (Ch5)</button>
+            <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra về chuẩn số thực IEEE 754 hoặc Big/Little-Endian kèm mô phỏng bên phải!">🧮 Quiz IEEE 754 / Endian</button>
+            <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra về Single-Cycle Datapath và các tín hiệu điều khiển kèm mô phỏng minh họa.">⚡ Quiz Single-Cycle</button>
+          </div>
+
+          <div class="chat-messages" id="ai-chat-messages"></div>
+
+          <div class="flex gap-2">
+            <textarea id="ai-user-input" rows="2" style="flex:1;resize:none" placeholder="Đặt câu hỏi về CPU, nhập đáp án (A/B/C/D) cho câu kiểm tra của Gemini, hoặc yêu cầu mô phỏng đoạn code MIPS bất kỳ... (Enter để gửi)"></textarea>
+            <button class="btn btn-primary" id="ai-send-btn" style="padding:0 18px">Gửi ➤</button>
+          </div>
+        </div>
+
+        <!-- Right: Live Synchronized CPU Visualizer Controlled by User & Gemini -->
+        <div class="card" id="ai-viz-root" style="position:sticky;top:72px">
+          <div class="card-header">
+            <div class="card-title">🎛 <span id="ai-viz-title">Cửa sổ Mô phỏng Trực quan (Đồng bộ AI)</span></div>
+            <div class="flex gap-2 flex-wrap">
+              <button class="btn btn-sm viz-mode-btn" data-mode="single-cycle">Single-Cycle</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="pipeline">Pipeline</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="cache">Cache</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="endian">Endian</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="ieee754">IEEE 754</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="amdahl">Amdahl</button>
+            </div>
+          </div>
+          <div class="text-sm text-muted mb-2">Mỗi khi Gemini đưa ra ví dụ hoặc câu hỏi kiểm tra, cửa sổ này sẽ <strong>tự động cập nhật</strong>. Bạn cũng có thể tự bấm bước chu kỳ rồi hỏi Gemini: <em>"Tại sao ở chu kỳ này ForwardA = ...?"</em></div>
+          <div id="ai-viz-body"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FLOATING GEMINI AI SLIDE-OVER DRAWER ==================== -->
+  <button class="ai-fab" id="ai-drawer-fab" title="Mở nhanh trợ lý Gemini theo đúng sơ đồ bạn đang xem">
+    <span class="ai-fab-dot"></span>
+    <span>✨ Hỏi Gemini về màn hình này</span>
+  </button>
+
+  <aside class="ai-drawer" id="ai-drawer" aria-label="Trợ lý Gemini nổi">
+    <div class="ai-drawer-header">
+      <div style="display:flex;align-items:center;gap:8px">
+        <strong>✨ Trợ lý Gemini AI</strong>
+        <span class="badge badge-emerald" id="drawer-model-badge">gemini-3.5-flash-lite</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-sm" id="drawer-clear-btn" title="Xóa lịch sử chat ngắn">🗑</button>
+        <button class="btn btn-sm" id="drawer-goto-tab3-btn" title="Mở chế độ Toàn màn hình (Tab 3)">⤢ Tab 3</button>
+        <button class="btn btn-sm btn-rose" id="drawer-close-btn" title="Đóng ngăn kéo">✕</button>
+      </div>
+    </div>
+
+    <div class="ai-drawer-context">
+      <span id="drawer-context-label" class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📍 Đang đồng bộ màn hình...</span>
+      <span class="badge badge-cyan" style="flex-shrink:0">Live</span>
+    </div>
+
+    <div class="ai-drawer-keybar" id="drawer-keybar">
+      <div class="flex items-center justify-between gap-2">
+        <span id="drawer-key-status" class="text-muted">Chưa có API Key (đang ở chế độ Demo)</span>
+        <button class="btn btn-sm" id="drawer-toggle-key-btn">🔑 Cài Key</button>
+      </div>
+      <div id="drawer-key-form" style="display:none;margin-top:8px" class="flex gap-2">
+        <input type="password" id="drawer-api-key-input" placeholder="Dán AIzaSy..." style="flex:1;font-family:var(--font-mono);font-size:12px">
+        <button class="btn btn-primary btn-sm" id="drawer-save-key-btn">Lưu</button>
+      </div>
+    </div>
+
+    <div class="ai-drawer-chips">
+      <button class="prompt-chip" data-drawer-chip="Hãy giải thích ngắn gọn, dễ hiểu trạng thái CPU / sơ đồ mình đang xem trên màn hình hiện tại!">🔍 Giải thích bước này</button>
+      <button class="prompt-chip" data-drawer-chip="Giải thích tại sao các tín hiệu điều khiển / Forwarding trên màn hình hiện tại lại có giá trị như vậy?">⚡ Tại sao tín hiệu lại vậy?</button>
+      <button class="prompt-chip" data-drawer-chip="Cho mình 1 gợi ý tư duy ngắn (chưa lộ đáp án) để tự suy luận tiếp từ màn hình hiện tại.">💡 Gợi ý không lộ đáp án</button>
+      <button class="prompt-chip" data-drawer-chip="Hãy đặt 1 câu hỏi nhanh kiểm tra xem mình đã hiểu đúng màn hình hiện tại chưa!">❓ Hỏi nhanh kiểm tra</button>
+    </div>
+
+    <div class="ai-drawer-messages" id="drawer-chat-messages"></div>
+
+    <div class="ai-drawer-footer">
+      <textarea id="drawer-user-input" rows="2" style="flex:1;resize:none;font-size:12.5px" placeholder="Hỏi nhanh về sơ đồ bên trái... (Enter để gửi)"></textarea>
+      <button class="btn btn-primary btn-sm" id="drawer-send-btn" style="padding:0 14px">Gửi ➤</button>
+    </div>
+  </aside>
+
+  <!-- Scripts (classic tags so opening directly via file:// works with zero CORS issues!) -->
+  <script src="js/mips-core.js"></script>
+  <script src="js/datapath-renderer.js"></script>
+  <script src="js/pipeline-renderer.js"></script>
+  <script src="js/cache-memory-engine.js"></script>
+  <script src="js/isa-memory-engine.js"></script>
+  <script src="js/arithmetic-perf-engine.js"></script>
+  <script src="js/exam-bank.js"></script>
+  <script src="js/full-exams-data.js"></script>
+  <script src="js/gemini-tutor.js"></script>
+  <script src="js/extended-labs-ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

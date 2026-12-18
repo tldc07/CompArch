@@ -1,0 +1,13 @@
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+*.swp
+
+# Prevent any accidental local Gemini API keys or exported chat histories
+.env
+.env.*
+*.env
+*gemini-key*
+*chat-history*
+*chat_history*
+*chat-export*

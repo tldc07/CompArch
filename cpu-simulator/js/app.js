@@ -1,0 +1,1755 @@
+/* ==========================================================================
+   Main Application Controller — MIPS-32 CPU Architecture Visual Studio
+   Powers: Theory Tabs (5 Interactive Labs), Exam Bank + Live Visualizer,
+   and Gemini AI Tutor + Live Synchronized Visualizer.
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const M = window.MIPSCore;
+  const DP = window.DatapathRenderer;
+  const PP = window.PipelineRenderer;
+  const EB = window.ExamBank;
+  const GT = window.GeminiTutor;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ------------------------------------------------------------------------
+     Shared App Bridge for Live Screen Context -> Floating Gemini AI Drawer
+     ------------------------------------------------------------------------ */
+  const appBridge = {
+    activeMainTab: 'theory',
+    activeSubTab: 'single-cycle',
+    providers: {},
+    onContextChanged: [],
+    onKeyChanged: [],
+    switchMainTab: null,
+    switchSubTab: null,
+    tab3SideViz: null,
+    getActiveContext() {
+      const key = this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab;
+      const fn = this.providers[key];
+      if (fn) return fn();
+      return { badge: 'MIPS-32 CPU Studio', summary: 'Người dùng đang xem ứng dụng mô phỏng CPU MIPS-32.' };
+    },
+    notifyContext() {
+      this.onContextChanged.forEach(fn => fn(this.getActiveContext()));
+    },
+    notifyKeyChanged() {
+      this.onKeyChanged.forEach(fn => fn());
+    }
+  };
+  window.AppBridge = appBridge;
+
+  /* ------------------------------------------------------------------------
+     Shared Presets for Theory Labs
+     ------------------------------------------------------------------------ */
+  const SC_PRESETS = {
+    slide22: {
+      name: 'Slide 22 (Ch4) — R-type, addi, lw, sw, beq',
+      regPreset: '2x',
+      code: `add $t0, $t1, $t2
+addi $s0, $s1, 100
+lw $s0, 100($s2)
+sw $s0, 100($s2)
+beq $s1, $s0, 2`
+    },
+    test115: {
+      name: 'Practice Test 115 (Câu 17–22, Reg = 3×i)',
+      regPreset: '3x',
+      code: `add $t0, $s1, $s2
+lw $t2, 4($s0)
+sw $t1, 8($s0)
+addi $t1, $t1, 1
+beq $t0, $t1, -1`
+    },
+    exam201_loop: {
+      name: 'Đề cuối kỳ 201 (Mã 2002) — Vòng lặp cộng số lẻ',
+      regPreset: 'zero',
+      code: `addi $t1, $zero, 9
+addi $t2, $zero, 1
+addi $t0, $zero, 1
+loop: beq $t2, $t1, exit
+add $t0, $t0, $t2
+addi $t2, $t2, 2
+j loop
+exit: add $s0, $t0, $zero`
+    },
+    branch_taken: {
+      name: 'Đề 151 (Câu 3) — BEQ thỏa điều kiện (Zero=1, PCSrc=1)',
+      regPreset: 'zero',
+      regOverrides: { '$1': 0x00FE, '$2': 0x00FE },
+      code: `beq $1, $2, target
+addi $t0, $zero, 99
+target: addi $t1, $zero, 7`
+    }
+  };
+
+  const PIPE_PRESETS = {
+    exam201_clc: {
+      name: 'Đề 201 CLC (Câu 25–29) — Load-Use + Forwarding',
+      code: `lw $t0, 100($s0)
+add $t0, $t0, $t1
+sw $t1, 100($t0)
+add $t0, $t1, $t0
+lw $t1, 100($t0)
+add $t0, $t0, $t1`
+    },
+    test115: {
+      name: 'Practice Test 115 (Câu 39–45) — 8 lệnh tổng hợp',
+      code: `add $t0, $s1, $s2
+sub $t1, $t0, $s3
+and $t2, $s0, $t1
+lw $t3, 0($t1)
+or $t4, $t3, $s1
+xor $t5, $t4, $t2
+sw $t2, 4($s0)
+addi $t6, $t5, 10`
+    },
+    exam151: {
+      name: 'Đề 151 (Câu 12–16) — 5 lệnh RAW & Load-Use',
+      code: `lw $t4, 0($t1)
+add $t2, $t1, $t4
+addi $t2, $t2, 4
+add $t3, $t2, $t4
+sw $t3, 0($t2)`
+    },
+    ch4_slide60: {
+      name: 'Slide 60 (Ch4) — Chuỗi phụ thuộc $s2 (EX & MEM Fwd)',
+      code: `sub $s2, $s1, $s3
+and $s7, $s2, $s5
+or $s8, $s6, $s2
+add $s0, $s2, $s2
+sw $s5, 100($s2)`
+    },
+    ch4_slide64: {
+      name: 'Slide 64 (Ch4) — Double Data Hazard (Ưu tiên EX/MEM)',
+      code: `add $s0, $s0, $s1
+add $s0, $s0, $s2
+add $s0, $s0, $s3`
+    },
+    ch4_slide35: {
+      name: 'Slide 35 & 45 (Ch4) — 5 lệnh độc lập (Full Pipeline CC5)',
+      code: `lw $s0, 20($s1)
+sub $t2, $s2, $s3
+add $t3, $s3, $s4
+lw $t4, 24($s1)
+add $t5, $s5, $s6`
+    },
+    exam201_orig: {
+      name: 'Đề 201 (Mã 2002) — Trước khi sắp xếp lại mã (12 ck)',
+      code: `addi $t1, $t1, 4
+lw $t2, 0($t1)
+addi $t2, $t2, 2
+sw $t2, 100($t1)
+sll $t2, $t2, 1
+addi $t3, $t3, -1
+bne $t3, $zero, -6`
+    },
+    exam201_reordered: {
+      name: 'Đề 201 (Mã 2002) — Sau Code Rescheduling (11 ck, 0 stall!)',
+      code: `addi $t1, $t1, 4
+lw $t2, 0($t1)
+addi $t3, $t3, -1
+addi $t2, $t2, 2
+sw $t2, 100($t1)
+sll $t2, $t2, 1
+bne $t3, $zero, -6`
+    }
+  };
+
+  /* ========================================================================
+     REUSABLE UNIVERSAL VISUALIZER WIDGET (Used in Tab 2 Exam & Tab 3 Gemini!)
+     ======================================================================== */
+  function createSideVisualizer(prefix) {
+    const state = {
+      mode: 'pipeline', // 'single-cycle' | 'pipeline' | 'decoder' | 'timing' | 'branch'
+      code: PIPE_PRESETS.exam201_clc.code,
+      regPreset: '2x',
+      regOverrides: null,
+      scStepIdx: 0,
+      scStage: 'ALL',
+      scShowCrit: false,
+      forwarding: true,
+      sameCycleRegWB: true,
+      pipeCC: 5,
+      hex: '0x124BFFFC',
+      pc: 0x00400000,
+      delays: { ...M.DELAY_PRESETS.hcmut_ch4 },
+      branchOutcomes: 'T,T,T,T,N,T,T,T,T,N',
+      branchBits: 2,
+      branchInit: 3,
+      title: 'Cửa sổ Mô phỏng Trực quan'
+    };
+
+    const root = $(prefix + '-viz-root');
+    if (!root) return null;
+
+    function render() {
+      const titleEl = $(prefix + '-viz-title');
+      if (titleEl) titleEl.textContent = state.title;
+
+      // Mode pills
+      root.querySelectorAll('.viz-mode-btn').forEach(btn => {
+        btn.classList.toggle('btn-primary', btn.dataset.mode === state.mode);
+      });
+
+      const body = $(prefix + '-viz-body');
+      if (!body) return;
+
+      if (state.mode === 'single-cycle') {
+        const sim = M.simulateSingleCycle(state.code, {
+          regPreset: state.regPreset,
+          regOverrides: state.regOverrides
+        });
+        const total = sim.steps.length;
+        state.scStepIdx = Math.max(0, Math.min(Math.max(0, total - 1), state.scStepIdx));
+        const cur = sim.steps[state.scStepIdx];
+
+        body.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="stage-bar">
+              ${['ALL','IF','ID','EX','MEM','WB'].map(st => `
+                <button class="stage-pill ${state.scStage===st?'active-'+st:''}" data-sc-stage="${st}">${st==='ALL'?'Toàn bộ':st}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-sm ${state.scShowCrit?'btn-rose':''}" data-sc-crit>⚡ Critical Path</button>
+              <button class="btn btn-sm" data-sc-prev ${state.scStepIdx<=0?'disabled':''}>◀</button>
+              <span class="badge badge-cyan">Lệnh ${total?state.scStepIdx+1:0}/${total}</span>
+              <button class="btn btn-sm" data-sc-next ${state.scStepIdx>=total-1?'disabled':''}>▶</button>
+            </div>
+          </div>
+          ${cur ? `
+            <div class="callout" style="margin-bottom:8px;padding:7px 10px">
+              <strong>Đang chạy:</strong> <code class="mono">${esc(cur.inst.text)}</code>
+              &nbsp;|&nbsp; <span class="mono" style="color:var(--cyan)">${cur.inst.hex}</span>
+              &nbsp;|&nbsp; PC=${M.toHex32(cur.pc)} → NextPC=${M.toHex32(cur.nextPC)}
+              &nbsp;|&nbsp; ALU=${cur.aluResult}, Zero=${cur.zeroFlag}, PCSrc=${cur.pcSrc}
+            </div>` : ''}
+          <div class="svg-stage-wrap" id="${prefix}-sc-svg"></div>
+          ${cur ? renderControlSignalsStrip(cur.inst.ctrl, cur.zeroFlag, cur.pcSrc) : ''}
+          <details class="mt-2">
+            <summary class="text-muted" style="cursor:pointer;font-weight:600">✎ Sửa nhanh lệnh MIPS mô phỏng</summary>
+            <div class="mt-2 flex gap-2">
+              <textarea class="code-editor" style="min-height:68px" id="${prefix}-sc-edit">${esc(state.code)}</textarea>
+              <button class="btn btn-primary" data-sc-apply>Chạy</button>
+            </div>
+          </details>
+        `;
+
+        DP.renderSingleCycleSVG($(prefix + '-sc-svg'), cur, {
+          stage: state.scStage,
+          showCritPath: state.scShowCrit
+        });
+
+        body.querySelectorAll('[data-sc-stage]').forEach(b => b.addEventListener('click', () => {
+          state.scStage = b.dataset.scStage; render();
+        }));
+        body.querySelector('[data-sc-crit]')?.addEventListener('click', () => {
+          state.scShowCrit = !state.scShowCrit; render();
+        });
+        body.querySelector('[data-sc-prev]')?.addEventListener('click', () => { state.scStepIdx--; render(); });
+        body.querySelector('[data-sc-next]')?.addEventListener('click', () => { state.scStepIdx++; render(); });
+        body.querySelector('[data-sc-apply]')?.addEventListener('click', () => {
+          state.code = $(prefix + '-sc-edit').value;
+          state.scStepIdx = 0;
+          render();
+        });
+
+      } else if (state.mode === 'pipeline') {
+        const res = M.simulatePipeline(state.code, {
+          forwarding: state.forwarding,
+          sameCycleRegWB: state.sameCycleRegWB
+        });
+        state.pipeCC = Math.max(1, Math.min(Math.max(1, res.totalCycles), state.pipeCC));
+        const cyc = res.cycles[state.pipeCC - 1];
+
+        body.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button class="btn btn-sm ${state.forwarding?'btn-emerald':'btn-rose'}" data-pp-fwd>
+                ${state.forwarding ? '✓ Forwarding: BẬT' : '✕ Forwarding: TẮT (Chỉ Stall)'}
+              </button>
+              <span class="badge badge-cyan">Tổng: ${res.totalCycles} CC</span>
+              <span class="badge badge-rose">Stalls: ${res.stalls}</span>
+              <span class="badge badge-amber">RAW Hazards: ${res.rawHazards.length}</span>
+              <span class="badge badge-violet">Speedup vs Multi: ${res.speedupVsMulti}×</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-sm" data-pp-prev ${state.pipeCC<=1?'disabled':''}>◀ CC</button>
+              <span class="badge badge-emerald">CC ${state.pipeCC}/${res.totalCycles}</span>
+              <button class="btn btn-sm" data-pp-next ${state.pipeCC>=res.totalCycles?'disabled':''}>CC ▶</button>
+            </div>
+          </div>
+
+          <div class="pipeline-gantt-wrap mb-2" id="${prefix}-pp-gantt"></div>
+
+          ${cyc ? `
+            <div class="callout ${cyc.stall?'callout-rose':(cyc.ForwardA!=='00'||cyc.ForwardB!=='00'?'callout-emerald':'')}" style="padding:8px 11px;margin-bottom:8px">
+              <strong>Chu kỳ CC${cyc.cc}:</strong>
+              ForwardA = <code class="mono">${cyc.ForwardA}</code>, ForwardB = <code class="mono">${cyc.ForwardB}</code>
+              &nbsp;|&nbsp; MEM/WB: <code>RegWrite=${cyc.activeControl.atWB.RegWrite}, MemtoReg=${cyc.activeControl.atWB.MemtoReg}</code>
+              &nbsp;|&nbsp; EX/MEM: <code>MemR=${cyc.activeControl.atMEM.MemRead}, MemW=${cyc.activeControl.atMEM.MemWrite}, Br=${cyc.activeControl.atMEM.Branch}</code>
+              ${cyc.stall ? `<div style="margin-top:4px;color:var(--rose)"><strong>⚠ ${esc(cyc.stallReason)}</strong></div>` : ''}
+            </div>
+          ` : ''}
+
+          <div class="svg-stage-wrap" id="${prefix}-pp-svg"></div>
+
+          <details class="mt-2">
+            <summary class="text-muted" style="cursor:pointer;font-weight:600">✎ Sửa nhanh đoạn mã Pipeline</summary>
+            <div class="mt-2 flex gap-2">
+              <textarea class="code-editor" style="min-height:90px" id="${prefix}-pp-edit">${esc(state.code)}</textarea>
+              <button class="btn btn-primary" data-pp-apply>Mô phỏng</button>
+            </div>
+          </details>
+        `;
+
+        PP.renderPipelineGantt($(prefix + '-pp-gantt'), res, state.pipeCC, (cc) => {
+          state.pipeCC = cc; render();
+        });
+        PP.renderPipelineDatapathSVG($(prefix + '-pp-svg'), res, state.pipeCC);
+
+        body.querySelector('[data-pp-fwd]')?.addEventListener('click', () => {
+          state.forwarding = !state.forwarding; render();
+        });
+        body.querySelector('[data-pp-prev]')?.addEventListener('click', () => { state.pipeCC--; render(); });
+        body.querySelector('[data-pp-next]')?.addEventListener('click', () => { state.pipeCC++; render(); });
+        body.querySelector('[data-pp-apply]')?.addEventListener('click', () => {
+          state.code = $(prefix + '-pp-edit').value;
+          state.pipeCC = 1;
+          render();
+        });
+
+      } else if (state.mode === 'decoder') {
+        const dec = M.decodeMachineCode(state.hex, state.pc);
+        body.innerHTML = `
+          <div class="flex flex-wrap gap-2 mb-3 items-center">
+            <input type="text" id="${prefix}-dec-hex" value="${esc(state.hex)}" style="width:160px;font-family:var(--font-mono)" placeholder="0x124BFFFC">
+            <input type="text" id="${prefix}-dec-pc" value="${M.toHex32(state.pc)}" style="width:130px;font-family:var(--font-mono)" placeholder="PC">
+            <button class="btn btn-primary btn-sm" data-dec-run>Giải mã 32-bit</button>
+          </div>
+          ${renderDecoderResultHTML(dec)}
+        `;
+        body.querySelector('[data-dec-run]')?.addEventListener('click', () => {
+          state.hex = $(prefix + '-dec-hex').value.trim();
+          state.pc = parseInt($(prefix + '-dec-pc').value.trim(), 16) || 0x00400000;
+          render();
+        });
+
+      } else if (state.mode === 'timing') {
+        const t = M.calculateTimings(state.delays);
+        body.innerHTML = renderTimingSummaryHTML(state.delays, t);
+
+      } else if (state.mode === 'branch') {
+        const bp2 = M.simulateBranchPredictor(state.branchOutcomes, 2, state.branchInit);
+        const bp1 = M.simulateBranchPredictor(state.branchOutcomes, 1, state.branchInit >= 2 ? 1 : 0);
+        body.innerHTML = renderBranchMiniHTML(bp2, bp1, state.branchOutcomes);
+
+      } else if (window.ExtendedLabsUI) {
+        window.ExtendedLabsUI.renderSideMode(prefix, state, body, render);
+      }
+    }
+
+    // Bind mode switch buttons in header
+    root.querySelectorAll('.viz-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        render();
+      });
+    });
+
+    function loadConfig(cfg) {
+      if (!cfg) return;
+      if (cfg.mode) state.mode = cfg.mode;
+      if (cfg.title) state.title = cfg.title;
+      if (cfg.code) state.code = cfg.code;
+      if (cfg.regPreset) state.regPreset = cfg.regPreset;
+      state.regOverrides = cfg.regOverrides || null;
+      if (cfg.stage) state.scStage = cfg.stage;
+      state.scShowCrit = !!cfg.showCritPath;
+      state.scStepIdx = cfg.stepIndex ?? 0;
+      if (cfg.forwarding !== undefined) state.forwarding = !!cfg.forwarding;
+      if (cfg.targetCycle) state.pipeCC = cfg.targetCycle;
+      if (cfg.hex) state.hex = cfg.hex;
+      if (cfg.pc !== undefined) state.pc = cfg.pc;
+      if (cfg.delayPreset && M.DELAY_PRESETS[cfg.delayPreset]) {
+        state.delays = { ...M.DELAY_PRESETS[cfg.delayPreset] };
+      }
+      if (cfg.delays) state.delays = { ...state.delays, ...cfg.delays };
+      if (cfg.outcomes) state.branchOutcomes = cfg.outcomes;
+      if (cfg.bits) state.branchBits = cfg.bits;
+      if (cfg.initState !== undefined) state.branchInit = cfg.initState;
+      // Extended module properties (Cache, VM, Endian, Stack, IEEE 754, Arith, Amdahl, CS, Banks, MultHW)
+      ['addrBits', 'cacheSizeBytes', 'blockSizeBytes', 'accessUnitBytes', 'addrIsByteSpace',
+       'mapping', 'writePolicy', 'sampleAddr', 'traceAddrs', 'replacement', 'preset',
+       'pages', 'frames', 'algo', 'op', 'offset', 'endian', 'stackStep', 'precision',
+       'decimal', 'a', 'b', 'csAddr', 'csPreset', 'bankAddr', 'busBits', 'hwMode'].forEach(k => {
+        if (cfg[k] !== undefined) state[k] = cfg[k];
+      });
+      if (cfg.step !== undefined) state.stackStep = cfg.step;
+      render();
+    }
+
+    function getContextSummary() {
+      if (state.mode === 'pipeline') {
+        const res = M.simulatePipeline(state.code, { forwarding: state.forwarding });
+        const cyc = res.cycles[Math.max(0, Math.min(res.cycles.length - 1, state.pipeCC - 1))];
+        return `Chế độ: 5-Stage Pipeline (Forwarding=${state.forwarding ? 'BẬT' : 'TẮT'})\nMã MIPS:\n${state.code}\nTổng chu kỳ: ${res.totalCycles}, Stalls: ${res.stalls}, RAW Hazards: ${res.rawHazards.length}\nChu kỳ đang xem: CC${cyc?.cc}\n- IF: ${cyc?.stages.IF?.text || 'idle'}\n- ID: ${cyc?.stages.ID?.text || 'idle'}${cyc?.stall ? ' (STALL)' : ''}\n- EX: ${cyc?.stages.EX?.text || 'Bubble'}\n- MEM: ${cyc?.stages.MEM?.text || 'Bubble'}\n- WB: ${cyc?.stages.WB?.text || 'Bubble'}\n- ForwardA=${cyc?.ForwardA}, ForwardB=${cyc?.ForwardB}`;
+      } else if (state.mode === 'single-cycle') {
+        const sim = M.simulateSingleCycle(state.code, { regPreset: state.regPreset, regOverrides: state.regOverrides });
+        const cur = sim.steps[state.scStepIdx];
+        if (!cur) return `Chế độ: Single-Cycle\nMã:\n${state.code}`;
+        return `Chế độ: Single-Cycle Datapath (Giai đoạn: ${state.scStage})\nLệnh đang chạy: ${cur.inst.text} (${cur.inst.hex})\nPC=${M.toHex32(cur.pc)}, ALU Result=${cur.aluResult}, Zero=${cur.zeroFlag}, PCSrc=${cur.pcSrc}\nTín hiệu điều khiển: ${JSON.stringify(cur.inst.ctrl)}`;
+      } else if (state.mode === 'decoder') {
+        const dec = M.decodeMachineCode(state.hex, state.pc);
+        return `Chế độ: Giải mã lệnh 32-bit\nHex: ${dec.hex} => ${dec.assembly} (${dec.format}-type)`;
+      } else if (state.mode === 'cache') {
+        return `Chế độ: Cache Mapping (${state.mapping || '4-way'}, ${state.cacheSizeBytes || 131072}B, block ${state.blockSizeBytes || 32}B, địa chỉ=${state.sampleAddr || '19012021'})`;
+      } else if (state.mode === 'cache-perf') {
+        return `Chế độ: Hiệu suất Cache L1/L2 & AMAT (preset=${state.preset || 'exam201_clc'})`;
+      } else if (state.mode === 'endian') {
+        return `Chế độ: Bộ nhớ Byte & Endianness (op=${state.op || 'lb'}, offset=${state.offset ?? 6}, preset=${state.preset || 'exam201_clc'})`;
+      } else if (state.mode === 'ieee754') {
+        return `Chế độ: Chuẩn số thực IEEE 754 (${state.precision || 32}-bit, Hex=${state.hex || '0x40C80000'})`;
+      } else if (state.mode === 'amdahl') {
+        return `Chế độ: Hiệu suất CPU & Định luật Amdahl (preset=${state.preset || 'exam201_2002'})`;
+      }
+      return `Chế độ: ${state.mode}`;
+    }
+
+    render();
+    return { state, render, loadConfig, getContextSummary };
+  }
+
+  /* ------------------------------------------------------------------------
+     Shared HTML Fragment Builders
+     ------------------------------------------------------------------------ */
+  function renderControlSignalsStrip(ctrl, zeroFlag, pcSrc) {
+    // Ordered strictly by CPU execution pipeline flow: ID/EX -> MEM/PC -> WB
+    const entries = [
+      ['RegDst', ctrl.RegDst, 'EX', 'ID/EX'],
+      ['ALUSrc', ctrl.ALUSrc, 'EX', 'EX'],
+      ['ALUOp', ctrl.ALUOp, 'EX', 'EX'],
+      ['ALUCtrl', ctrl.ALUCtrl, 'EX', 'EX'],
+      ['Zero', String(zeroFlag), 'EX', 'EX'],
+      ['MemRead', ctrl.MemRead, 'MEM', 'MEM'],
+      ['MemWrite', ctrl.MemWrite, 'MEM', 'MEM'],
+      ['Branch', ctrl.Branch, 'MEM', 'MEM'],
+      ['PCSrc', String(pcSrc), 'MEM', 'MEM'],
+      ['Jump', ctrl.Jump, 'MEM', 'PC'],
+      ['MemtoReg', ctrl.MemtoReg, 'WB', 'WB'],
+      ['RegWrite', ctrl.RegWrite, 'WB', 'WB']
+    ];
+    return `
+      <div class="signal-grid mt-3">
+        ${entries.map(([k, v, group, badge]) => {
+          const cls = v === '1' ? 'sig-1' : (v.includes('X') ? 'sig-x' : 'sig-0');
+          return `<div class="signal-box ${cls}">
+            <div class="signal-header">
+              <span class="signal-name">${k}</span>
+              <span class="signal-stage-tag stage-tag-${group}">${badge}</span>
+            </div>
+            <span class="signal-val">${v}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function renderDecoderResultHTML(dec) {
+    let fieldsHTML = '';
+    if (dec.format === 'R') {
+      fieldsHTML = `
+        <div class="bit-field" style="border-color:var(--cyan)"><div class="bit-field-header"><span>opcode</span><span>31:26</span></div><div class="bit-field-bin" style="color:var(--cyan)">${M.toBin(dec.opcode,6)}</div><div class="bit-field-dec">dec: ${dec.opcode}</div></div>
+        <div class="bit-field" style="border-color:var(--violet)"><div class="bit-field-header"><span>rs</span><span>25:21</span></div><div class="bit-field-bin" style="color:var(--violet)">${M.toBin(dec.rs,5)}</div><div class="bit-field-dec">${dec.rs} (${M.regName(dec.rs)})</div></div>
+        <div class="bit-field" style="border-color:var(--amber)"><div class="bit-field-header"><span>rt</span><span>20:16</span></div><div class="bit-field-bin" style="color:var(--amber)">${M.toBin(dec.rt,5)}</div><div class="bit-field-dec">${dec.rt} (${M.regName(dec.rt)})</div></div>
+        <div class="bit-field" style="border-color:var(--emerald)"><div class="bit-field-header"><span>rd</span><span>15:11</span></div><div class="bit-field-bin" style="color:var(--emerald)">${M.toBin(dec.rd,5)}</div><div class="bit-field-dec">${dec.rd} (${M.regName(dec.rd)})</div></div>
+        <div class="bit-field"><div class="bit-field-header"><span>shamt</span><span>10:6</span></div><div class="bit-field-bin">${M.toBin(dec.shamt,5)}</div><div class="bit-field-dec">dec: ${dec.shamt}</div></div>
+        <div class="bit-field" style="border-color:var(--rose)"><div class="bit-field-header"><span>funct</span><span>5:0</span></div><div class="bit-field-bin" style="color:var(--rose)">${M.toBin(dec.funct,6)}</div><div class="bit-field-dec">0x${dec.funct.toString(16).toUpperCase()} (${dec.op})</div></div>`;
+    } else if (dec.format === 'I') {
+      fieldsHTML = `
+        <div class="bit-field" style="border-color:var(--cyan)"><div class="bit-field-header"><span>opcode</span><span>31:26</span></div><div class="bit-field-bin" style="color:var(--cyan)">${M.toBin(dec.opcode,6)}</div><div class="bit-field-dec">0x${dec.opcode.toString(16).toUpperCase()} (${dec.op})</div></div>
+        <div class="bit-field" style="border-color:var(--violet)"><div class="bit-field-header"><span>rs</span><span>25:21</span></div><div class="bit-field-bin" style="color:var(--violet)">${M.toBin(dec.rs,5)}</div><div class="bit-field-dec">${dec.rs} (${M.regName(dec.rs)})</div></div>
+        <div class="bit-field" style="border-color:var(--amber)"><div class="bit-field-header"><span>rt</span><span>20:16</span></div><div class="bit-field-bin" style="color:var(--amber)">${M.toBin(dec.rt,5)}</div><div class="bit-field-dec">${dec.rt} (${M.regName(dec.rt)})</div></div>
+        <div class="bit-field" style="flex:2.2;border-color:var(--emerald)"><div class="bit-field-header"><span>immediate (16-bit)</span><span>15:0</span></div><div class="bit-field-bin" style="color:var(--emerald)">${M.toBin(dec.imm16,16)}</div><div class="bit-field-dec">Signed: <strong>${dec.immSigned}</strong> | Hex: 0x${dec.imm16.toString(16).toUpperCase().padStart(4,'0')}</div></div>`;
+    } else {
+      fieldsHTML = `
+        <div class="bit-field" style="border-color:var(--cyan)"><div class="bit-field-header"><span>opcode</span><span>31:26</span></div><div class="bit-field-bin" style="color:var(--cyan)">${M.toBin(dec.opcode,6)}</div><div class="bit-field-dec">0x${dec.opcode.toString(16).toUpperCase()} (${dec.op})</div></div>
+        <div class="bit-field" style="flex:3.5;border-color:var(--emerald)"><div class="bit-field-header"><span>target address (26-bit)</span><span>25:0</span></div><div class="bit-field-bin" style="color:var(--emerald)">${M.toBin(dec.addr26,26)}</div><div class="bit-field-dec">JumpAddr = {(PC+4)[31:28], addr26, 00} = <strong>${M.toHex32(dec.jumpTarget)}</strong></div></div>`;
+    }
+
+    const extraAddr = (dec.op === 'beq' || dec.op === 'bne')
+      ? `<div class="callout callout-amber"><strong>Tính địa chỉ rẽ nhánh (PC-Relative):</strong> BranchTarget = (PC + 4) + (SignExtImm &lt;&lt; 2) = ${M.toHex32(dec.pc + 4)} + (${dec.immSigned} × 4) = <strong>${M.toHex32(dec.branchTarget)}</strong></div>`
+      : (dec.format === 'J'
+        ? `<div class="callout callout-emerald"><strong>Tính địa chỉ nhảy (Pseudo-Direct):</strong> PC = {(PC+4)[31:28], address[25:0], 00} = <strong>${M.toHex32(dec.jumpTarget)}</strong></div>`
+        : '');
+
+    return `
+      <div class="callout">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div><span class="badge badge-cyan">${dec.format}-TYPE</span> <strong class="mono" style="font-size:15px;margin-left:6px">${esc(dec.assembly)}</strong></div>
+          <span class="mono" style="color:var(--amber)">${dec.hex}</span>
+        </div>
+      </div>
+      <div class="bit-row">${fieldsHTML}</div>
+      ${extraAddr}
+      ${renderControlSignalsStrip(dec.ctrl, 0, 0)}
+    `;
+  }
+
+  function renderTimingSummaryHTML(delays, t) {
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Chu kỳ Single-Cycle</div><div class="metric-value" style="color:var(--rose)">${t.singleCyclePeriod} ps</div><div class="metric-sub">f_max = ${t.singleFreqGHz} GHz</div></div>
+        <div class="metric-card"><div class="metric-label">Chu kỳ Pipeline / Multi</div><div class="metric-value" style="color:var(--emerald)">${t.pipeCyclePeriod} ps</div><div class="metric-sub">f_max = ${t.pipeFreqGHz} GHz</div></div>
+        <div class="metric-card"><div class="metric-label">Speedup lý tưởng (N→∞)</div><div class="metric-value" style="color:var(--cyan)">${t.idealSpeedup}×</div><div class="metric-sub">T_single / T_pipe</div></div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Loại lệnh</th><th>Độ trễ đường đi</th><th>Critical Path</th></tr></thead>
+        <tbody>
+          ${Object.entries(t.paths).map(([k, v]) => `
+            <tr>
+              <td><strong>${k}</strong></td>
+              <td class="mono" style="color:${v.delay===t.singleCyclePeriod?'var(--rose)':'var(--cyan)'};font-weight:700">${v.delay} ps ${v.delay===t.singleCyclePeriod?'(MAX)':''}</td>
+              <td class="mono text-sm">${v.chain}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderBranchMiniHTML(bp2, bp1, outcomes) {
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Độ chính xác 2-Bit</div><div class="metric-value" style="color:var(--emerald)">${bp2.accuracy}%</div><div class="metric-sub">Đúng ${bp2.hits}/${bp2.total} (Sai ${bp2.misses})</div></div>
+        <div class="metric-card"><div class="metric-label">Độ chính xác 1-Bit</div><div class="metric-value" style="color:var(--amber)">${bp1.accuracy}%</div><div class="metric-sub">Đúng ${bp1.hits}/${bp1.total} (Sai ${bp1.misses})</div></div>
+        <div class="metric-card"><div class="metric-label">Chuỗi nhánh thực tế</div><div class="metric-value" style="font-size:13px;color:var(--cyan)">${esc(outcomes)}</div><div class="metric-sub">T=Taken, N=Not-Taken</div></div>
+      </div>
+      <div style="max-height:260px;overflow-y:auto">
+        <table class="data-table mono">
+          <thead><tr><th>Lần</th><th>Trạng thái 2-bit</th><th>Đoán</th><th>Thực tế</th><th>Kết quả</th><th>Trạng thái mới</th></tr></thead>
+          <tbody>
+            ${bp2.history.map(h => `
+              <tr>
+                <td>#${h.step}</td>
+                <td>${h.prevLabel}</td>
+                <td><strong>${h.predicted}</strong></td>
+                <td><strong>${h.actual}</strong></td>
+                <td style="color:${h.correct?'var(--emerald)':'var(--rose)'};font-weight:700">${h.correct?'✓ ĐÚNG':'✕ SAI (Flush)'}</td>
+                <td>${h.nextLabel}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  /* ========================================================================
+     THEORY LAB 1: SINGLE-CYCLE CPU DATAPATH CONTROLLER
+     ======================================================================== */
+  function initSingleCycleLab() {
+    if (!$('sc-svg-container')) return;
+
+    const state = {
+      code: SC_PRESETS.slide22.code,
+      regPreset: '2x',
+      regOverrides: null,
+      stepIdx: 0,
+      stage: 'ALL',
+      showCritPath: false,
+      playTimer: null
+    };
+
+    const presetSel = $('sc-preset-select');
+    if (presetSel) {
+      presetSel.innerHTML = Object.entries(SC_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      presetSel.addEventListener('change', () => {
+        const p = SC_PRESETS[presetSel.value];
+        if (!p) return;
+        state.code = p.code;
+        state.regPreset = p.regPreset || '2x';
+        state.regOverrides = p.regOverrides || null;
+        state.stepIdx = 0;
+        state.stage = 'ALL';
+        $('sc-code-input').value = p.code;
+        $('sc-reg-preset').value = state.regPreset;
+        render();
+      });
+    }
+
+    $('sc-code-input').value = state.code;
+
+    $('sc-run-btn')?.addEventListener('click', () => {
+      state.code = $('sc-code-input').value;
+      state.regPreset = $('sc-reg-preset').value;
+      state.regOverrides = null;
+      state.stepIdx = 0;
+      render();
+    });
+
+    $('sc-reg-preset')?.addEventListener('change', () => {
+      state.regPreset = $('sc-reg-preset').value;
+      state.regOverrides = null;
+      render();
+    });
+
+    $('sc-crit-btn')?.addEventListener('click', () => {
+      state.showCritPath = !state.showCritPath;
+      $('sc-crit-btn').classList.toggle('btn-rose', state.showCritPath);
+      render();
+    });
+
+    $('sc-prev-btn')?.addEventListener('click', () => { state.stepIdx--; render(); });
+    $('sc-next-btn')?.addEventListener('click', () => { state.stepIdx++; render(); });
+
+    const stageOrder = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+    $('sc-stage-step-btn')?.addEventListener('click', () => {
+      if (state.stage === 'ALL') state.stage = 'IF';
+      else {
+        const idx = stageOrder.indexOf(state.stage);
+        if (idx < stageOrder.length - 1) state.stage = stageOrder[idx + 1];
+        else { state.stage = 'IF'; state.stepIdx++; }
+      }
+      render();
+    });
+
+    $('sc-play-btn')?.addEventListener('click', () => {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        $('sc-play-btn').textContent = '▶ Tự động chạy 5 bước';
+        return;
+      }
+      $('sc-play-btn').textContent = '⏸ Dừng';
+      state.stage = 'IF';
+      render();
+      state.playTimer = setInterval(() => {
+        const idx = stageOrder.indexOf(state.stage);
+        if (idx < stageOrder.length - 1) {
+          state.stage = stageOrder[idx + 1];
+        } else {
+          state.stage = 'ALL';
+          clearInterval(state.playTimer);
+          state.playTimer = null;
+          $('sc-play-btn').textContent = '▶ Tự động chạy 5 bước';
+        }
+        render();
+      }, 1150);
+    });
+
+    document.querySelectorAll('[data-theory-sc-stage]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.stage = btn.dataset.theoryScStage;
+        render();
+      });
+    });
+
+    function showBlockDetail(id, doc, stepData) {
+      const box = $('sc-block-inspector');
+      if (!box || !doc) return;
+      const isAct = stepData?.activeBlocks[id];
+      box.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <strong>${esc(doc.title)}</strong>
+          <span class="badge ${isAct?'badge-emerald':'badge-rose'}">${isAct?'ĐANG THAM GIA':'KHÔNG DÙNG Ở LỆNH NÀY'} · ${doc.stage}</span>
+        </div>
+        <p class="text-muted">${esc(doc.desc)}</p>
+      `;
+    }
+
+    function render() {
+      const sim = M.simulateSingleCycle(state.code, {
+        regPreset: state.regPreset,
+        regOverrides: state.regOverrides
+      });
+      const total = sim.steps.length;
+      state.stepIdx = Math.max(0, Math.min(Math.max(0, total - 1), state.stepIdx));
+      const cur = sim.steps[state.stepIdx];
+
+      $('sc-step-badge').textContent = `Lệnh ${total ? state.stepIdx + 1 : 0} / ${total}`;
+      $('sc-prev-btn').disabled = state.stepIdx <= 0;
+      $('sc-next-btn').disabled = state.stepIdx >= total - 1;
+
+      document.querySelectorAll('[data-theory-sc-stage]').forEach(btn => {
+        const st = btn.dataset.theoryScStage;
+        btn.className = 'stage-pill' + (state.stage === st ? ' active-' + st : '');
+      });
+
+      DP.renderSingleCycleSVG($('sc-svg-container'), cur, {
+        stage: state.stage,
+        showCritPath: state.showCritPath,
+        onBlockClick: showBlockDetail
+      });
+
+      if (cur) {
+        $('sc-current-banner').innerHTML = `
+          <div><span class="badge badge-cyan">Step ${cur.step}</span> <strong class="mono" style="font-size:14px;margin-left:6px">${esc(cur.inst.text)}</strong>
+          <span class="mono text-muted" style="margin-left:10px">Hex: ${cur.inst.hex} | PC: ${M.toHex32(cur.pc)} → ${M.toHex32(cur.nextPC)}</span></div>
+          <span class="badge badge-amber">ALU: ${cur.inst.ctrl.ALUFnName} = ${cur.aluResult}</span>
+        `;
+        $('sc-signals-container').innerHTML = renderControlSignalsStrip(cur.inst.ctrl, cur.zeroFlag, cur.pcSrc);
+
+        // Functional units I/O summary
+        $('sc-io-table').innerHTML = `
+          <tr><td>Instruction Memory</td><td class="mono">Addr = ${M.toHex32(cur.pc)}</td><td class="mono">Inst = ${cur.inst.hex} (${cur.inst.format}-type)</td></tr>
+          <tr><td>Registers File</td><td class="mono">R1=${cur.readReg1}(${M.regName(cur.readReg1)}), R2=${cur.readReg2}(${M.regName(cur.readReg2)}), WR=${cur.writeReg}(${M.regName(cur.writeReg)})</td><td class="mono">RD1=${cur.readData1}, RD2=${cur.readData2}, WD=${cur.inst.ctrl.RegWrite==='1'?cur.writeData:'(không ghi)'}</td></tr>
+          <tr><td>Sign-Extend</td><td class="mono">In[15:0] = 0x${cur.inst.imm16.toString(16).toUpperCase().padStart(4,'0')}</td><td class="mono">Out[31:0] = ${cur.signExt}</td></tr>
+          <tr><td>ALU</td><td class="mono">In1=${cur.aluIn1}, In2=${cur.aluIn2} (${cur.inst.ctrl.ALUCtrl})</td><td class="mono">Result = <strong>${cur.aluResult}</strong>, Zero = <strong>${cur.zeroFlag}</strong></td></tr>
+          <tr><td>Data Memory</td><td class="mono">Addr=${cur.aluResult}, WD=${cur.readData2}</td><td class="mono">${cur.inst.isLoad ? 'ReadData = '+cur.memReadData : (cur.inst.isStore ? 'Đã ghi '+cur.readData2+' vào ['+cur.aluResult+']' : 'Không đọc/ghi (MemR=0, MemW=0)')}</td></tr>
+        `;
+
+        // Registers Grid
+        const regGrid = $('sc-regs-grid');
+        if (regGrid) {
+          regGrid.innerHTML = cur.regsAfter.map((val, idx) => {
+            const changed = cur.regsBefore[idx] !== val;
+            const isRead = cur.inst.allReadRegs.includes(idx) && idx !== 0;
+            const cls = changed ? 'reg-changed' : (isRead ? 'reg-read' : '');
+            return `<div class="reg-item ${cls}"><span>${M.regName(idx)}</span><strong>${val}</strong></div>`;
+          }).join('');
+        }
+      }
+      appBridge.notifyContext();
+    }
+
+    appBridge.providers['single-cycle'] = () => {
+      const sim = M.simulateSingleCycle(state.code, { regPreset: state.regPreset, regOverrides: state.regOverrides });
+      const cur = sim.steps[Math.max(0, Math.min(sim.steps.length - 1, state.stepIdx))];
+      if (!cur) return { badge: 'Single-Cycle Datapath', summary: 'Chế độ Single-Cycle (chưa có lệnh).' };
+      return {
+        badge: `Single-Cycle • ${cur.inst.text} [${state.stage}]`,
+        summary: `Người dùng đang xem Tab 1 (Lý thuyết > Single-Cycle Datapath, giai đoạn: ${state.stage}, CriticalPath=${state.showCritPath}).\nLệnh hiện tại (#${cur.step}/${sim.steps.length}): ${cur.inst.text} (Hex: ${cur.inst.hex}, PC=${M.toHex32(cur.pc)} -> NextPC=${M.toHex32(cur.nextPC)}).\nALU: In1=${cur.aluIn1}, In2=${cur.aluIn2}, Result=${cur.aluResult}, Zero=${cur.zeroFlag}, PCSrc=${cur.pcSrc}.\nTín hiệu điều khiển: ${JSON.stringify(cur.inst.ctrl)}`
+      };
+    };
+
+    render();
+  }
+
+  /* ========================================================================
+     THEORY LAB 2: 5-STAGE PIPELINE, HAZARDS & FORWARDING
+     ======================================================================== */
+  function initPipelineLab() {
+    if (!$('pp-gantt-container')) return;
+
+    const state = {
+      code: PIPE_PRESETS.exam201_clc.code,
+      forwarding: true,
+      sameCycleRegWB: true,
+      cc: 5,
+      playTimer: null
+    };
+
+    const sel = $('pp-preset-select');
+    if (sel) {
+      sel.innerHTML = Object.entries(PIPE_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      sel.addEventListener('change', () => {
+        const p = PIPE_PRESETS[sel.value];
+        if (!p) return;
+        state.code = p.code;
+        $('pp-code-input').value = p.code;
+        state.cc = 5;
+        render();
+      });
+    }
+
+    $('pp-code-input').value = state.code;
+
+    $('pp-run-btn')?.addEventListener('click', () => {
+      state.code = $('pp-code-input').value;
+      state.cc = 1;
+      render();
+    });
+
+    $('pp-fwd-toggle')?.addEventListener('change', (e) => {
+      state.forwarding = e.target.checked;
+      render();
+    });
+
+    $('pp-regwb-toggle')?.addEventListener('change', (e) => {
+      state.sameCycleRegWB = e.target.checked;
+      render();
+    });
+
+    $('pp-prev-cc')?.addEventListener('click', () => { state.cc--; render(); });
+    $('pp-next-cc')?.addEventListener('click', () => { state.cc++; render(); });
+
+    $('pp-play-cc')?.addEventListener('click', () => {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        $('pp-play-cc').textContent = '▶ Chạy từng CC';
+        return;
+      }
+      $('pp-play-cc').textContent = '⏸ Dừng';
+      state.playTimer = setInterval(() => {
+        const res = M.simulatePipeline(state.code, { forwarding: state.forwarding, sameCycleRegWB: state.sameCycleRegWB });
+        if (state.cc < res.totalCycles) state.cc++;
+        else state.cc = 1;
+        render();
+      }, 1050);
+    });
+
+    function render() {
+      const res = M.simulatePipeline(state.code, {
+        forwarding: state.forwarding,
+        sameCycleRegWB: state.sameCycleRegWB
+      });
+      const resNoFwd = M.simulatePipeline(state.code, { forwarding: false, sameCycleRegWB: state.sameCycleRegWB });
+      const resWithFwd = M.simulatePipeline(state.code, { forwarding: true, sameCycleRegWB: state.sameCycleRegWB });
+
+      state.cc = Math.max(1, Math.min(Math.max(1, res.totalCycles), state.cc));
+      const cyc = res.cycles[state.cc - 1];
+
+      $('pp-cc-badge').textContent = `Chu kỳ CC${state.cc} / ${res.totalCycles}`;
+      $('pp-prev-cc').disabled = state.cc <= 1;
+      $('pp-next-cc').disabled = state.cc >= res.totalCycles;
+
+      // Metrics comparison
+      const fwdSpeedup = resWithFwd.totalCycles > 0 ? (resNoFwd.totalCycles / resWithFwd.totalCycles).toFixed(2) : '1.00';
+      $('pp-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Tổng số chu kỳ</div><div class="metric-value" style="color:var(--cyan)">${res.totalCycles} CC</div><div class="metric-sub">No-Fwd: ${resNoFwd.totalCycles} | Fwd: ${resWithFwd.totalCycles}</div></div>
+        <div class="metric-card"><div class="metric-label">Số Stall (Bubbles)</div><div class="metric-value" style="color:var(--rose)">${res.stalls}</div><div class="metric-sub">CPI thực tế = ${res.cpi}</div></div>
+        <div class="metric-card"><div class="metric-label">RAW Data Hazards</div><div class="metric-value" style="color:var(--amber)">${res.rawHazards.length}</div><div class="metric-sub">Lần Forward: ${res.forwards.length}</div></div>
+        <div class="metric-card"><div class="metric-label">Speedup (Fwd vs No-Fwd)</div><div class="metric-value" style="color:var(--emerald)">${fwdSpeedup}×</div><div class="metric-sub">vs Multi-cycle (${res.multiCycleTotal} CC): ${res.speedupVsMulti}×</div></div>
+      `;
+
+      PP.renderPipelineGantt($('pp-gantt-container'), res, state.cc, (cc) => {
+        state.cc = cc; render();
+      });
+      PP.renderPipelineDatapathSVG($('pp-svg-container'), res, state.cc);
+
+      // Cycle-level inspection panel
+      if (cyc) {
+        const ac = cyc.activeControl;
+        $('pp-cycle-detail').innerHTML = `
+          <div class="grid-2">
+            <div>
+              <div class="fw-700 mb-2">Tín hiệu tại các tầng ở CC${cyc.cc}</div>
+              <table class="data-table mono text-sm">
+                <tr><td><strong>Control Unit (ID)</strong></td><td>${ac.atControlUnit_ID ? `RegDst=${ac.atControlUnit_ID.RegDst}, ALUSrc=${ac.atControlUnit_ID.ALUSrc}, MemR=${ac.atControlUnit_ID.MemRead}, MemW=${ac.atControlUnit_ID.MemWrite}, RegW=${ac.atControlUnit_ID.RegWrite}` : 'Stall / Idle (Zeroed)'}</td></tr>
+                <tr><td><strong>ID/EX → EX</strong></td><td>RegDst=${ac.atEX.RegDst}, ALUSrc=${ac.atEX.ALUSrc}, ALUOp=${ac.atEX.ALUOp} (${esc(ac.atEX.inst)})</td></tr>
+                <tr><td><strong>EX/MEM → MEM</strong></td><td>Branch=${ac.atMEM.Branch}, MemRead=${ac.atMEM.MemRead}, MemWrite=${ac.atMEM.MemWrite} (${esc(ac.atMEM.inst)})</td></tr>
+                <tr><td><strong>MEM/WB → WB</strong></td><td>RegWrite=${ac.atWB.RegWrite}, MemtoReg=${ac.atWB.MemtoReg} (${esc(ac.atWB.inst)})</td></tr>
+              </table>
+            </div>
+            <div>
+              <div class="fw-700 mb-2">Forwarding &amp; Hazard Detection ở CC${cyc.cc}</div>
+              <div class="signal-grid" style="grid-template-columns:repeat(4,1fr)">
+                <div class="signal-box ${cyc.ForwardA!=='00'?'sig-1':'sig-0'}"><span class="signal-name">ForwardA (F1)</span><span class="signal-val">${cyc.ForwardA}</span></div>
+                <div class="signal-box ${cyc.ForwardB!=='00'?'sig-1':'sig-0'}"><span class="signal-name">ForwardB (F2)</span><span class="signal-val">${cyc.ForwardB}</span></div>
+                <div class="signal-box ${cyc.PCWrite==='1'?'sig-1':'sig-x'}"><span class="signal-name">PCWrite</span><span class="signal-val">${cyc.PCWrite}</span></div>
+                <div class="signal-box ${cyc.IFIDWrite==='1'?'sig-1':'sig-x'}"><span class="signal-name">IF/ID.Write</span><span class="signal-val">${cyc.IFIDWrite}</span></div>
+              </div>
+              <div class="mt-2 text-sm text-muted">
+                ${cyc.fwdADetail ? `<div style="color:var(--emerald)">✓ ForwardA=${cyc.ForwardA}: chuyển <strong>${cyc.fwdADetail.reg}</strong> từ <strong>${cyc.fwdADetail.source}</strong> (I${cyc.fwdADetail.fromIdx+1}) → ALU In1 (I${cyc.fwdADetail.toIdx+1})</div>` : ''}
+                ${cyc.fwdBDetail ? `<div style="color:var(--emerald)">✓ ForwardB=${cyc.ForwardB}: chuyển <strong>${cyc.fwdBDetail.reg}</strong> từ <strong>${cyc.fwdBDetail.source}</strong> (I${cyc.fwdBDetail.fromIdx+1}) → ALU In2 (I${cyc.fwdBDetail.toIdx+1})</div>` : ''}
+                ${cyc.stall ? `<div style="color:var(--rose)"><strong>⚠ ${esc(cyc.stallReason)}</strong></div>` : ''}
+                ${!cyc.fwdADetail && !cyc.fwdBDetail && !cyc.stall ? 'Không có Forwarding hay Stall xảy ra ở chu kỳ này.' : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Dependency Table
+      const depBody = $('pp-deps-body');
+      if (depBody) {
+        if (res.deps.length === 0) {
+          depBody.innerHTML = `<tr><td colspan="5" class="text-muted" style="text-align:center">Không phát hiện phụ thuộc dữ liệu giữa các lệnh!</td></tr>`;
+        } else {
+          depBody.innerHTML = res.deps.map(d => `
+            <tr>
+              <td><span class="badge ${d.type==='RAW'?(d.isHazard?'badge-rose':'badge-amber'):'badge-violet'}">${d.type}</span></td>
+              <td class="mono">I${d.from+1} → I${d.to+1}</td>
+              <td class="mono"><strong>${d.regName}</strong></td>
+              <td>Khoảng cách ${d.dist} lệnh</td>
+              <td>${d.type==='RAW' ? (d.isLoadUse ? '<strong style="color:var(--rose)">Load-Use Hazard (Cần 1 Stall dù có Fwd!)</strong>' : (d.isHazard ? '<span style="color:var(--amber)">Data Hazard (Giải quyết hoàn toàn bằng Forwarding)</span>' : 'An toàn (≥ 3 lệnh)')) : 'Name Dependence (Không gây hazard trên MIPS 5 tầng in-order)'}</td>
+            </tr>`).join('');
+        }
+      }
+      appBridge.notifyContext();
+    }
+
+    appBridge.providers['pipeline'] = () => {
+      const res = M.simulatePipeline(state.code, { forwarding: state.forwarding, sameCycleRegWB: state.sameCycleRegWB });
+      const cyc = res.cycles[Math.max(0, Math.min(res.cycles.length - 1, state.cc - 1))];
+      return {
+        badge: `Pipeline CC${cyc?.cc || 1}/${res.totalCycles} • FwdA=${cyc?.ForwardA || '00'}, FwdB=${cyc?.ForwardB || '00'}`,
+        summary: `Người dùng đang xem Tab 1 (Lý thuyết > Pipeline 5 tầng, Forwarding=${state.forwarding ? 'BẬT' : 'TẮT'}, SameCycleWB/ID=${state.sameCycleRegWB}).\nMã MIPS:\n${state.code}\nTổng: ${res.totalCycles} CC, Stalls: ${res.stalls}, RAW Hazards: ${res.rawHazards.length}.\nĐang dừng tại CC${cyc?.cc}:\n- IF: ${cyc?.stages.IF?.text || 'idle'}\n- ID: ${cyc?.stages.ID?.text || 'idle'}${cyc?.stall ? ' (STALL: ' + cyc.stallReason + ')' : ''}\n- EX: ${cyc?.stages.EX?.text || 'Bubble'}\n- MEM: ${cyc?.stages.MEM?.text || 'Bubble'}\n- WB: ${cyc?.stages.WB?.text || 'Bubble'}\n- ForwardA=${cyc?.ForwardA}, ForwardB=${cyc?.ForwardB}, PCWrite=${cyc?.PCWrite}, IF/ID.Write=${cyc?.IFIDWrite}`
+      };
+    };
+
+    render();
+  }
+
+  /* ========================================================================
+     THEORY LAB 3: 32-BIT INSTRUCTION DECODER & ASSEMBLER
+     ======================================================================== */
+  function initDecoderLab() {
+    if (!$('dec-output')) return;
+
+    let lastDec = null;
+    function runHex(hexStr, pcVal) {
+      const dec = M.decodeMachineCode(hexStr, pcVal);
+      lastDec = dec;
+      $('dec-output').innerHTML = renderDecoderResultHTML(dec);
+      appBridge.notifyContext();
+    }
+
+    appBridge.providers['decoder'] = () => ({
+      badge: lastDec ? `Giải mã 32-bit • ${lastDec.hex} (${lastDec.format}-type)` : 'Giải mã lệnh 32-bit',
+      summary: lastDec
+        ? `Người dùng đang xem Tab 1 (Giải mã 32-bit): Hex=${lastDec.hex}, PC=${M.toHex32(lastDec.pc)} => ${lastDec.assembly} (${lastDec.format}-type), Control=${JSON.stringify(lastDec.ctrl)}`
+        : 'Đang xem công cụ giải mã lệnh 32-bit.'
+    });
+
+    $('dec-hex-btn')?.addEventListener('click', () => {
+      const hex = $('dec-hex-input').value.trim();
+      const pc = parseInt($('dec-pc-input').value.trim(), 16) || 0x00400000;
+      runHex(hex, pc);
+    });
+
+    $('dec-asm-btn')?.addEventListener('click', () => {
+      const asm = $('dec-asm-input').value.trim();
+      const pc = parseInt($('dec-pc-input').value.trim(), 16) || 0x00400000;
+      const res = M.assemble(asm, pc);
+      if (res.instructions.length > 0) {
+        const ins = res.instructions[0];
+        $('dec-hex-input').value = ins.hex;
+        runHex(ins.hex, pc);
+      }
+    });
+
+    document.querySelectorAll('[data-dec-sample]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('dec-hex-input').value = btn.dataset.decSample;
+        runHex(btn.dataset.decSample, 0x00400000);
+      });
+    });
+
+    runHex('0x124BFFFC', 0x00400000);
+  }
+
+  /* ========================================================================
+     THEORY LAB 4: CRITICAL PATH & ARCHITECTURE COMPARISON
+     ======================================================================== */
+  function initTimingLab() {
+    if (!$('time-results')) return;
+
+    const fields = ['IMem', 'Regs', 'ALU', 'DMem', 'Mux', 'Add', 'SE', 'SL2'];
+    const sel = $('time-preset-select');
+    if (sel) {
+      sel.innerHTML = Object.entries(M.DELAY_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      sel.addEventListener('change', () => {
+        const p = M.DELAY_PRESETS[sel.value];
+        if (!p) return;
+        fields.forEach(f => { const el = $('delay-' + f); if (el) el.value = p[f]; });
+        render();
+      });
+    }
+
+    fields.forEach(f => $('delay-' + f)?.addEventListener('input', render));
+    $('time-icount')?.addEventListener('input', render);
+
+    function render() {
+      const d = {};
+      fields.forEach(f => d[f] = Number($('delay-' + f)?.value) || 0);
+      const N = Math.max(1, Number($('time-icount')?.value) || 100);
+      const t = M.calculateTimings(d);
+
+      const totalSingle = N * t.singleCyclePeriod;
+      const totalPipe = (5 + N - 1) * t.pipeCyclePeriod;
+      const actualSpeedup = totalPipe > 0 ? (totalSingle / totalPipe).toFixed(2) : '0';
+
+      $('time-results').innerHTML = renderTimingSummaryHTML(d, t) + `
+        <div class="callout callout-emerald mt-3">
+          <strong>Với N = ${N.toLocaleString()} lệnh (không stall):</strong><br>
+          • Thời gian Single-Cycle = <code>${N} × ${t.singleCyclePeriod} ps = ${totalSingle.toLocaleString()} ps</code><br>
+          • Thời gian Pipeline 5 tầng = <code>(5 + ${N} - 1) × ${t.pipeCyclePeriod} ps = ${totalPipe.toLocaleString()} ps</code><br>
+          • <strong>Speedup thực tế = ${actualSpeedup}×</strong> (Tiệm cận lý tưởng ${t.idealSpeedup}× khi N → ∞; Pipeline tăng <em>Throughput</em> nhưng <strong>Latency</strong> của 1 lệnh là <code>5 × ${t.pipeCyclePeriod} = ${5*t.pipeCyclePeriod} ps</code> không hề giảm!)
+        </div>
+      `;
+
+      // Visual comparison bars (3 instructions: lw, add, sw)
+      const bars = $('time-visual-bars');
+      if (bars) {
+        const maxT = Math.max(1, 3 * t.singleCyclePeriod);
+        const wSC = (t.singleCyclePeriod / maxT) * 100;
+        const wP = (t.pipeCyclePeriod / maxT) * 100;
+        bars.innerHTML = `
+          <div class="mb-3">
+            <div class="text-sm fw-700 mb-2">Single-Cycle (3 lệnh liên tiếp = ${3*t.singleCyclePeriod} ps — mỗi lệnh chiếm trọn 1 chu kỳ ${t.singleCyclePeriod} ps):</div>
+            <div style="display:flex;gap:3px">
+              <div style="width:${wSC}%;background:var(--cyan-dim);border:1px solid var(--cyan);padding:6px;border-radius:6px;font-family:var(--font-mono);font-size:11px;text-align:center">I1: lw (${t.singleCyclePeriod}ps)</div>
+              <div style="width:${wSC}%;background:var(--violet-dim);border:1px solid var(--violet);padding:6px;border-radius:6px;font-family:var(--font-mono);font-size:11px;text-align:center">I2: add (${t.singleCyclePeriod}ps)</div>
+              <div style="width:${wSC}%;background:var(--amber-dim);border:1px solid var(--amber);padding:6px;border-radius:6px;font-family:var(--font-mono);font-size:11px;text-align:center">I3: sw (${t.singleCyclePeriod}ps)</div>
+            </div>
+          </div>
+          <div>
+            <div class="text-sm fw-700 mb-2">Pipeline 5 tầng (3 lệnh gối đầu = ${7*t.pipeCyclePeriod} ps — mỗi tầng ${t.pipeCyclePeriod} ps):</div>
+            ${['I1: lw','I2: add','I3: sw'].map((lbl, i) => `
+              <div style="display:flex;align-items:center;margin-bottom:4px">
+                <div style="width:${i*wP}%"></div>
+                ${['IF','ID','EX','MEM','WB'].map(st => `<div style="width:${wP}%;min-width:34px;margin-right:2px;padding:4px 2px;text-align:center;border-radius:4px;font-family:var(--font-mono);font-size:10px;font-weight:700" class="cell-${st}">${st}</div>`).join('')}
+                <span class="text-sm text-muted" style="margin-left:6px">${lbl}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      appBridge.notifyContext();
+    }
+
+    appBridge.providers['timing'] = () => {
+      const d = {};
+      fields.forEach(f => d[f] = Number($('delay-' + f)?.value) || 0);
+      const t = M.calculateTimings(d);
+      return {
+        badge: `Timing • Single=${t.singleCyclePeriod}ps vs Pipe=${t.pipeCyclePeriod}ps (${t.idealSpeedup}×)`,
+        summary: `Người dùng đang xem Tab 1 (Critical Path & Speedup): Delays=${JSON.stringify(d)}, SingleCycle=${t.singleCyclePeriod}ps (${t.singleFreqGHz}GHz), Pipeline=${t.pipeCyclePeriod}ps (${t.pipeFreqGHz}GHz), Speedup lý tưởng=${t.idealSpeedup}×.`
+      };
+    };
+
+    render();
+  }
+
+  /* ========================================================================
+     THEORY LAB 5: CONTROL HAZARDS & BRANCH PREDICTION FSM
+     ======================================================================== */
+  function initBranchLab() {
+    if (!$('bp-fsm-display')) return;
+
+    const state = {
+      outcomes: 'T,T,T,T,N,T,T,T,T,N',
+      initState: 3
+    };
+
+    $('bp-outcomes-input').value = state.outcomes;
+
+    $('bp-run-btn')?.addEventListener('click', () => {
+      state.outcomes = $('bp-outcomes-input').value;
+      state.initState = Number($('bp-init-state').value) || 0;
+      render();
+    });
+
+    $('bp-add-t')?.addEventListener('click', () => {
+      state.outcomes = state.outcomes ? state.outcomes + ',T' : 'T';
+      $('bp-outcomes-input').value = state.outcomes;
+      render();
+    });
+    $('bp-add-n')?.addEventListener('click', () => {
+      state.outcomes = state.outcomes ? state.outcomes + ',N' : 'N';
+      $('bp-outcomes-input').value = state.outcomes;
+      render();
+    });
+    $('bp-clear')?.addEventListener('click', () => {
+      state.outcomes = '';
+      $('bp-outcomes-input').value = '';
+      render();
+    });
+    $('bp-init-state')?.addEventListener('change', () => {
+      state.initState = Number($('bp-init-state').value) || 0;
+      render();
+    });
+
+    function render() {
+      const bp2 = M.simulateBranchPredictor(state.outcomes, 2, state.initState);
+      const bp1 = M.simulateBranchPredictor(state.outcomes, 1, state.initState >= 2 ? 1 : 0);
+
+      const states = [
+        { id: 0, code: '00', name: 'Strongly Not Taken', pred: 'Đoán: KHÔNG nhảy (N)' },
+        { id: 1, code: '01', name: 'Weakly Not Taken', pred: 'Đoán: KHÔNG nhảy (N)' },
+        { id: 2, code: '10', name: 'Weakly Taken', pred: 'Đoán: NHẢY (T)' },
+        { id: 3, code: '11', name: 'Strongly Taken', pred: 'Đoán: NHẢY (T)' }
+      ];
+
+      $('bp-fsm-display').innerHTML = `
+        <div class="fsm-grid">
+          ${states.map(s => `
+            <div class="fsm-state ${bp2.finalState === s.id ? 'active-state' : ''}">
+              <div class="badge ${s.id >= 2 ? 'badge-emerald' : 'badge-rose'}">${s.code}</div>
+              <div class="fw-700 mt-2" style="font-size:12.5px">${s.name}</div>
+              <div class="text-muted text-sm mt-2">${s.pred}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      $('bp-table-wrap').innerHTML = renderBranchMiniHTML(bp2, bp1, state.outcomes || '(Trống)');
+      appBridge.notifyContext();
+    }
+
+    appBridge.providers['branch'] = () => {
+      const bp2 = M.simulateBranchPredictor(state.outcomes, 2, state.initState);
+      const bp1 = M.simulateBranchPredictor(state.outcomes, 1, state.initState >= 2 ? 1 : 0);
+      return {
+        badge: `Branch Predictor • 2-bit: ${bp2.accuracy}% vs 1-bit: ${bp1.accuracy}%`,
+        summary: `Người dùng đang xem Tab 1 (Control Hazard & Branch Prediction): Chuỗi nhánh=${state.outcomes}, Trạng thái khởi tạo=${state.initState}, Độ chính xác 2-bit=${bp2.accuracy}% (${bp2.hits}/${bp2.total}), 1-bit=${bp1.accuracy}%.`
+      };
+    };
+
+    render();
+  }
+
+  /* ========================================================================
+     TAB 2: EXAM & SLIDE QUESTIONS + SYNCHRONIZED LIVE VISUALIZER
+     ======================================================================== */
+  function initExamTab() {
+    if (!$('exam-list')) return;
+
+    const sideViz = createSideVisualizer('exam');
+    const answers = {}; // id -> chosenIndex
+    let currentFilter = 'all';
+    let currentSet = 'all';
+    let searchQuery = '';
+    let selectedId = EB.QUESTIONS[0].id;
+
+    // Populate Exam Set selector if present
+    const setSel = $('exam-set-select');
+    if (setSel && Array.isArray(EB.EXAM_SETS)) {
+      setSel.innerHTML = EB.EXAM_SETS.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+      setSel.addEventListener('change', () => {
+        currentSet = setSel.value;
+        renderList();
+        renderQuestion();
+      });
+    }
+
+    $('exam-search-input')?.addEventListener('input', (e) => {
+      searchQuery = (e.target.value || '').trim().toLowerCase();
+      renderList();
+      renderQuestion();
+    });
+
+    $('exam-reset-btn')?.addEventListener('click', () => {
+      Object.keys(answers).forEach(k => delete answers[k]);
+      updateScore();
+      renderList();
+      renderQuestion();
+    });
+
+    function getFiltered() {
+      return EB.QUESTIONS.filter(q => {
+        if (currentSet !== 'all' && q.examSet !== currentSet) return false;
+        if (currentFilter !== 'all' && q.topic !== currentFilter) return false;
+        if (searchQuery) {
+          const hay = (q.title + ' ' + q.source + ' ' + q.prompt).toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateScore() {
+      const list = getFiltered();
+      const totalAll = EB.QUESTIONS.length;
+      const done = Object.keys(answers).length;
+      const right = EB.QUESTIONS.filter(q => answers[q.id] === q.correct).length;
+      const el = $('exam-score-badge');
+      if (el) el.textContent = `Điểm: ${right}/${done} · Đang lọc: ${list.length}/${totalAll} câu`;
+    }
+
+    function renderList() {
+      const list = getFiltered();
+      updateScore();
+      if (list.length === 0) {
+        $('exam-list').innerHTML = `<div class="text-muted" style="padding:18px;text-align:center">Không tìm thấy câu hỏi phù hợp bộ lọc hiện tại.</div>`;
+        return;
+      }
+      if (!list.find(q => q.id === selectedId)) {
+        selectedId = list[0].id;
+      }
+      $('exam-list').innerHTML = list.map((q, i) => {
+        const chosen = answers[q.id];
+        let stCls = '';
+        if (chosen !== undefined) stCls = chosen === q.correct ? ' answered-correct' : ' answered-wrong';
+        return `
+          <div class="exam-list-item ${q.id===selectedId?'selected':''}${stCls}" data-qid="${q.id}">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="badge badge-cyan">${esc(q.source)}</span>
+              ${chosen !== undefined ? (chosen === q.correct ? '<span class="badge badge-emerald">✓ Đúng</span>' : '<span class="badge badge-rose">✕ Sai</span>') : ''}
+            </div>
+            <div class="fw-700" style="font-size:13px">${i+1}. ${esc(q.title)}</div>
+          </div>`;
+      }).join('');
+
+      $('exam-list').querySelectorAll('[data-qid]').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedId = el.dataset.qid;
+          renderList();
+          renderQuestion();
+        });
+      });
+    }
+
+    function renderQuestion() {
+      const q = EB.QUESTIONS.find(x => x.id === selectedId);
+      if (!q) return;
+      const chosen = answers[q.id];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      $('exam-question-card').innerHTML = `
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+          <span class="badge badge-violet">${esc(q.source)}</span>
+          <button class="btn btn-sm btn-emerald" id="exam-sync-viz-btn">🔄 Đồng bộ lại mô phỏng bên phải</button>
+        </div>
+        <h3 style="font-size:15.5px;margin-bottom:10px">${esc(q.title)}</h3>
+        <div style="margin-bottom:12px;line-height:1.65">${GT.formatMarkdown(q.prompt)}</div>
+        <div>
+          ${q.choices.map((ch, idx) => {
+            let cls = '';
+            if (chosen !== undefined) {
+              if (idx === q.correct) cls = 'correct';
+              else if (idx === chosen) cls = 'wrong';
+            }
+            return `
+              <button class="choice-btn ${cls}" data-choice="${idx}">
+                <span class="choice-letter">${letters[idx]}</span>
+                <span>${esc(ch)}</span>
+              </button>`;
+          }).join('')}
+        </div>
+        ${chosen !== undefined ? `
+          <div class="explanation-box">
+            <strong>${chosen === q.correct ? '✅ Chính xác!' : '❌ Chưa đúng — Đáp án đúng là ' + letters[q.correct]}</strong>
+            <div class="mt-2">${GT.formatMarkdown(q.explanation)}</div>
+          </div>
+        ` : `<div class="text-muted text-sm mt-2">💡 Mẹo: Hãy xem cửa sổ mô phỏng trực quan ngay bên phải để tự kiểm chứng trước khi chọn đáp án!</div>`}
+      `;
+
+      $('exam-question-card').querySelectorAll('[data-choice]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          answers[q.id] = parseInt(btn.dataset.choice, 10);
+          updateScore();
+          renderList();
+          renderQuestion();
+        });
+      });
+
+      $('exam-sync-viz-btn')?.addEventListener('click', () => {
+        if (sideViz && q.simConfig) sideViz.loadConfig({ ...q.simConfig, title: 'Mô phỏng: ' + q.source });
+      });
+
+      // Automatically sync the side visualizer whenever a question is selected!
+      if (sideViz && q.simConfig) {
+        sideViz.loadConfig({ ...q.simConfig, title: 'Mô phỏng: ' + q.source });
+      }
+      appBridge.notifyContext();
+    }
+
+    appBridge.providers['exam'] = () => {
+      const q = EB.QUESTIONS.find(x => x.id === selectedId);
+      const chosen = q ? answers[q.id] : undefined;
+      if (!q) return { badge: 'Đề thi HCMUT', summary: 'Đang xem Tab Đề thi.' };
+      return {
+        badge: `Đề thi • ${q.source}`,
+        summary: `Người dùng đang xem Tab 2 (Đề thi & Slide):\nNguồn: ${q.source}\nCâu hỏi: ${q.title}\nNội dung: ${q.prompt}\nTrạng thái người dùng: ${chosen === undefined ? 'Chưa chọn đáp án (chỉ gợi ý nếu người dùng xin gợi ý, đừng vội lộ đáp án nếu không yêu cầu!)' : 'Đã chọn đáp án ' + ['A','B','C','D'][chosen]}\nTrạng thái mô phỏng bên phải:\n${sideViz ? sideViz.getContextSummary() : ''}`
+      };
+    };
+
+    document.querySelectorAll('[data-exam-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.examFilter;
+        document.querySelectorAll('[data-exam-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderList();
+        renderQuestion();
+      });
+    });
+
+    updateScore();
+    renderList();
+    renderQuestion();
+  }
+
+  /* ========================================================================
+     TAB 3: GEMINI AI TUTOR + LIVE SYNCHRONIZED CPU VISUALIZER
+     ======================================================================== */
+  function initGeminiTab() {
+    if (!$('ai-chat-messages')) return;
+
+    const sideViz = createSideVisualizer('ai');
+    appBridge.tab3SideViz = sideViz;
+    const history = GT.loadChatHistory('tab3');
+    let isBusy = false;
+
+    // Load saved key & model
+    const keyInput = $('gemini-api-key');
+    const modelSel = $('gemini-model-select');
+    if (keyInput) keyInput.value = GT.getSavedKey();
+    if (modelSel) {
+      const savedM = GT.getSavedModel();
+      if (![...modelSel.options].some(o => o.value === savedM)) {
+        const opt = document.createElement('option');
+        opt.value = savedM;
+        opt.textContent = savedM;
+        modelSel.appendChild(opt);
+      }
+      modelSel.value = savedM;
+    }
+
+    async function refreshModelList(showFeedback = true) {
+      const key = keyInput.value.trim();
+      if (!key) {
+        if (showFeedback) setStatus('Vui lòng nhập Gemini API Key trước khi tải danh sách model!', 'rose');
+        return;
+      }
+      try {
+        const models = await GT.listAvailableModels(key);
+        if (models.length > 0 && modelSel) {
+          const prev = modelSel.value;
+          modelSel.innerHTML = models.map(m =>
+            `<option value="${esc(m.id)}">${esc(m.id)}${m.id === 'gemini-3.5-flash-lite' ? ' (Khuyên dùng)' : ''}</option>`
+          ).join('');
+          if (models.some(m => m.id === prev)) modelSel.value = prev;
+          else if (models.some(m => m.id === 'gemini-3.5-flash-lite')) modelSel.value = 'gemini-3.5-flash-lite';
+          GT.saveModel(modelSel.value);
+          if (showFeedback) setStatus(`✓ Đã tải ${models.length} model khả dụng cho API Key của bạn (đang chọn: ${modelSel.value}).`, 'emerald');
+        }
+      } catch (err) {
+        if (showFeedback) setStatus('✕ Không thể tải DS Model: ' + err.message, 'rose');
+      }
+    }
+
+    $('gemini-fetch-models-btn')?.addEventListener('click', () => refreshModelList(true));
+
+    $('gemini-save-key-btn')?.addEventListener('click', () => {
+      GT.saveKey(keyInput.value);
+      GT.saveModel(modelSel.value);
+      appBridge.notifyKeyChanged();
+      setStatus('Đã lưu API Key vào trình duyệt (localStorage).', 'emerald');
+    });
+
+    $('gemini-clear-key-btn')?.addEventListener('click', () => {
+      keyInput.value = '';
+      GT.saveKey('');
+      appBridge.notifyKeyChanged();
+      setStatus('Đã xóa API Key khỏi trình duyệt.', 'amber');
+    });
+
+    modelSel?.addEventListener('change', () => {
+      GT.saveModel(modelSel.value);
+      appBridge.notifyKeyChanged();
+    });
+
+    appBridge.onKeyChanged.push(() => {
+      if (keyInput) keyInput.value = GT.getSavedKey();
+      if (modelSel) {
+        const m = GT.getSavedModel();
+        if ([...modelSel.options].some(o => o.value === m)) modelSel.value = m;
+      }
+    });
+
+    $('gemini-test-btn')?.addEventListener('click', async () => {
+      const key = keyInput.value.trim();
+      if (!key) { setStatus('Vui lòng nhập Gemini API Key trước khi kiểm tra!', 'rose'); return; }
+      GT.saveKey(key);
+      GT.saveModel(modelSel.value);
+      setStatus('Đang kiểm tra kết nối Gemini API...', 'cyan');
+      try {
+        const res = await GT.callGemini({
+          apiKey: key,
+          model: modelSel.value,
+          history: [],
+          userMessage: 'Chào bạn, hãy trả lời ngắn gọn đúng 1 câu: "Kết nối Gemini CPU Tutor thành công!"',
+          simContext: '',
+          onStatus: (msg) => setStatus(msg.replace(/`/g, ''), 'amber')
+        });
+        if (res.switchedFrom) {
+          setStatus(`✓ Kết nối thành công (tự chuyển sang ${res.usedModel} vì ${res.switchedFrom} đang quá tải)!`, 'emerald');
+        } else {
+          setStatus(`✓ Kết nối Gemini thành công với model ${res.usedModel}! Sẵn sàng hỏi đáp & kiểm tra.`, 'emerald');
+        }
+      } catch (err) {
+        setStatus('✕ Lỗi kết nối: ' + err.message + ' — Thử bấm "🔄 DS Model" để chọn model khả dụng.', 'rose');
+      }
+    });
+
+    function setStatus(msg, color) {
+      const el = $('gemini-status-msg');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = color === 'emerald' ? 'var(--emerald)' : (color === 'rose' ? 'var(--rose)' : (color === 'amber' ? 'var(--amber)' : 'var(--cyan)'));
+    }
+
+    function appendMessage(role, text, action = null, autoLoadViz = true) {
+      const box = $('ai-chat-messages');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (role === 'user' ? 'msg-user' : 'msg-ai');
+      div.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : GT.formatMarkdown(text);
+
+      if (action && sideViz) {
+        const card = document.createElement('div');
+        card.className = 'sim-trigger-card';
+        card.innerHTML = `
+          <div><strong>⚡ Mô phỏng kèm theo:</strong> ${esc(action.title || action.mode)}</div>
+          <button class="btn btn-sm btn-emerald">▶ Mở bên phải</button>
+        `;
+        card.querySelector('button').addEventListener('click', () => sideViz.loadConfig(action));
+        div.appendChild(card);
+        if (autoLoadViz) sideViz.loadConfig(action);
+      }
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    const TAB3_WELCOME =
+      `Xin chào! Mình là **Gia sư Gemini Kiến trúc Máy tính (MIPS-32)**.\n\n` +
+      `• Bạn có thể **đặt bất kỳ câu hỏi nào** về chu kỳ CPU, Single-Cycle Datapath, Pipeline, Hazards, Forwarding, hay nhờ giải thích chính trạng thái đang hiển thị ở cửa sổ mô phỏng bên phải.\n` +
+      `• Hoặc bấm một nút gợi ý bên dưới để mình **ra câu hỏi kiểm tra chuẩn đề thi HCMUT**, kèm tự động cập nhật mô phỏng bên phải để bạn tự phân tích!\n` +
+      `• 💾 Cuộc trò chuyện được **tự động lưu cục bộ trên máy**, tải lại trang vẫn giữ nguyên.\n\n` +
+      `*(Dán **Gemini API Key** ở thanh trên để dùng Gemini thật, hoặc thử ngay các nút gợi ý bằng Chế độ Demo!)*`;
+
+    // Restore saved chat history or show welcome message
+    if (history.length > 0) {
+      let lastAction = null;
+      history.forEach(msg => {
+        appendMessage(msg.role === 'user' ? 'user' : 'ai', msg.text, msg.action || null, false);
+        if (msg.action) lastAction = msg.action;
+      });
+      if (lastAction && sideViz) sideViz.loadConfig(lastAction);
+    } else {
+      appendMessage('ai', TAB3_WELCOME);
+    }
+
+    async function sendPrompt(promptText) {
+      const text = (promptText || $('ai-user-input').value).trim();
+      if (!text || isBusy) return;
+
+      $('ai-user-input').value = '';
+      appendMessage('user', text);
+
+      const apiKey = keyInput?.value.trim() || GT.getSavedKey();
+      const model = modelSel?.value || 'gemini-3.5-flash-lite';
+      const simContext = sideViz ? sideViz.getContextSummary() : '';
+
+      isBusy = true;
+      $('ai-send-btn').disabled = true;
+      const thinking = document.createElement('div');
+      thinking.className = 'msg msg-ai';
+      thinking.innerHTML = `<span class="text-muted">⏳ Gia sư Gemini đang phân tích &amp; đồng bộ mô phỏng...</span>`;
+      $('ai-chat-messages').appendChild(thinking);
+      $('ai-chat-messages').scrollTop = $('ai-chat-messages').scrollHeight;
+
+      try {
+        let reply;
+        if (!apiKey) {
+          await new Promise(r => setTimeout(r, 420));
+          reply = GT.getDemoResponse(text);
+          reply.rawText = reply.cleanText;
+        } else {
+          GT.saveKey(apiKey);
+          reply = await GT.callGemini({
+            apiKey,
+            model,
+            history: history.slice(-10),
+            userMessage: text,
+            simContext,
+            onStatus: (msg) => {
+              thinking.innerHTML = `<span class="text-muted">${GT.formatMarkdown(msg)}</span>`;
+            }
+          });
+          if (reply.switchedFrom) {
+            reply.cleanText = `*(⚡ \`${reply.switchedFrom}\` đang quá tải, đã tự động trả lời bằng \`${reply.usedModel}\`)*\n\n` + reply.cleanText;
+          }
+        }
+        thinking.remove();
+        history.push({ role: 'user', text });
+        history.push({ role: 'model', text: reply.cleanText, rawText: reply.rawText, action: reply.action || null });
+        GT.saveChatHistory('tab3', history);
+        appendMessage('ai', reply.cleanText, reply.action);
+      } catch (err) {
+        thinking.remove();
+        appendMessage('ai', `**⚠ Lỗi gọi Gemini API:** \`${err.message}\`\n\nKiểm tra lại API Key, bấm nút **🔄 DS Model** để chọn model mới (như \`gemini-3.5-flash-lite\`), hoặc kiểm tra kết nối mạng của bạn.`);
+      } finally {
+        isBusy = false;
+        $('ai-send-btn').disabled = false;
+      }
+    }
+
+    $('ai-send-btn')?.addEventListener('click', () => sendPrompt());
+    $('ai-user-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendPrompt();
+      }
+    });
+
+    $('ai-clear-chat-btn')?.addEventListener('click', () => {
+      history.length = 0;
+      GT.clearChatHistory('tab3');
+      $('ai-chat-messages').innerHTML = '';
+      appendMessage('ai', 'Đã làm mới cuộc trò chuyện và xóa lịch sử cũ! Bạn muốn ôn tập phần nào của CPU hôm nay?');
+    });
+
+    document.querySelectorAll('[data-ai-chip]').forEach(btn => {
+      btn.addEventListener('click', () => sendPrompt(btn.dataset.aiChip));
+    });
+  }
+
+  /* ========================================================================
+     FLOATING GEMINI AI SLIDE-OVER DRAWER (For Tab 1 Theory & Tab 2 Exam)
+     ======================================================================== */
+  function initFloatingDrawer() {
+    const fab = $('ai-drawer-fab');
+    const drawer = $('ai-drawer');
+    if (!fab || !drawer) return;
+
+    const msgBox = $('drawer-chat-messages');
+    const inputEl = $('drawer-user-input');
+    const sendBtn = $('drawer-send-btn');
+    const ctxLabel = $('drawer-context-label');
+    const modelBadge = $('drawer-model-badge');
+    const keyStatus = $('drawer-key-status');
+    const keyForm = $('drawer-key-form');
+    const keyInput = $('drawer-api-key-input');
+
+    const drawerHistory = GT.loadChatHistory('drawer');
+    let isOpen = false;
+    let isBusy = false;
+
+    function syncKeyStatus() {
+      const k = GT.getSavedKey();
+      const m = GT.getSavedModel();
+      if (modelBadge) modelBadge.textContent = m;
+      if (keyInput) keyInput.value = k;
+      if (keyStatus) {
+        if (k) {
+          keyStatus.innerHTML = `<span style="color:var(--emerald)">✓ API Key sẵn sàng</span>`;
+        } else {
+          keyStatus.innerHTML = `<span style="color:var(--amber)">Chưa có API Key (đang dùng chế độ Demo)</span>`;
+        }
+      }
+    }
+
+    function setOpen(open) {
+      isOpen = open;
+      drawer.classList.toggle('open', isOpen);
+      document.body.classList.toggle('drawer-open', isOpen);
+      updateFabVisibility();
+      if (isOpen) {
+        updateContextBadge(appBridge.getActiveContext());
+        setTimeout(() => inputEl?.focus(), 200);
+      }
+    }
+
+    function updateFabVisibility() {
+      const hide = appBridge.activeMainTab === 'gemini' || isOpen;
+      fab.classList.toggle('hidden', hide);
+      if (appBridge.activeMainTab === 'gemini' && isOpen) {
+        isOpen = false;
+        drawer.classList.remove('open');
+        document.body.classList.remove('drawer-open');
+      }
+    }
+
+    function updateContextBadge(ctx) {
+      if (ctxLabel && ctx) {
+        ctxLabel.textContent = '📍 ' + ctx.badge;
+        ctxLabel.title = ctx.badge;
+      }
+    }
+
+    appBridge.onContextChanged.push((ctx) => {
+      updateContextBadge(ctx);
+      updateFabVisibility();
+    });
+    appBridge.onKeyChanged.push(syncKeyStatus);
+
+    fab.addEventListener('click', () => setOpen(true));
+    $('drawer-close-btn')?.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) setOpen(false);
+    });
+
+    $('drawer-goto-tab3-btn')?.addEventListener('click', () => {
+      setOpen(false);
+      if (appBridge.switchMainTab) appBridge.switchMainTab('gemini');
+    });
+
+    $('drawer-toggle-key-btn')?.addEventListener('click', () => {
+      if (!keyForm) return;
+      keyForm.style.display = keyForm.style.display === 'none' ? 'flex' : 'none';
+    });
+
+    $('drawer-save-key-btn')?.addEventListener('click', () => {
+      GT.saveKey(keyInput.value);
+      appBridge.notifyKeyChanged();
+      if (keyForm) keyForm.style.display = 'none';
+    });
+
+    function appendDrawerMsg(role, text, action = null) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (role === 'user' ? 'msg-user' : 'msg-ai');
+      div.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : GT.formatMarkdown(text);
+
+      if (action) {
+        const card = document.createElement('div');
+        card.className = 'sim-trigger-card';
+        card.innerHTML = `
+          <div><strong>⚡ Mô phỏng:</strong> ${esc(action.title || action.mode)}</div>
+          <button class="btn btn-sm btn-emerald">▶ Mở Tab 3</button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          setOpen(false);
+          if (appBridge.switchMainTab) appBridge.switchMainTab('gemini');
+          if (appBridge.tab3SideViz) appBridge.tab3SideViz.loadConfig(action);
+        });
+        div.appendChild(card);
+      }
+
+      msgBox.appendChild(div);
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    const DRAWER_WELCOME =
+      `Chào bạn! Mình đang **theo dõi trực tiếp màn hình CPU bạn đang mở**.\n\nBạn cứ thao tác sơ đồ bên trái (bấm từng giai đoạn \`IF..WB\` hoặc chu kỳ \`CC1..CCn\`), rồi hỏi nhanh bất kỳ thắc mắc nào ở đây mà không cần chuyển tab!`;
+
+    if (drawerHistory.length > 0) {
+      drawerHistory.forEach(msg => {
+        appendDrawerMsg(msg.role === 'user' ? 'user' : 'ai', msg.text, msg.action || null);
+      });
+    } else {
+      appendDrawerMsg('ai', DRAWER_WELCOME);
+    }
+
+    async function sendDrawerPrompt(promptText) {
+      const text = (promptText || inputEl.value).trim();
+      if (!text || isBusy) return;
+
+      inputEl.value = '';
+      appendDrawerMsg('user', text);
+
+      const apiKey = GT.getSavedKey();
+      const model = GT.getSavedModel();
+      const ctx = appBridge.getActiveContext();
+
+      isBusy = true;
+      sendBtn.disabled = true;
+      const thinking = document.createElement('div');
+      thinking.className = 'msg msg-ai';
+      thinking.innerHTML = `<span class="text-muted">⏳ Gemini đang đọc màn hình hiện tại và trả lời...</span>`;
+      msgBox.appendChild(thinking);
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      try {
+        let reply;
+        if (!apiKey) {
+          await new Promise(r => setTimeout(r, 380));
+          reply = {
+            cleanText: `**[Chế độ Demo — Đang theo dõi: \`${ctx.badge}\`]**\n\nTrạng thái hiện tại mình đọc được từ màn hình bên trái:\n\`\`\`\n${ctx.summary}\n\`\`\`\nHãy bấm nút **🔑 Cài Key** ở trên (hoặc dán API Key ở Tab 3) để Gemini giải đáp chi tiết câu hỏi *"${text}"* theo đúng trạng thái này!`,
+            rawText: '',
+            action: null
+          };
+        } else {
+          reply = await GT.callGemini({
+            apiKey,
+            model,
+            history: drawerHistory.slice(-8),
+            userMessage: text,
+            simContext: ctx.summary,
+            onStatus: (msg) => {
+              thinking.innerHTML = `<span class="text-muted">${GT.formatMarkdown(msg)}</span>`;
+            }
+          });
+          if (reply.switchedFrom) {
+            reply.cleanText = `*(⚡ \`${reply.switchedFrom}\` đang quá tải, đã tự động trả lời bằng \`${reply.usedModel}\`)*\n\n` + reply.cleanText;
+          }
+        }
+        thinking.remove();
+        drawerHistory.push({ role: 'user', text });
+        drawerHistory.push({ role: 'model', text: reply.cleanText, rawText: reply.rawText || reply.cleanText, action: reply.action || null });
+        GT.saveChatHistory('drawer', drawerHistory);
+        appendDrawerMsg('ai', reply.cleanText, reply.action);
+      } catch (err) {
+        thinking.remove();
+        appendDrawerMsg('ai', `**⚠ Lỗi Gemini API:** \`${err.message}\`\n\nThử sang Tab 3 bấm **🔄 DS Model** để kiểm tra model khả dụng cho Key của bạn.`);
+      } finally {
+        isBusy = false;
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn?.addEventListener('click', () => sendDrawerPrompt());
+    inputEl?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendDrawerPrompt();
+      }
+    });
+
+    $('drawer-clear-btn')?.addEventListener('click', () => {
+      drawerHistory.length = 0;
+      GT.clearChatHistory('drawer');
+      msgBox.innerHTML = '';
+      appendDrawerMsg('ai', 'Đã làm mới cuộc trò chuyện nhanh và xóa lịch sử cũ! Hỏi bất cứ điều gì về sơ đồ bên trái nhé.');
+    });
+
+    drawer.querySelectorAll('[data-drawer-chip]').forEach(btn => {
+      btn.addEventListener('click', () => sendDrawerPrompt(btn.dataset.drawerChip));
+    });
+
+    syncKeyStatus();
+    updateFabVisibility();
+  }
+
+  /* ========================================================================
+     GLOBAL TAB NAVIGATION & THEME TOGGLE
+     ======================================================================== */
+  function initNavigation() {
+    // Main Tabs
+    const tabBtns = document.querySelectorAll('[data-main-tab]');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    function switchMainTab(tabId) {
+      appBridge.activeMainTab = tabId;
+      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.mainTab === tabId));
+      tabPanels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+      appBridge.notifyContext();
+    }
+    appBridge.switchMainTab = switchMainTab;
+    tabBtns.forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.mainTab)));
+
+    // Sub Tabs inside Theory
+    const subBtns = document.querySelectorAll('[data-sub-tab]');
+    const subPanels = document.querySelectorAll('.sub-panel');
+    function switchSubTab(subId) {
+      appBridge.activeSubTab = subId;
+      subBtns.forEach(b => b.classList.toggle('active', b.dataset.subTab === subId));
+      subPanels.forEach(p => p.classList.toggle('active', p.id === 'sub-' + subId));
+      appBridge.notifyContext();
+    }
+    appBridge.switchSubTab = switchSubTab;
+    subBtns.forEach(b => b.addEventListener('click', () => switchSubTab(b.dataset.subTab)));
+
+    // Honor default tab / subtab from body dataset or URL hash
+    const defaultMain = document.body.dataset.defaultTab;
+    const defaultSub = document.body.dataset.defaultSubtab;
+    if (defaultMain) switchMainTab(defaultMain);
+    if (defaultSub) switchSubTab(defaultSub);
+
+    // Theme toggle
+    $('theme-toggle-btn')?.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+      const isLight = document.body.classList.contains('light-theme');
+      $('theme-toggle-btn').textContent = isLight ? '🌙 Dark' : '☀️ Light';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initNavigation();
+    initSingleCycleLab();
+    initPipelineLab();
+    initDecoderLab();
+    initTimingLab();
+    initBranchLab();
+    if (window.ExtendedLabsUI) window.ExtendedLabsUI.initAll();
+    initExamTab();
+    initGeminiTab();
+    initFloatingDrawer();
+    appBridge.notifyContext();
+  });
+})();

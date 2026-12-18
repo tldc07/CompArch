@@ -1,0 +1,931 @@
+/* ==========================================================================
+   Extended Labs UI Controller (Chapters 1, 2, 3, and 5)
+   Powers Theory Sub-Tabs (#sub-cache, #sub-isa, #sub-ieee754, #sub-perf)
+   AND Side-Visualizer Modes in Tab 2 (Exam) & Tab 3 (Gemini AI)!
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const C = window.CacheMemoryEngine;
+  const I = window.ISAMemoryEngine;
+  const A = window.ArithmeticPerfEngine;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ------------------------------------------------------------------------
+     Shared Visual Renderers (Used in BOTH Theory Labs & Side Visualizers!)
+     ------------------------------------------------------------------------ */
+  function renderCacheGeometryHTML(geom, split) {
+    const tagPct = Math.max(18, (geom.tagBits / geom.addrBits) * 100);
+    const idxPct = geom.indexBits > 0 ? Math.max(15, (geom.indexBits / geom.addrBits) * 100) : 0;
+    const offPct = Math.max(12, (geom.offsetBits / geom.addrBits) * 100);
+
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Số Block (Lines)</div><div class="metric-value" style="color:var(--cyan)">${geom.numBlocks.toLocaleString()}</div><div class="metric-sub">${geom.numSets.toLocaleString()} sets × ${geom.ways}-way</div></div>
+        <div class="metric-card"><div class="metric-label">Tag – Index – Offset</div><div class="metric-value" style="color:var(--amber)">${geom.tagBits} – ${geom.indexBits} – ${geom.offsetBits}</div><div class="metric-sub">Tổng ${geom.addrBits} bit địa chỉ</div></div>
+        <div class="metric-card"><div class="metric-label">Tổng số bit phần cứng</div><div class="metric-value" style="color:var(--emerald)">${geom.totalBits.toLocaleString()}</div><div class="metric-sub">≈ ${geom.totalKbits} Kbit (${geom.bitsPerBlock} b/line)</div></div>
+      </div>
+      <div class="bit-row">
+        <div class="bit-field" style="flex:${tagPct};border-color:var(--rose)">
+          <div class="bit-field-header"><span>TAG (${geom.tagBits} bit)</span><span>[${geom.addrBits-1}:${geom.indexBits+geom.offsetBits}]</span></div>
+          <div class="bit-field-bin" style="color:var(--rose)">${split ? split.tagBin : '—'}</div>
+          <div class="bit-field-dec">Giá trị: <strong>${split ? split.tag : '—'}</strong></div>
+        </div>
+        ${geom.indexBits > 0 ? `
+        <div class="bit-field" style="flex:${idxPct};border-color:var(--cyan)">
+          <div class="bit-field-header"><span>INDEX (${geom.indexBits} bit)</span><span>[${geom.indexBits+geom.offsetBits-1}:${geom.offsetBits}]</span></div>
+          <div class="bit-field-bin" style="color:var(--cyan)">${split ? split.indexBin : '—'}</div>
+          <div class="bit-field-dec">Set #: <strong>${split ? split.index : '—'}</strong></div>
+        </div>` : `
+        <div class="bit-field" style="flex:10;border-color:var(--text-muted);opacity:0.65">
+          <div class="bit-field-header"><span>INDEX</span><span>0 bit</span></div>
+          <div class="bit-field-bin">—</div>
+          <div class="bit-field-dec">Fully Assoc (1 Set)</div>
+        </div>`}
+        <div class="bit-field" style="flex:${offPct};border-color:var(--emerald)">
+          <div class="bit-field-header"><span>OFFSET (${geom.offsetBits} bit)</span><span>[${geom.offsetBits-1}:0]</span></div>
+          <div class="bit-field-bin" style="color:var(--emerald)">${split ? split.offsetBin : '—'}</div>
+          <div class="bit-field-dec">Byte #: <strong>${split ? split.offset : '—'}</strong></div>
+        </div>
+      </div>
+      <div class="text-sm text-muted">
+        Công thức bit phần cứng: <code>${geom.numBlocks.toLocaleString()} blocks × (${geom.dataBitsPerBlock} bit Data + ${geom.tagBits} bit Tag + ${geom.validBits} Valid${geom.dirtyBits ? ' + 1 Dirty' : ''}) = ${geom.totalBits.toLocaleString()} bits = ${geom.totalKbits} Kbit</code>.
+      </div>
+    `;
+  }
+
+  function renderCacheTraceHTML(trace) {
+    if (!trace || trace.steps.length === 0) return '<div class="text-muted">Nhập danh sách địa chỉ để mô phỏng Hit/Miss.</div>';
+    const last = trace.steps[trace.steps.length - 1];
+    return `
+      <div class="metrics-row mt-2">
+        <div class="metric-card"><div class="metric-label">Hits</div><div class="metric-value" style="color:var(--emerald)">${trace.hits} / ${trace.total}</div><div class="metric-sub">Hit Rate = ${trace.hitRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Misses</div><div class="metric-value" style="color:var(--rose)">${trace.misses} / ${trace.total}</div><div class="metric-sub">Miss Rate = ${trace.missRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Thay thế</div><div class="metric-value" style="color:var(--violet)">${trace.replacement}</div><div class="metric-sub">${trace.geom.mapping} (${trace.geom.blockSizeBytes}B/block)</div></div>
+      </div>
+      <div style="max-height:220px;overflow-y:auto" class="mb-2">
+        <table class="data-table mono text-sm">
+          <thead><tr><th>#</th><th>Địa chỉ</th><th>Block</th><th>Tag</th><th>Set</th><th>Off</th><th>Kết quả</th><th>Way / Ghi chú</th></tr></thead>
+          <tbody>
+            ${trace.steps.map(s => `
+              <tr>
+                <td>${s.step}</td>
+                <td>${s.addr} <span class="text-muted">(${s.hex})</span></td>
+                <td>B${s.blockAddr}</td>
+                <td style="color:var(--rose)">${s.tag}</td>
+                <td style="color:var(--cyan)">${s.index}</td>
+                <td style="color:var(--emerald)">${s.offset}</td>
+                <td><span class="badge ${s.outcome==='HIT'?'badge-emerald':'badge-rose'}">${s.outcome}</span></td>
+                <td>Way ${s.chosenWay}${s.evicted ? ` (thay B${s.evicted.blockAddr})` : ''}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${last && last.activeSetsSnapshot.length > 0 ? `
+        <div class="fw-700 text-sm mb-2">Trạng thái các Set trong Cache sau truy xuất cuối:</div>
+        <div style="max-height:170px;overflow-y:auto">
+          <table class="data-table mono text-sm">
+            <thead><tr><th>Set</th><th>Way</th><th>Valid</th><th>Tag</th><th>Block ID</th><th>Dải địa chỉ byte</th></tr></thead>
+            <tbody>
+              ${last.activeSetsSnapshot.slice(0, 12).flatMap(set =>
+                set.lines.filter(l => l.valid).map(l => `
+                  <tr>
+                    <td style="color:var(--cyan)">Set ${set.setIdx}</td>
+                    <td>W${l.way}</td>
+                    <td style="color:var(--emerald)">1</td>
+                    <td style="color:var(--rose)">${l.tag}</td>
+                    <td>B${l.blockAddr}</td>
+                    <td>[${l.blockStart} .. ${l.blockEnd}]</td>
+                  </tr>`)
+              ).join('')}
+            </tbody>
+          </table>
+        </div>` : ''}
+    `;
+  }
+
+  function renderCachePerfHTML(params, res) {
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Miss Penalty RAM</div><div class="metric-value" style="color:var(--amber)">${res.missPenaltyCycles} CC</div><div class="metric-sub">${params.mainMemNs} ns × ${params.freqGHz} GHz</div></div>
+        <div class="metric-card"><div class="metric-label">CPI Không Cache</div><div class="metric-value" style="color:var(--rose)">${res.cpiNoCache}</div><div class="metric-sub">Base ${params.baseCPI} + (1+${params.lsRatioPct}%)×${res.missPenaltyCycles}</div></div>
+        <div class="metric-card"><div class="metric-label">CPI Có L1 Cache</div><div class="metric-value" style="color:var(--cyan)">${res.cpiL1Only}</div><div class="metric-sub">Speedup vs No-Cache: ${res.speedupL1vsNone}×</div></div>
+        ${params.useL2 ? `<div class="metric-card"><div class="metric-label">CPI Có L1 + L2</div><div class="metric-value" style="color:var(--emerald)">${res.cpiWithL2}</div><div class="metric-sub">Speedup vs L1: ${res.speedupL2vsL1}×</div></div>` : ''}
+      </div>
+      <div class="callout">
+        <strong>Công thức áp dụng (Chuẩn HCMUT Ch5):</strong><br>
+        • <code>Combined Misses/Inst = I_miss (${params.iMissPct}%) + %L/S (${params.lsRatioPct}%) × D_miss (${params.dMissPct}%) = ${res.combinedMissPerInst}%</code><br>
+        • <code>CPI (L1) = ${params.baseCPI} + ${res.combinedMissPerInst}% × ${res.missPenaltyCycles} = <strong>${res.cpiL1Only}</strong></code><br>
+        ${params.useL2 ? `• <code>CPI (L1 + L2) = <strong>${res.cpiWithL2}</strong></code> (L2 Hit = ${res.l2HitCycles} chu kỳ; ${params.l2IsLocalRate ? 'Local Miss Rate L2' : 'Global Miss Rate L2'} = ${params.l2GlobalMissPct}%)` : ''}
+      </div>
+    `;
+  }
+
+  function renderVMHTML(vm) {
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Thuật toán</div><div class="metric-value" style="color:var(--violet)">${vm.algo}</div><div class="metric-sub">${vm.numFrames} Physical Frames</div></div>
+        <div class="metric-card"><div class="metric-label">Page Hits</div><div class="metric-value" style="color:var(--emerald)">${vm.hits}/${vm.total}</div><div class="metric-sub">Hit Rate = ${vm.hitRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Page Faults</div><div class="metric-value" style="color:var(--rose)">${vm.faults}/${vm.total}</div><div class="metric-sub">Fault Rate = ${vm.faultRate}%</div></div>
+      </div>
+      <div style="max-height:220px;overflow-y:auto">
+        <table class="data-table mono text-sm">
+          <thead><tr><th>Bước</th><th>Trang ảo (VPN)</th><th>Trạng thái</th><th>Các Frame trong RAM</th><th>Trang bị đẩy ra</th></tr></thead>
+          <tbody>
+            ${vm.steps.map(s => `
+              <tr>
+                <td>#${s.step}</td>
+                <td><strong>Page ${s.page}</strong></td>
+                <td><span class="badge ${s.status==='HIT'?'badge-emerald':'badge-rose'}">${s.status}</span></td>
+                <td>[ ${s.frames.map(f => `<strong>${f}</strong>`).join(' | ')} ]</td>
+                <td>${s.evicted !== null ? 'Evict Page ' + s.evicted : '—'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderByteMemoryGridHTML(baseAddr, bytes, accessedIndices = []) {
+    const accSet = new Set(accessedIndices);
+    const fmtAddr = (a) => baseAddr >= 0x1000 ? I.hex32(a) : String(a);
+    return `
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0">
+        ${bytes.map((b, idx) => {
+          const isAcc = accSet.has(idx);
+          return `
+            <div style="padding:10px;border-radius:8px;text-align:center;font-family:var(--font-mono);background:${isAcc?'var(--cyan-dim)':'var(--bg-input)'};border:2px solid ${isAcc?'var(--cyan)':'var(--border)'}">
+              <div style="font-size:10.5px;color:var(--text-secondary)">Addr ${fmtAddr(baseAddr + idx)}</div>
+              <div style="font-size:16px;font-weight:800;color:${isAcc?'var(--cyan)':'var(--text-primary)'};margin-top:3px">${I.hexByte(b)}</div>
+              <div style="font-size:10px;color:var(--text-muted)">${(b & 0xFF).toString(2).padStart(8,'0')}</div>
+            </div>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderIEEE754HTML(info) {
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Giá trị Thập phân</div><div class="metric-value" style="color:var(--emerald);font-size:16px">${esc(info.valueStr)}</div><div class="metric-sub">${esc(info.category)}</div></div>
+        <div class="metric-card"><div class="metric-label">Mã Hex (${info.precision}-bit)</div><div class="metric-value" style="color:var(--cyan);font-size:14px">${info.hex}</div><div class="metric-sub">Đổi dấu (XOR MSB): ${info.flippedHex}</div></div>
+        <div class="metric-card"><div class="metric-label">Số mũ (Unbiased E)</div><div class="metric-value" style="color:var(--amber)">${info.expRaw} − ${info.bias} = ${info.expUnbiased}</div><div class="metric-sub">Bias = ${info.bias}</div></div>
+      </div>
+      <div class="bit-row">
+        <div class="bit-field" style="flex:1;min-width:66px;border-color:var(--rose)">
+          <div class="bit-field-header"><span>Sign</span><span>1 bit</span></div>
+          <div class="bit-field-bin" style="color:var(--rose)">${info.signBit}</div>
+          <div class="bit-field-dec">${info.signBit==='1'?'Âm (−)':'Dương (+)'}</div>
+        </div>
+        <div class="bit-field" style="flex:3;border-color:var(--amber)">
+          <div class="bit-field-header"><span>Exponent</span><span>${info.expStr.length} bit</span></div>
+          <div class="bit-field-bin" style="color:var(--amber)">${info.expStr}</div>
+          <div class="bit-field-dec">dec = ${info.expRaw} (E = ${info.expUnbiased})</div>
+        </div>
+        <div class="bit-field" style="flex:6;border-color:var(--cyan)">
+          <div class="bit-field-header"><span>Fraction / Mantissa</span><span>${info.fracStr.length} bit</span></div>
+          <div class="bit-field-bin" style="color:var(--cyan);font-size:11.5px">${info.fracStr}</div>
+          <div class="bit-field-dec">Bit ẩn 1.M (chuẩn hóa)</div>
+        </div>
+      </div>
+      <div class="callout mt-2"><strong>Biểu thức chuẩn hóa:</strong> <span class="mono">${esc(info.formula)}</span></div>
+    `;
+  }
+
+  function renderCPUPerfHTML(res) {
+    const timeLabel = res.execTimeSec >= 0.001
+      ? `${res.execTimeSec.toFixed(4)} s`
+      : (res.execTimeNs >= 100000 ? `${(res.execTimeNs / 1000).toFixed(2)} µs` : `${res.execTimeNs} ns`);
+
+    return `
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">CPI trung bình</div><div class="metric-value" style="color:var(--cyan)">${res.avgCPI}</div><div class="metric-sub">Tổng % lệnh: ${res.totalPct}%</div></div>
+        <div class="metric-card"><div class="metric-label">Thời gian thực thi</div><div class="metric-value" style="color:var(--emerald)">${timeLabel}</div><div class="metric-sub">${res.totalCycles.toLocaleString()} chu kỳ @ ${res.freqGHz}GHz</div></div>
+        <div class="metric-card"><div class="metric-label">CPI mục tiêu (${res.targetSpeedup}×)</div><div class="metric-value" style="color:var(--amber)">${res.targetNewAvgCPI}</div><div class="metric-sub">= ${res.avgCPI} / ${res.targetSpeedup}</div></div>
+      </div>
+      <table class="data-table text-sm">
+        <thead><tr><th>Nhóm lệnh</th><th>Tỉ lệ %</th><th>CPI</th><th>Đóng góp thời gian</th><th>Speedup nếu giảm ½ CPI</th><th>CPI mới để đạt ${res.targetSpeedup}×</th></tr></thead>
+        <tbody>
+          ${res.analysis.map(r => `
+            <tr>
+              <td><strong>${esc(r.name)}</strong></td>
+              <td class="mono">${+r.pct.toFixed(2)}%</td>
+              <td class="mono">${r.cpi}</td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <div style="flex:1;height:8px;background:var(--bg-input);border-radius:99px;overflow:hidden"><div style="width:${r.timeSharePct}%;height:100%;background:var(--cyan)"></div></div>
+                  <span class="mono">${r.timeSharePct}%</span>
+                </div>
+              </td>
+              <td class="mono" style="color:var(--emerald)">${r.speedupIfHalved}×</td>
+              <td class="mono" style="color:${r.feasible?'var(--emerald)':'var(--rose)'};font-weight:700">${r.feasible ? r.reqNewCPI : 'Bất khả thi (< 0!)'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  /* ========================================================================
+     THEORY LAB 6: CACHE & VIRTUAL MEMORY (CHAPTER 5)
+     ======================================================================== */
+  function initCacheLab() {
+    if (!$('cache-geom-output')) return;
+
+    const CACHE_PRESETS = {
+      exam201_2002: { name: 'Đề 201 Mã 2002 (Q3–4): 128KB, 32B, 4-way, Addr 19012021', addrBits: 32, cacheSizeBytes: 131072, blockSizeBytes: 32, mapping: '4-way', writePolicy: 'write-through', sampleAddr: '19012021', traceAddrs: '19012021, 19012024, 19012030, 19012064' },
+      exam201_clc: { name: 'Đề 201 CLC (Q31–37): 64KB, 16B (4-word), Direct-Mapped', addrBits: 32, cacheSizeBytes: 65536, blockSizeBytes: 16, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '0x00001234', traceAddrs: '0, 4, 8, 16, 20, 65536' },
+      exam151_q32: { name: 'Đề 151 (Q28–32): 1MB, 64B, Direct-Mapped (Chuỗi 10 địa chỉ)', addrBits: 32, cacheSizeBytes: 1048576, blockSizeBytes: 64, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '100', traceAddrs: '100, 104, 112, 160, 164, 196, 207, 208, 220, 222' },
+      exam151_q17: { name: 'Đề 151 (Q17–19): 16KB, 32B, SRAM 32Mx8 (25-bit addr)', addrBits: 25, cacheSizeBytes: 16384, blockSizeBytes: 32, accessUnitBytes: 1, addrIsByteSpace: false, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '0x001020', traceAddrs: '0, 32, 64, 16384, 0' },
+      exam142_q22: { name: 'Đề 142 (Q22): 4KB, 4B/line, Truy xuất 2 Byte, 4-way (25-bit)', addrBits: 25, cacheSizeBytes: 4096, blockSizeBytes: 4, accessUnitBytes: 2, addrIsByteSpace: false, mapping: '4-way', writePolicy: 'write-through', sampleAddr: '0x100', traceAddrs: '0, 1, 2, 3, 4' },
+      anhtuan_q2b: { name: 'Đề Anh Tuấn (Q2b): Word-Addressed, 8 blocks × 2 words (64B)', addrBits: 32, cacheSizeBytes: 64, blockSizeBytes: 8, accessUnitBytes: 4, addrIsByteSpace: true, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '172', traceAddrs: '5, 172, 43, 4, 253, 88, 173, 14, 183, 44, 186, 252' },
+      ch6_63: { name: 'Chương 6 (Bài 6.3): RAM 64KiB (16-bit), 32 lines × 8B', addrBits: 16, cacheSizeBytes: 256, blockSizeBytes: 8, accessUnitBytes: 1, addrIsByteSpace: false, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '0x6D98', traceAddrs: '0x111B, 0xC334, 0xD0DD, 0xAAAA' },
+      test115_q33: { name: 'Test 115 (Q28–33): 16KB, 32B, 4-way, Addr 0x00401A5C', addrBits: 32, cacheSizeBytes: 16384, blockSizeBytes: 32, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '4-way', writePolicy: 'write-through', sampleAddr: '0x00401A5C', traceAddrs: '0x00401A5C, 0x00401A40, 0x00401A60' },
+      review_q11: { name: 'Review Final (Q8–11): 8KB, 16B, 2-way (5 địa chỉ Hex)', addrBits: 32, cacheSizeBytes: 8192, blockSizeBytes: 16, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '2-way', writePolicy: 'write-through', sampleAddr: '0x00000014', traceAddrs: '0x00000000, 0x00000014, 0x00000008, 0x00000010, 0x00000020' }
+    };
+
+    const pSel = $('cache-preset-select');
+    if (pSel) {
+      pSel.innerHTML = Object.entries(CACHE_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      pSel.addEventListener('change', () => {
+        const p = CACHE_PRESETS[pSel.value];
+        if (!p) return;
+        $('cache-addrbits').value = p.addrBits;
+        $('cache-size').value = p.cacheSizeBytes;
+        $('cache-block').value = p.blockSizeBytes;
+        if ($('cache-unit')) $('cache-unit').value = p.accessUnitBytes || 1;
+        if ($('cache-wordspace')) $('cache-wordspace').checked = !!p.addrIsByteSpace;
+        $('cache-mapping').value = p.mapping;
+        $('cache-write').value = p.writePolicy;
+        $('cache-sample-addr').value = p.sampleAddr;
+        $('cache-trace-input').value = p.traceAddrs;
+        renderCache();
+      });
+    }
+
+    const cpSel = $('cperf-preset-select');
+    if (cpSel) {
+      cpSel.innerHTML = Object.entries(C.CACHE_PERF_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      cpSel.addEventListener('change', () => {
+        const p = C.CACHE_PERF_PRESETS[cpSel.value];
+        if (!p) return;
+        $('cperf-freq').value = p.freqGHz;
+        $('cperf-basecpi').value = p.baseCPI;
+        $('cperf-ls').value = p.lsRatioPct;
+        $('cperf-imiss').value = p.iMissPct;
+        $('cperf-dmiss').value = p.dMissPct;
+        $('cperf-ram').value = p.mainMemNs;
+        $('cperf-usel2').checked = p.useL2;
+        $('cperf-l2hit').value = p.l2HitNs;
+        $('cperf-l2miss').value = p.l2GlobalMissPct;
+        $('cperf-l2local').checked = p.l2IsLocalRate;
+        renderCachePerf();
+      });
+    }
+
+    function readGeomCfg() {
+      return {
+        addrBits: Number($('cache-addrbits').value) || 32,
+        cacheSizeBytes: Number($('cache-size').value) || 131072,
+        blockSizeBytes: Number($('cache-block').value) || 32,
+        accessUnitBytes: Number($('cache-unit')?.value) || 1,
+        addrIsByteSpace: !!$('cache-wordspace')?.checked,
+        mapping: $('cache-mapping').value,
+        writePolicy: $('cache-write').value
+      };
+    }
+
+    function renderCache() {
+      const cfg = readGeomCfg();
+      const geom = C.computeCacheGeometry(cfg);
+      const split = C.splitAddress($('cache-sample-addr').value, geom);
+      const trace = C.simulateCacheTrace(cfg, $('cache-trace-input').value, $('cache-repl').value);
+      $('cache-geom-output').innerHTML = renderCacheGeometryHTML(geom, split);
+      $('cache-trace-output').innerHTML = renderCacheTraceHTML(trace);
+      window.AppBridge?.notifyContext();
+    }
+
+    function renderCachePerf() {
+      const params = {
+        freqGHz: Number($('cperf-freq').value) || 4,
+        baseCPI: Number($('cperf-basecpi').value) || 1,
+        lsRatioPct: Number($('cperf-ls').value) || 0,
+        iMissPct: Number($('cperf-imiss').value) || 0,
+        dMissPct: Number($('cperf-dmiss').value) || 0,
+        mainMemNs: Number($('cperf-ram').value) || 100,
+        useL2: $('cperf-usel2').checked,
+        l2HitNs: Number($('cperf-l2hit').value) || 0,
+        l2GlobalMissPct: Number($('cperf-l2miss').value) || 0,
+        l2IsLocalRate: $('cperf-l2local').checked
+      };
+      const res = C.calculateCachePerf(params);
+      $('cperf-output').innerHTML = renderCachePerfHTML(params, res);
+    }
+
+    function renderVM() {
+      const vm = C.simulatePageReplacement($('vm-pages-input').value, Number($('vm-frames-input').value) || 3, $('vm-algo-select').value);
+      $('vm-output').innerHTML = renderVMHTML(vm);
+    }
+
+    function renderBanksAndCS() {
+      if ($('banks-output')) {
+        const mb = C.analyzeMemoryBanks(
+          $('bank-addr-input')?.value || '0x0FE12C3D',
+          Number($('bank-bus-select')?.value) || 32,
+          $('bank-2d-base')?.value || '0x10018000',
+          5, Number($('bank-2d-cols')?.value) || 7,
+          Number($('bank-2d-i')?.value) || 3,
+          Number($('bank-2d-j')?.value) || 5
+        );
+        $('banks-output').innerHTML = renderBanksHTML(mb);
+      }
+      if ($('cs-output')) {
+        const cs = C.decodeChipSelect($('cs-addr-input')?.value || '15128', $('cs-preset-select')?.value || 'standard_16b');
+        $('cs-output').innerHTML = renderCSDecoderHTML(cs);
+      }
+    }
+
+    ['cache-addrbits', 'cache-size', 'cache-block', 'cache-unit', 'cache-wordspace', 'cache-mapping', 'cache-write', 'cache-sample-addr', 'cache-trace-input', 'cache-repl']
+      .forEach(id => $(id)?.addEventListener('input', renderCache));
+    ['cache-unit', 'cache-wordspace', 'cache-mapping', 'cache-write', 'cache-repl'].forEach(id => $(id)?.addEventListener('change', renderCache));
+    $('cache-run-btn')?.addEventListener('click', renderCache);
+
+    ['cperf-freq', 'cperf-basecpi', 'cperf-ls', 'cperf-imiss', 'cperf-dmiss', 'cperf-ram', 'cperf-usel2', 'cperf-l2hit', 'cperf-l2miss', 'cperf-l2local']
+      .forEach(id => $(id)?.addEventListener('input', renderCachePerf));
+    $('cperf-usel2')?.addEventListener('change', renderCachePerf);
+    $('cperf-l2local')?.addEventListener('change', renderCachePerf);
+
+    ['vm-pages-input', 'vm-frames-input', 'vm-algo-select'].forEach(id => $(id)?.addEventListener('input', renderVM));
+    $('vm-algo-select')?.addEventListener('change', renderVM);
+
+    ['bank-addr-input', 'bank-bus-select', 'bank-2d-base', 'bank-2d-cols', 'bank-2d-i', 'bank-2d-j', 'cs-addr-input', 'cs-preset-select']
+      .forEach(id => $(id)?.addEventListener('input', renderBanksAndCS));
+    ['bank-bus-select', 'cs-preset-select'].forEach(id => $(id)?.addEventListener('change', renderBanksAndCS));
+
+    if (window.AppBridge) {
+      window.AppBridge.providers['cache'] = () => {
+        const cfg = readGeomCfg();
+        const geom = C.computeCacheGeometry(cfg);
+        const split = C.splitAddress($('cache-sample-addr').value, geom);
+        return {
+          badge: `Cache ${geom.mapping} • T=${geom.tagBits} I=${geom.indexBits} O=${geom.offsetBits}`,
+          summary: `Người dùng đang xem Chương 5 (Cache & Bộ nhớ): ${geom.cacheSizeBytes}B, block ${geom.blockSizeBytes}B, ${geom.mapping}, ${geom.addrBits}-bit addr. Tag=${geom.tagBits}, Index=${geom.indexBits}, Offset=${geom.offsetBits}, TotalBits=${geom.totalBits} (${geom.totalKbits} Kbit). Địa chỉ thử: ${split.addr} (${split.hex}) => Tag=${split.tag}, Index=${split.index}, Offset=${split.offset}.`
+        };
+      };
+    }
+
+    renderCache();
+    renderCachePerf();
+    renderVM();
+    renderBanksAndCS();
+  }
+
+  /* ========================================================================
+     THEORY LAB 7: ISA BYTE MEMORY (ENDIAN), STACK & BRANCH/JUMP REACH (CH2)
+     ======================================================================== */
+  function initISALab() {
+    if (!$('isa-mem-grid')) return;
+
+    const state = {
+      ...I.MEMORY_PRESETS.exam201_clc,
+      bytes: [...I.MEMORY_PRESETS.exam201_clc.bytes],
+      op: 'lb',
+      offset: 6,
+      writeVal: 0x00CA2021,
+      stackStep: 0
+    };
+
+    const mSel = $('isa-mem-preset');
+    if (mSel) {
+      mSel.innerHTML = Object.entries(I.MEMORY_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      mSel.addEventListener('change', () => {
+        const p = I.MEMORY_PRESETS[mSel.value];
+        if (!p) return;
+        state.endian = p.endian;
+        state.baseAddr = p.baseAddr;
+        state.regS0 = p.regS0;
+        state.bytes = [...p.bytes];
+        state.op = p.defaultOp;
+        state.offset = p.defaultOffset;
+        $('isa-endian').value = state.endian;
+        $('isa-op').value = state.op;
+        $('isa-offset').value = state.offset;
+        renderMem();
+      });
+    }
+
+    function renderMem() {
+      const res = I.executeMemOp({
+        op: state.op,
+        baseAddr: state.baseAddr,
+        bytes: state.bytes,
+        regS0: state.regS0,
+        offset: state.offset,
+        endian: state.endian,
+        writeVal: state.writeVal
+      });
+
+      $('isa-mem-grid').innerHTML = renderByteMemoryGridHTML(state.baseAddr, res.ok && !res.isLoad ? res.newBytes : state.bytes, res.accessedIndices);
+      $('isa-mem-result').innerHTML = res.ok
+        ? `<div class="callout callout-emerald"><strong>${state.op} $t0, ${state.offset}($s0)</strong> (${state.endian === 'big' ? 'Big-Endian' : 'Little-Endian'}) ⇒ <code class="mono" style="font-size:15px">${res.resultHex}</code><div class="mt-2">${window.GeminiTutor.formatMarkdown(res.explanation)}</div></div>`
+        : `<div class="callout callout-rose"><strong>⛔ LỖI THỰC THI:</strong> ${window.GeminiTutor.formatMarkdown(res.error)}</div>`;
+      window.AppBridge?.notifyContext();
+    }
+
+    function renderStack() {
+      const steps = I.STACK_SCENARIOS.exam201_jal.steps;
+      state.stackStep = Math.max(0, Math.min(steps.length - 1, state.stackStep));
+      const cur = steps[state.stackStep];
+      $('isa-stack-badge').textContent = `Bước ${state.stackStep + 1} / ${steps.length}`;
+      $('isa-stack-prev').disabled = state.stackStep <= 0;
+      $('isa-stack-next').disabled = state.stackStep >= steps.length - 1;
+
+      $('isa-stack-view').innerHTML = `
+        <div class="metrics-row">
+          <div class="metric-card"><div class="metric-label">PC hiện tại</div><div class="metric-value" style="color:var(--cyan);font-size:15px">${cur.pc}</div><div class="metric-sub">Next PC: ${cur.nextPC}</div></div>
+          <div class="metric-card"><div class="metric-label">Thanh ghi $ra</div><div class="metric-value" style="color:var(--amber);font-size:15px">${cur.ra}</div><div class="metric-sub">Return Address</div></div>
+          <div class="metric-card"><div class="metric-label">Stack Pointer $sp</div><div class="metric-value" style="color:var(--emerald);font-size:15px">${cur.sp}</div><div class="metric-sub">$a0 = ${cur.a0}</div></div>
+        </div>
+        <div class="callout">
+          <div class="mono fw-700" style="font-size:14px;color:var(--cyan)">${esc(cur.inst)}</div>
+          <div class="mt-2">${window.GeminiTutor.formatMarkdown(cur.note)}</div>
+        </div>
+        <div class="mt-2">
+          <div class="fw-700 text-sm mb-2">Khung Stack hiện tại (mọc từ địa chỉ cao xuống thấp):</div>
+          ${cur.stack.length === 0
+            ? '<div class="text-muted text-sm" style="padding:10px;border:1px dashed var(--border);border-radius:8px;text-align:center">Stack đang rỗng ($sp = 0x7FFFEFFC)</div>'
+            : cur.stack.map(slot => `<div class="flex justify-between items-center mono" style="padding:8px 12px;border:2px solid var(--emerald);background:var(--emerald-dim);border-radius:8px"><span>${slot.addr} ← $sp</span><strong>${slot.label}: ${slot.val}</strong></div>`).join('')}
+        </div>
+      `;
+    }
+
+    function renderReach() {
+      const r = I.analyzeBranchJump($('isa-pc-reach').value, $('isa-jword-reach').value);
+      $('isa-reach-output').innerHTML = `
+        <table class="data-table text-sm">
+          <tr><td><strong>PC hiện tại / PC+4</strong></td><td class="mono">${r.pcHex} → <strong>${r.pcPlus4Hex}</strong> (4 bit cao: <code>${r.top4Bits}</code>)</td></tr>
+          <tr><td><strong>Lệnh Branch (beq / bne)</strong></td><td>${r.branchRangeInst}<br><span class="mono text-muted">Từ ${r.minBranchHex} đến ${r.maxBranchHex} (${r.branchRangeBytes})</span></td></tr>
+          <tr><td><strong>Lệnh Jump (j / jal)</strong></td><td>Nhảy trong cùng vùng 256MB xác định bởi 4 bit cao <code>${r.top4Bits}</code>:<br><span class="mono text-muted">${r.jumpSegStartHex} .. ${r.jumpSegEndHex}</span>${r.jTargetHex ? `<br>Mã máy <code>${esc($('isa-jword-reach').value)}</code> ⇒ <strong>PC mới = ${r.jTargetHex}</strong>` : ''}</td></tr>
+        </table>
+      `;
+    }
+
+    $('isa-endian')?.addEventListener('change', (e) => { state.endian = e.target.value; renderMem(); });
+    $('isa-op')?.addEventListener('change', (e) => { state.op = e.target.value; renderMem(); });
+    $('isa-offset')?.addEventListener('input', (e) => { state.offset = Number(e.target.value) || 0; renderMem(); });
+    $('isa-writeval')?.addEventListener('input', (e) => {
+      state.writeVal = parseInt(String(e.target.value).replace(/^0x/i, ''), 16) || 0;
+      renderMem();
+    });
+    $('isa-apply-store')?.addEventListener('click', () => {
+      const res = I.executeMemOp({ ...state });
+      if (res.ok && !res.isLoad) state.bytes = res.newBytes;
+      renderMem();
+    });
+
+    $('isa-stack-prev')?.addEventListener('click', () => { state.stackStep--; renderStack(); });
+    $('isa-stack-next')?.addEventListener('click', () => { state.stackStep++; renderStack(); });
+    $('isa-pc-reach')?.addEventListener('input', renderReach);
+    $('isa-jword-reach')?.addEventListener('input', renderReach);
+
+    if (window.AppBridge) {
+      window.AppBridge.providers['isa'] = () => ({
+        badge: `ISA & Bộ nhớ • ${state.op} ${state.offset}($s0) [${state.endian}]`,
+        summary: `Người dùng đang xem Chương 2 (Bộ nhớ Byte, Endianness & Stack): chuẩn ${state.endian}-Endian, thực thi ${state.op} $t0, ${state.offset}($s0) với $s0=${state.regS0}.`
+      });
+    }
+
+    renderMem();
+    renderStack();
+    renderReach();
+  }
+
+  /* ========================================================================
+     THEORY LAB 8: IEEE 754 FLOATING-POINT & INTEGER ARITHMETIC (CH3)
+     ======================================================================== */
+  function initIEEE754Lab() {
+    if (!$('fp-output')) return;
+
+    let lastInfo = null;
+    function renderFromDec() {
+      const prec = Number($('fp-precision').value) || 32;
+      lastInfo = A.decimalToIEEE754($('fp-dec-input').value, prec);
+      $('fp-hex-input').value = lastInfo.hex;
+      $('fp-output').innerHTML = renderIEEE754HTML(lastInfo);
+      window.AppBridge?.notifyContext();
+    }
+
+    function renderFromHex() {
+      const prec = Number($('fp-precision').value) || 32;
+      lastInfo = A.hexToIEEE754($('fp-hex-input').value, prec);
+      $('fp-dec-input').value = lastInfo.valueStr;
+      $('fp-output').innerHTML = renderIEEE754HTML(lastInfo);
+      window.AppBridge?.notifyContext();
+    }
+
+    function renderArith() {
+      const r = A.analyzeIntegerArith(Number($('ar-a').value) || 0, Number($('ar-b').value) || 0, $('ar-op').value, Number($('ar-bits').value) || 8);
+      $('ar-output').innerHTML = `
+        <div class="callout ${r.overflow ? 'callout-rose' : 'callout-emerald'}">
+          <strong>${r.aS} ${r.op === 'add' ? '+' : '−'} ${r.bS}</strong> (${r.bits}-bit bù 2):
+          <code>${r.aBin} ${r.op === 'add' ? '+' : '−'} ${r.bBin} = ${r.resBin}</code> (lưu được: <strong>${r.wrappedResult}</strong>; đúng toán học: <strong>${r.trueResult}</strong>)<br>
+          <strong>${esc(r.reason)}</strong> (Lệnh <code>add/sub</code> ném Exception, còn <code>addu/subu</code> bỏ qua tràn số!)
+        </div>
+        <div class="metrics-row mt-2">
+          <div class="metric-card"><div class="metric-label">div $t0, $t1 → LO (Thương)</div><div class="metric-value" style="color:var(--cyan)">${r.div.lo}</div><div class="metric-sub">Lấy bằng <code>mflo</code></div></div>
+          <div class="metric-card"><div class="metric-label">div $t0, $t1 → HI (Số dư)</div><div class="metric-value" style="color:var(--amber)">${r.div.hi}</div><div class="metric-sub">Lấy bằng <code>mfhi</code></div></div>
+          <div class="metric-card"><div class="metric-label">mult $t0, $t1 (64-bit)</div><div class="metric-value" style="color:var(--emerald)">${r.mult.prod64}</div><div class="metric-sub">HI=${r.mult.hi}, LO=${r.mult.lo}</div></div>
+        </div>
+      `;
+    }
+
+    $('fp-dec-btn')?.addEventListener('click', renderFromDec);
+    $('fp-hex-btn')?.addEventListener('click', renderFromHex);
+    $('fp-precision')?.addEventListener('change', renderFromDec);
+    document.querySelectorAll('[data-fp-sample], [data-fp-hex]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prec = Number(btn.dataset.fpPrec) || 32;
+        $('fp-precision').value = prec;
+        if (btn.dataset.fpHex) {
+          $('fp-hex-input').value = btn.dataset.fpHex;
+          renderFromHex();
+        } else {
+          $('fp-dec-input').value = btn.dataset.fpSample;
+          renderFromDec();
+        }
+      });
+    });
+
+    function renderMultDivHW() {
+      if (!$('hw-mult-output')) return;
+      const a = Number($('hw-m-a')?.value) ?? 2;
+      const b = Number($('hw-m-b')?.value) ?? 3;
+      const mode = $('hw-m-mode')?.value || 'mul';
+      $('hw-mult-output').innerHTML = renderMultDivHWHTML(a, b, mode);
+    }
+
+    ['ar-a', 'ar-b', 'ar-op', 'ar-bits'].forEach(id => $(id)?.addEventListener('input', renderArith));
+    $('ar-op')?.addEventListener('change', renderArith);
+    $('ar-bits')?.addEventListener('change', renderArith);
+    ['hw-m-a', 'hw-m-b', 'hw-m-mode'].forEach(id => $(id)?.addEventListener('input', renderMultDivHW));
+    $('hw-m-mode')?.addEventListener('change', renderMultDivHW);
+
+    if (window.AppBridge) {
+      window.AppBridge.providers['ieee754'] = () => ({
+        badge: lastInfo ? `IEEE 754 (${lastInfo.precision}b) • ${lastInfo.hex} = ${lastInfo.valueStr}` : 'IEEE 754 & Số học',
+        summary: lastInfo
+          ? `Người dùng đang xem Chương 3 (IEEE 754 ${lastInfo.precision}-bit): Hex=${lastInfo.hex}, Value=${lastInfo.valueStr}, Category=${lastInfo.category}, Formula=${lastInfo.formula}.`
+          : 'Đang xem Chương 3 (IEEE 754).'
+      });
+    }
+
+    renderFromHex();
+    renderArith();
+    renderMultDivHW();
+  }
+
+  /* ========================================================================
+     THEORY LAB 9: CPU PERFORMANCE & AMDAHL'S LAW (CHAPTER 1)
+     ======================================================================== */
+  function initPerfLab() {
+    if (!$('perf-output')) return;
+
+    let currentClasses = A.PERF_PRESETS.exam201_2002.classes.map(c => ({ ...c }));
+
+    const pSel = $('perf-preset-select');
+    if (pSel) {
+      pSel.innerHTML = Object.entries(A.PERF_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+      pSel.addEventListener('change', () => {
+        const p = A.PERF_PRESETS[pSel.value];
+        if (!p) return;
+        $('perf-freq').value = p.freqGHz;
+        $('perf-ic').value = p.totalIC;
+        $('perf-target').value = p.targetSpeedup;
+        currentClasses = p.classes.map(c => ({ ...c }));
+        renderInputs();
+        renderPerf();
+      });
+    }
+
+    function renderInputs() {
+      $('perf-classes-inputs').innerHTML = currentClasses.map((c, idx) => `
+        <div class="flex items-center gap-2 mb-2">
+          <input type="text" value="${esc(c.name)}" data-pc-name="${idx}" style="flex:1.4">
+          <input type="number" step="0.1" value="${+c.pct.toFixed(2)}" data-pc-pct="${idx}" style="width:78px" title="Tỉ lệ %">
+          <input type="number" step="0.1" value="${c.cpi}" data-pc-cpi="${idx}" style="width:72px" title="CPI">
+        </div>
+      `).join('');
+
+      $('perf-classes-inputs').querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          if (inp.dataset.pcName !== undefined) currentClasses[inp.dataset.pcName].name = inp.value;
+          if (inp.dataset.pcPct !== undefined) currentClasses[inp.dataset.pcPct].pct = Number(inp.value) || 0;
+          if (inp.dataset.pcCpi !== undefined) currentClasses[inp.dataset.pcCpi].cpi = Number(inp.value) || 0;
+          renderPerf();
+        });
+      });
+    }
+
+    function renderPerf() {
+      const res = A.calculateCPUPerf({
+        freqGHz: Number($('perf-freq').value) || 2,
+        totalIC: Number($('perf-ic').value) || 1000,
+        targetSpeedup: Number($('perf-target').value) || 2.5,
+        classes: currentClasses
+      });
+      $('perf-output').innerHTML = renderCPUPerfHTML(res);
+
+      const am = A.calculateAmdahl($('amdahl-f').value, $('amdahl-s').value);
+      $('amdahl-output').innerHTML = `
+        <div class="callout callout-emerald">
+          <strong>Định luật Amdahl:</strong> Cải tiến <strong>${$('amdahl-f').value}%</strong> thời gian chạy lên <strong>${$('amdahl-s').value}×</strong> ⇒
+          <strong>Speedup tổng thể = ${am.speedup}×</strong> (giảm ${am.savedPct}% thời gian; giới hạn trần nếu S → ∞ là <strong>${am.maxSpeedup}×</strong>).
+        </div>
+      `;
+      window.AppBridge?.notifyContext();
+    }
+
+    ['perf-freq', 'perf-ic', 'perf-target', 'amdahl-f', 'amdahl-s'].forEach(id => $(id)?.addEventListener('input', renderPerf));
+
+    if (window.AppBridge) {
+      window.AppBridge.providers['perf'] = () => {
+        const res = A.calculateCPUPerf({
+          freqGHz: Number($('perf-freq').value) || 2,
+          totalIC: Number($('perf-ic').value) || 1000,
+          targetSpeedup: Number($('perf-target').value) || 2.5,
+          classes: currentClasses
+        });
+        return {
+          badge: `Hiệu suất • CPI=${res.avgCPI} @ ${res.freqGHz}GHz`,
+          summary: `Người dùng đang xem Chương 1 (CPU Performance & Amdahl): IC=${res.totalIC}, f=${res.freqGHz}GHz, AvgCPI=${res.avgCPI}, ExecTime=${res.execTimeNs}ns, TargetSpeedup=${res.targetSpeedup}x.`
+        };
+      };
+    }
+
+    renderInputs();
+    renderPerf();
+  }
+
+  /* ========================================================================
+     SIDE VISUALIZER EXTENSION FOR TAB 2 (EXAM) & TAB 3 (GEMINI AI)
+     ======================================================================== */
+  function renderSideMode(prefix, state, body, onRerender) {
+    if (state.mode === 'cache') {
+      const cfg = {
+        addrBits: state.addrBits || 32,
+        cacheSizeBytes: state.cacheSizeBytes || 131072,
+        blockSizeBytes: state.blockSizeBytes || 32,
+        accessUnitBytes: state.accessUnitBytes || 1,
+        addrIsByteSpace: !!state.addrIsByteSpace,
+        mapping: state.mapping || '4-way',
+        writePolicy: state.writePolicy || 'write-through'
+      };
+      const geom = C.computeCacheGeometry(cfg);
+      const split = C.splitAddress(state.sampleAddr || '19012021', geom);
+      const trace = C.simulateCacheTrace(cfg, state.traceAddrs || '100, 104, 112, 160, 164', state.replacement || 'LRU');
+
+      body.innerHTML = `
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
+          <select id="${prefix}-cm-map" class="btn-sm">
+            <option value="direct" ${cfg.mapping==='direct'?'selected':''}>Direct-Mapped</option>
+            <option value="2-way" ${cfg.mapping==='2-way'?'selected':''}>2-way</option>
+            <option value="4-way" ${cfg.mapping==='4-way'?'selected':''}>4-way</option>
+            <option value="fully" ${cfg.mapping==='fully'?'selected':''}>Fully Assoc</option>
+          </select>
+          <input type="text" id="${prefix}-cm-addr" value="${esc(state.sampleAddr || '19012021')}" style="width:130px;font-family:var(--font-mono)" placeholder="Địa chỉ tách">
+          <button class="btn btn-primary btn-sm" id="${prefix}-cm-go">Tách bit &amp; Trace</button>
+        </div>
+        ${renderCacheGeometryHTML(geom, split)}
+        ${renderCacheTraceHTML(trace)}
+      `;
+      $(prefix + '-cm-map')?.addEventListener('change', (e) => { state.mapping = e.target.value; onRerender(); });
+      $(prefix + '-cm-go')?.addEventListener('click', () => { state.sampleAddr = $(prefix + '-cm-addr').value; onRerender(); });
+      return true;
+    }
+
+    if (state.mode === 'cache-perf') {
+      const params = C.CACHE_PERF_PRESETS[state.preset] || C.CACHE_PERF_PRESETS.exam201_clc;
+      const res = C.calculateCachePerf(params);
+      body.innerHTML = `
+        <div class="callout callout-amber mb-2"><strong>Cấu hình:</strong> ${esc(params.name)}</div>
+        ${renderCachePerfHTML(params, res)}
+      `;
+      return true;
+    }
+
+    if (state.mode === 'vm') {
+      const vm = C.simulatePageReplacement(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3', state.frames || 3, state.algo || 'LRU');
+      body.innerHTML = `
+        <div class="flex gap-2 mb-2 items-center">
+          <button class="btn btn-sm ${vm.algo==='LRU'?'btn-primary':''}" data-vm-algo="LRU">LRU</button>
+          <button class="btn btn-sm ${vm.algo==='FIFO'?'btn-primary':''}" data-vm-algo="FIFO">FIFO</button>
+          <span class="text-sm text-muted">Chuỗi: <code>${esc(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3')}</code></span>
+        </div>
+        ${renderVMHTML(vm)}
+      `;
+      body.querySelectorAll('[data-vm-algo]').forEach(b => b.addEventListener('click', () => {
+        state.algo = b.dataset.vmAlgo; onRerender();
+      }));
+      return true;
+    }
+
+    if (state.mode === 'endian') {
+      const p = I.MEMORY_PRESETS[state.preset] || I.MEMORY_PRESETS.exam201_clc;
+      const op = state.op || p.defaultOp;
+      const offset = state.offset !== undefined ? state.offset : p.defaultOffset;
+      const endian = state.endian || p.endian;
+      const res = I.executeMemOp({ op, baseAddr: p.baseAddr, bytes: p.bytes, regS0: p.regS0, offset, endian });
+
+      body.innerHTML = `
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
+          ${['lb', 'lbu', 'lh', 'lhu', 'lw'].map(o => `<button class="btn btn-sm ${op===o?'btn-primary':''}" data-end-op="${o}">${o}</button>`).join('')}
+          <button class="btn btn-sm btn-amber" data-end-flip>${endian==='big'?'Big-Endian':'Little-Endian'} ⇄</button>
+          <span class="badge badge-cyan">offset=${offset} ($s0=${p.regS0})</span>
+        </div>
+        ${renderByteMemoryGridHTML(p.baseAddr, p.bytes, res.accessedIndices)}
+        ${res.ok
+          ? `<div class="callout callout-emerald"><strong>${op} $t0, ${offset}($s0)</strong> ⇒ <code class="mono" style="font-size:15px">${res.resultHex}</code><div class="mt-2">${window.GeminiTutor.formatMarkdown(res.explanation)}</div></div>`
+          : `<div class="callout callout-rose"><strong>⛔ LỖI:</strong> ${window.GeminiTutor.formatMarkdown(res.error)}</div>`}
+      `;
+      body.querySelectorAll('[data-end-op]').forEach(b => b.addEventListener('click', () => { state.op = b.dataset.endOp; onRerender(); }));
+      body.querySelector('[data-end-flip]')?.addEventListener('click', () => { state.endian = endian === 'big' ? 'little' : 'big'; onRerender(); });
+      return true;
+    }
+
+    if (state.mode === 'stack') {
+      const steps = I.STACK_SCENARIOS.exam201_jal.steps;
+      const idx = Math.max(0, Math.min(steps.length - 1, state.stackStep ?? 0));
+      const cur = steps[idx];
+      body.innerHTML = `
+        <div class="flex justify-between items-center mb-2">
+          <span class="badge badge-violet">Stack &amp; jal / jr $ra</span>
+          <div class="flex gap-2 items-center">
+            <button class="btn btn-sm" data-stk-prev ${idx<=0?'disabled':''}>◀</button>
+            <span class="badge badge-cyan">${idx+1}/${steps.length}</span>
+            <button class="btn btn-sm" data-stk-next ${idx>=steps.length-1?'disabled':''}>▶</button>
+          </div>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-card"><div class="metric-label">PC → Next PC</div><div class="metric-value" style="font-size:13px;color:var(--cyan)">${cur.pc} → ${cur.nextPC}</div></div>
+          <div class="metric-card"><div class="metric-label">$ra</div><div class="metric-value" style="font-size:13px;color:var(--amber)">${cur.ra}</div></div>
+          <div class="metric-card"><div class="metric-label">$sp</div><div class="metric-value" style="font-size:13px;color:var(--emerald)">${cur.sp}</div></div>
+        </div>
+        <div class="callout"><strong class="mono">${esc(cur.inst)}</strong><div class="mt-2">${window.GeminiTutor.formatMarkdown(cur.note)}</div></div>
+      `;
+      body.querySelector('[data-stk-prev]')?.addEventListener('click', () => { state.stackStep = idx - 1; onRerender(); });
+      body.querySelector('[data-stk-next]')?.addEventListener('click', () => { state.stackStep = idx + 1; onRerender(); });
+      return true;
+    }
+
+    if (state.mode === 'ieee754') {
+      const prec = state.precision || 32;
+      const info = state.hex ? A.hexToIEEE754(state.hex, prec) : A.decimalToIEEE754(state.decimal ?? 12.625, prec);
+      body.innerHTML = `
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
+          <input type="text" id="${prefix}-fp-hex" value="${info.hex}" style="width:185px;font-family:var(--font-mono)">
+          <button class="btn btn-primary btn-sm" id="${prefix}-fp-go">Giải mã Hex</button>
+          <button class="btn btn-sm" data-fp-q="0x40C80000" data-fp-p="32">0x40C80000</button>
+          <button class="btn btn-sm" data-fp-q="0x414A0000" data-fp-p="32">12.625</button>
+          <button class="btn btn-sm" data-fp-q="0x41A00000" data-fp-p="32">20.0</button>
+          <button class="btn btn-sm" data-fp-q="0x7FFF7FFF7FFF7FFF" data-fp-p="64">NaN 64b</button>
+        </div>
+        ${renderIEEE754HTML(info)}
+      `;
+      $(prefix + '-fp-go')?.addEventListener('click', () => { state.hex = $(prefix + '-fp-hex').value; onRerender(); });
+      body.querySelectorAll('[data-fp-q]').forEach(b => b.addEventListener('click', () => {
+        state.hex = b.dataset.fpQ; state.precision = Number(b.dataset.fpP); onRerender();
+      }));
+      return true;
+    }
+
+    if (state.mode === 'arith') {
+      const r = A.analyzeIntegerArith(state.a ?? 7, state.b ?? 2, state.op || 'add', state.bits || 8);
+      body.innerHTML = `
+        <div class="metrics-row">
+          <div class="metric-card"><div class="metric-label">div ${state.a ?? 7}, ${state.b ?? 2} → LO (Thương)</div><div class="metric-value" style="color:var(--cyan)">${r.div.lo}</div><div class="metric-sub">mflo $s1</div></div>
+          <div class="metric-card"><div class="metric-label">div ${state.a ?? 7}, ${state.b ?? 2} → HI (Dư)</div><div class="metric-value" style="color:var(--amber)">${r.div.hi}</div><div class="metric-sub">mfhi $s0</div></div>
+          <div class="metric-card"><div class="metric-label">mult → 64-bit</div><div class="metric-value" style="color:var(--emerald)">${r.mult.prod64}</div></div>
+        </div>
+        <div class="callout"><strong>Nhớ nhanh MIPS:</strong> <code>div $rs, $rt</code> cất <strong>Thương (Quotient)</strong> vào <code>LO</code> và <strong>Số dư (Remainder)</strong> vào <code>HI</code>!</div>
+      `;
+      return true;
+    }
+
+    if (state.mode === 'amdahl') {
+      const p = A.PERF_PRESETS[state.preset] || A.PERF_PRESETS.exam201_2002;
+      const res = A.calculateCPUPerf(p);
+      body.innerHTML = `
+        <div class="callout mb-2"><strong>Bài toán:</strong> ${esc(p.name)}</div>
+        ${renderCPUPerfHTML(res)}
+      `;
+      return true;
+    }
+
+    if (state.mode === 'cs-decoder') {
+      const cs = C.decodeChipSelect(state.csAddr || '15128', state.csPreset || 'standard_16b');
+      body.innerHTML = `
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
+          <input type="text" id="${prefix}-cs-in" value="${esc(state.csAddr || '15128')}" style="width:130px" class="mono">
+          <button class="btn btn-primary btn-sm" id="${prefix}-cs-go">Giải mã CS</button>
+        </div>
+        ${renderCSDecoderHTML(cs)}
+      `;
+      $(prefix + '-cs-go')?.addEventListener('click', () => { state.csAddr = $(prefix + '-cs-in').value; onRerender(); });
+      return true;
+    }
+
+    if (state.mode === 'banks') {
+      const mb = C.analyzeMemoryBanks(state.bankAddr || '0x0FE12C3D', state.busBits || 32);
+      body.innerHTML = `
+        <div class="flex gap-2 mb-2 items-center">
+          <button class="btn btn-sm ${mb.busBits===32?'btn-primary':''}" data-bk-bus="32">Bus 32-bit (4 Banks)</button>
+          <button class="btn btn-sm ${mb.busBits===64?'btn-primary':''}" data-bk-bus="64">Bus 64-bit (8 Banks)</button>
+        </div>
+        ${renderBanksHTML(mb)}
+      `;
+      body.querySelectorAll('[data-bk-bus]').forEach(b => b.addEventListener('click', () => { state.busBits = Number(b.dataset.bkBus); onRerender(); }));
+      return true;
+    }
+
+    if (state.mode === 'mult-hw') {
+      body.innerHTML = renderMultDivHWHTML(state.a ?? 2, state.b ?? 3, state.hwMode || 'mul');
+      return true;
+    }
+
+    return false;
+  }
+
+  function renderBanksHTML(mb) {
+    const banks = [];
+    for (let b = 0; b < mb.numBanks; b++) {
+      const active = b === mb.bankIdx;
+      banks.push(`<div style="padding:8px;border-radius:8px;text-align:center;font-family:var(--font-mono);background:${active?'var(--emerald-dim)':'var(--bg-input)'};border:2px solid ${active?'var(--emerald)':'var(--border)'}"><div style="font-size:10px;color:var(--text-secondary)">Bank ${b}</div><div style="font-weight:800;color:${active?'var(--emerald)':'var(--text-muted)'}">${active ? '★ CHỌN' : '—'}</div></div>`);
+    }
+    return `
+      <div class="callout">
+        <strong>Địa chỉ:</strong> <code class="mono">${mb.addrHex}</code> (chữ số cuối <code>${mb.lastHexDigit}</code>) với Bus <strong>${mb.busBits}-bit</strong> (${mb.numBanks} băng nhớ) ⇒ <code>${mb.addr} mod ${mb.numBanks} = <strong>Bank ${mb.bankIdx}</strong></code>.<br>
+        <strong>Mảng 2D B[${mb.i}, ${mb.j}]</strong> (${mb.cols} cột × 4 byte, gốc <code>${mb.base2DHex}</code>): <code>${mb.base2DHex} + (${mb.i}×${mb.cols} + ${mb.j})×4 = <strong>${mb.addr2DHex}</strong></code>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(${mb.numBanks},1fr);gap:6px;margin-top:8px">${banks.join('')}</div>
+    `;
+  }
+
+  function renderCSDecoderHTML(cs) {
+    return `
+      <div class="callout callout-emerald mb-2">
+        <strong>Địa chỉ 16-bit:</strong> <code class="mono">${cs.addr} = ${cs.hex}</code> = <code class="mono">${cs.bin16.slice(0,4)}_${cs.bin16.slice(4,8)}_${cs.bin16.slice(8,12)}_${cs.bin16.slice(12)}</code> (A15=<strong>${cs.a15}</strong>, A14=<strong>${cs.a14}</strong>, A13=<strong>${cs.a13}</strong>)<br>
+        <strong>Chip tích cực:</strong> ${cs.activeChips.length ? cs.activeChips.map(x => `<span class="badge badge-emerald">${x}</span>`).join(' ') : '<span class="badge badge-rose">Không có chip nào</span>'}
+      </div>
+      <table class="data-table mono text-sm">
+        <thead><tr><th>Tín hiệu</th><th>Điều kiện bit cao</th><th>Không gian địa chỉ</th><th>Kích thước</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          ${cs.chips.map(ch => `
+            <tr style="${ch.active?'background:var(--emerald-dim)':''}">
+              <td><strong>${ch.name}</strong></td>
+              <td>${ch.rule}</td>
+              <td>${ch.range}</td>
+              <td>${ch.sizeKB} KiB</td>
+              <td><span class="badge ${ch.active?'badge-emerald':'badge-rose'}">${ch.active?'TÍCH CỰC (Active)':'Tắt'}</span></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderMultDivHWHTML(a, b, mode) {
+    if (mode === 'div') {
+      const d = A.simulateRestoringDivision(a, b, 4);
+      return `
+        <div class="callout mb-2"><strong>Restoring Division (4-bit):</strong> <code>${d.dividend} ÷ ${d.divisor}</code> ⇒ Thương <strong>Q = ${d.quotient}</strong>, Số dư <strong>R = ${d.remainder}</strong></div>
+        <table class="data-table mono text-sm">
+          <thead><tr><th>Vòng</th><th>Thao tác phần cứng</th><th>Quotient</th><th>Divisor (8b)</th><th>Remainder (8b)</th></tr></thead>
+          <tbody>
+            ${d.steps.map(s => `<tr><td>${s.iter}</td><td style="font-family:var(--font-sans)">${esc(s.action)}</td><td style="color:var(--emerald)">${s.quotientBin}</td><td>${s.divisorBin}</td><td style="color:var(--cyan)">${s.remBin} (${s.remVal})</td></tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+    const m = A.simulateShiftAddMultiply(a, b, 4);
+    return `
+      <div class="callout mb-2"><strong>Shift-Add Multiplier (4-bit, Ch3 Slide 7–9):</strong> <code>${m.a} × ${m.b}</code> = <strong>${m.result}</strong> (<code>${m.resultBin}₂</code>)</div>
+      <table class="data-table mono text-sm">
+        <thead><tr><th>Vòng</th><th>Thao tác phần cứng</th><th>Mplier</th><th>Mcand (8b)</th><th>Product (8b)</th></tr></thead>
+        <tbody>
+          ${m.steps.map(s => `<tr><td>${s.iter}</td><td style="font-family:var(--font-sans)">${esc(s.action)}</td><td style="color:var(--amber)">${s.mplierBin}</td><td>${s.mcandBin}</td><td style="color:var(--emerald)">${s.productBin} (${s.productDec})</td></tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function initAll() {
+    initCacheLab();
+    initISALab();
+    initIEEE754Lab();
+    initPerfLab();
+  }
+
+  global.ExtendedLabsUI = {
+    initAll,
+    renderSideMode
+  };
+})(window);
