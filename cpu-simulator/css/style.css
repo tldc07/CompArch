@@ -1934,3 +1934,58 @@ body.light-theme .wt-step-body code {
   color: #0369a1;
 }
 
+/* Side-by-Side Visual + Sticky Scrollable Walkthrough Split */
+.wt-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(275px, 370px);
+  gap: 14px;
+  align-items: start;
+}
+.wt-split.wt-split-svg {
+  grid-template-columns: minmax(0, 1.65fr) minmax(265px, 340px);
+}
+.wt-split > * {
+  min-width: 0;
+}
+.wt-split .wt-pane {
+  position: sticky;
+  top: 72px;
+}
+.wt-split .sim-walkthrough-box {
+  margin-top: 0;
+}
+.wt-split .sim-walkthrough-scroll {
+  max-height: 360px;
+}
+.wt-split.wt-split-svg .sim-walkthrough-scroll {
+  max-height: 410px;
+}
+.wt-split .sim-walkthrough-box.expanded .sim-walkthrough-scroll {
+  max-height: 680px;
+}
+.wt-split-svg .svg-stage-wrap svg {
+  min-width: 500px;
+}
+
+@media (max-width: 1180px) {
+  .wt-split,
+  .wt-split.wt-split-svg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wt-split .wt-pane {
+    position: static;
+  }
+}
+@media (max-width: 1560px) {
+  body.drawer-open .wt-split,
+  body.mips-ref-open .wt-split,
+  body.theory-drawer-open .wt-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.drawer-open .wt-split .wt-pane,
+  body.mips-ref-open .wt-split .wt-pane,
+  body.theory-drawer-open .wt-split .wt-pane {
+    position: static;
+  }
+}
+

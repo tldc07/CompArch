@@ -16,7 +16,7 @@
    - [3.3. Kiến trúc Gia sư Gemini AI (BYOK, Auto-Fallback, Structured Actions & Study Links)](#33-kiến-trúc-gia-sư-gemini-ai)
    - [3.4. Bộ dựng Markdown + LaTeX Offline không cần CDN](#34-bộ-dựng-markdown--latex-offline)
    - [3.5. Sổ tay Lý thuyết, Công thức & Dạng bài (Handbook Architecture)](#35-sổ-tay-lý-thuyết-công-thức--dạng-bài)
-   - [3.6. Khối Giải thích Từng Bước Có Thanh Cuộn (`Walkthrough Block`)](#36-khối-giải-thích-từng-bước-có-thanh-cuộn)
+   - [3.6. Khối Giải thích Từng Bước Đặt Song song Có Thanh Cuộn (`Walkthrough Block`)](#36-khối-giải-thích-từng-bước-đặt-song-song-có-thanh-cuộn-side-by-side-walkthrough)
    - [3.7. Appearance & Theme Studio 4 Trục Độc Lập](#37-appearance--theme-studio-4-trục-độc-lập)
    - [3.8. Hệ thống CSS Phòng thủ Chống Tràn Viền (Anti-Overflow Rules)](#38-hệ-thống-css-phòng-thủ-chống-tràn-viền)
    - [3.9. Lưu trữ Cục bộ (`localStorage`) & Quy tắc Bảo mật Git](#39-lưu-trữ-cục-bộ-localstorage--quy-tắc-bảo-mật-git)
@@ -25,7 +25,7 @@
    - [4.2. Chi tiết 6 Pure Simulation Engines](#42-chi-tiết-6-pure-simulation-engines)
    - [4.3. Chi tiết Dữ liệu Đề thi, Sổ tay & Bảng Tra cứu MIPS-32](#43-dữ-liệu-đề-thi-sổ-tay--bảng-tra-cứu-mips-32)
    - [4.4. Tối ưu Sư phạm Đặc thù cho Kiến trúc Máy tính](#44-tối-ưu-sư-phạm-đặc-thù)
-5. [PHẦN III — Nhật ký 12 Lỗi & Bài học Thực chiến (Bugs, Root Causes & Fixes)](#5-phần-iii--nhật-ký-12-lỗi--bài-học-thực-chiến)
+5. [PHẦN III — Nhật ký 13 Lỗi & Bài học Thực chiến (Bugs, Root Causes & Fixes)](#5-phần-iii--nhật-ký-13-lỗi--bài-học-thực-chiến)
 6. [PHẦN IV — Agentic Coding Playbook: Nhân bản sang Môn học Khác](#6-phần-iv--agentic-coding-playbook-nhân-bản-sang-môn-học-khác)
    - [6.1. Quy trình 7 Giai đoạn (Phase 0 → Phase 6)](#61-quy-trình-7-giai-đoạn)
    - [6.2. Bảng Quy đổi Mẫu cho 3 Môn học Khác (OS, CN, DSA)](#62-bảng-quy-đổi-mẫu-cho-3-môn-học-khác)
@@ -311,9 +311,18 @@ Thiết kế trong `js/theory-notes-data.js`:
 
 ---
 
-### 3.6. Khối Giải thích Từng Bước Có Thanh Cuộn
+### 3.6. Khối Giải thích Từng Bước Đặt Song song Có Thanh Cuộn (Side-by-Side Walkthrough)
 
-Mỗi tab mô phỏng trong Tab 1 đặt một container trống `<div id="<lab>-walkthrough"></div>` và gọi:
+Mỗi tab mô phỏng trong Tab 1 đặt khung trực quan và container `<div id="<lab>-walkthrough" class="wt-pane"></div>` **cạnh nhau trong lưới `.wt-split`** (dùng thêm `.wt-split-svg` cho các sơ đồ SVG rộng như Single-Cycle Datapath và Pipeline):
+
+```html
+<div class="wt-split wt-split-svg">
+  <div class="svg-stage-wrap" id="sc-svg-container"></div>
+  <div id="sc-walkthrough" class="wt-pane"></div>
+</div>
+```
+
+Controller gọi hàm dựng dùng chung:
 ```javascript
 window.AppBridge.renderWalkthroughBox(el, {
   title: 'Giải thích chi tiết từng bước: ...',
@@ -324,8 +333,10 @@ window.AppBridge.renderWalkthroughBox(el, {
   ]
 });
 ```
+- **Bố cục vừa xem vừa đọc:** `.wt-split` đặt khối trực quan bên trái (`minmax(0, 1.45fr)` hoặc `1.65fr` cho SVG) và `.wt-pane` bên phải (`minmax(275px, 370px)`, `position: sticky; top: 72px`) — giúp người học nhìn đồng thời hình ảnh mô phỏng và từng bước giải thích mà không cần cuộn đi cuộn lại qua các bảng phụ bên dưới.
+- **Tự co giãn thông minh không tràn viền:** Tự động gập về 1 cột (khối giải thích vẫn nằm ngay sát dưới khung trực quan, phía trên các bảng phụ) ở màn hình `≤ 1180px` hoặc khi đang mở Drawer bên trái/phải ở màn hình `≤ 1560px` (`body.drawer-open`, `body.mips-ref-open`, `body.theory-drawer-open`).
 - **4 sắc thái bước (`tone`):** mặc định, `'active'` (viền xanh cyan nổi bật bước hiện hành), `'warn'` (viền đỏ cho hazard/miss/overflow), `'ok'` (viền xanh lá cho kết quả chốt).
-- **Trải nghiệm mượt:** Khối mặc định cao tối đa `290px` có thanh cuộn dọc (`.sim-walkthrough-scroll`), kèm nút `⤢ Mở rộng` (`640px`) / `⤡ Thu gọn`. Khi dữ liệu re-render lúc người dùng bấm nút bước tiếp theo, `renderWalkthroughBox` tự lưu và khôi phục cả trạng thái `expanded` lẫn vị trí cuộn `scrollTop`.
+- **Trải nghiệm mượt:** Khối mặc định cao tối đa `360px` (`410px` với `.wt-split-svg`) có thanh cuộn dọc (`.sim-walkthrough-scroll`), kèm nút `⤢ Mở rộng` (`680px`) / `⤡ Thu gọn`. Khi dữ liệu re-render lúc người dùng bấm nút bước tiếp theo, `renderWalkthroughBox` tự lưu và khôi phục cả trạng thái `expanded` lẫn vị trí cuộn `scrollTop`.
 
 ---
 
@@ -448,9 +459,9 @@ Toàn bộ các engine đều được thiết kế theo nguyên tắc **Pure Fu
 
 ---
 
-## 5. PHẦN III — Nhật ký 12 Lỗi & Bài học Thực chiến
+## 5. PHẦN III — Nhật ký 13 Lỗi & Bài học Thực chiến
 
-> **Chỉ dẫn cho AI Agent:** Đọc kỹ toàn bộ 12 mục dưới đây **trước khi viết code** cho dự án mới để không bao giờ lặp lại bất kỳ lỗi nào đã từng xảy ra.
+> **Chỉ dẫn cho AI Agent:** Đọc kỹ toàn bộ 13 mục dưới đây **trước khi viết code** cho dự án mới để không bao giờ lặp lại bất kỳ lỗi nào đã từng xảy ra.
 
 | # | Hạng mục | Triệu chứng thực tế | Nguyên nhân gốc (Root Cause) | Giải pháp đã áp dụng | Quy tắc phòng tránh cho môn mới |
 |---|---|---|---|---|---|
@@ -465,7 +476,8 @@ Toàn bộ các engine đều được thiết kế theo nguyên tắc **Pure Fu
 | **9** | **Thứ tự bảng Control Signals thiếu trực quan** | 12 tín hiệu điều khiển xếp rời rạc, khó liên hệ với sơ đồ Datapath/Pipeline. | Xếp theo thứ tự chữ cái/tùy ý ban đầu thay vì luồng dữ liệu thực. | Sắp lại theo đúng trình tự phần cứng (`ID/EX` → `MEM/PC` → `WB`) kèm badge giai đoạn màu riêng. | Mọi bảng thông số kỹ thuật nên sắp xếp theo luồng xử lý logic (pipeline/lifecycle/protocol layer) của môn học. |
 | **10** | **Tràn viền ngang ở Theme Sketch/Cartoon & Màn hình hẹp** | Nút `▶ Nạp & Chạy` chòi ra ngoài viền `.card`; 4 hàng CPI tràn `+12.5px`; màn hình `628px` bị cuộn ngang `+368px`. | Hàng `.flex` thiếu `flex-wrap`; `<select>`/`<input>` giữ `min-width: auto`; Grid thiếu `min-width: 0`; `.app-header` không wrap. | Áp dụng trọn bộ 7 quy tắc CSS chống tràn viền (§3.8), đổi hàng CPI sang CSS Grid `minmax(0,1fr) 68px 62px`, đồng bộ cả 8 tệp HTML. | Chạy **Automated DOM Bounding-Box Overflow Audit** trên đủ theme (`sketch`, `cartoon`, `lg`) và màn hình `640px` trước khi chốt giao diện. |
 | **11** | **Drawer Tra cứu làm mờ & chặn màn hình chính** | Khi mở Bảng lệnh MIPS, nền bị tối mờ không bấm hay đọc lý thuyết/đề thi cùng lúc được. | Thiết kế ban đầu dùng modal backdrop (`.mips-ref-backdrop`) che phủ toàn màn hình. | Tắt hẳn backdrop, đổi sang Docked Side-by-Side (`body.mips-ref-open`, rộng `500px`, đẩy `.app-main` sang trái `518px`, giữ drawer mở khi bấm `🔢 Giải mã`). | Mọi công cụ tra cứu phục vụ làm bài/học tập phải là **non-blocking side-by-side**, không dùng modal che mờ nội dung chính. |
-| **12** | **Header dư nút trùng lặp & lỗi `git push` 403 trên macOS** | Header thừa hàng `.module-links` trùng với `.sub-nav`; `git push` báo 403 do macOS `osxkeychain` nhớ tài khoản GitHub cũ. | Giữ lại thanh link cũ sau khi gộp SPA; git ưu tiên credential cũ trong keychain trước `gh`. | Xóa hẳn `.module-links` thừa trên header; khi push dùng `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`. | Kiểm tra `gh auth status` trước khi push và dọn sạch UI dư thừa ngay khi cấu trúc điều hướng thay đổi. |
+| **12** | **Walkthrough đặt cuối thẻ xa khung mô phỏng** | Phải cuộn qua hết sơ đồ, bảng tín hiệu & bảng phụ mới đọc được khối giải thích từng bước. | Ban đầu chèn `#*-walkthrough` ở cuối mỗi `.card` thay vì đặt song song với phần hình ảnh. | Tạo lưới `.wt-split` / `.wt-split-svg` đặt khối giải thích (sticky, cuộn được) nằm ngay bên phải khung trực quan trên cả 9 tab, tự gập về ngay dưới khung trực quan khi mở Drawer hoặc màn hình `≤ 1180px`. | Luôn thiết kế vùng giải thích từng bước **song song ngay cạnh** khung trực quan ngay từ bản phác thảo DOM đầu tiên. |
+| **13** | **Header dư nút trùng lặp & lỗi `git push` 403 trên macOS** | Header thừa hàng `.module-links` trùng với `.sub-nav`; `git push` báo 403 do macOS `osxkeychain` nhớ tài khoản GitHub cũ. | Giữ lại thanh link cũ sau khi gộp SPA; git ưu tiên credential cũ trong keychain trước `gh`. | Xóa hẳn `.module-links` thừa trên header; khi push dùng `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`. | Kiểm tra `gh auth status` trước khi push và dọn sạch UI dư thừa ngay khi cấu trúc điều hướng thay đổi. |
 
 ---
 
@@ -552,6 +564,6 @@ Dựa vào toàn bộ file slide PDF và đề thi môn [TÊN MÔN HỌC] trong 
    Bảng tra cứu nhanh trước khi code.
 2. Tái sử dụng trọn vẹn kiến trúc Core Platform (Phần I) và triển khai toàn bộ Domain Plugin
    đặc thù cho môn [TÊN MÔN HỌC] (Phần II).
-3. Tránh lặp lại toàn bộ 12 lỗi đã ghi nhận ở Phần III và chạy đủ 4 Verification Gates ở §6.3
+3. Tránh lặp lại toàn bộ 13 lỗi đã ghi nhận ở Phần III và chạy đủ 4 Verification Gates ở §6.3
    (bao gồm quét tràn viền DOM tự động ở 1280×900 & 640×900 trên theme sketch/cartoon/lg).
 ```

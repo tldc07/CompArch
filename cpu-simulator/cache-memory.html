@@ -169,7 +169,10 @@
 
             <div class="flex items-center justify-between flex-wrap gap-2 mb-2" id="sc-current-banner"></div>
 
-            <div class="svg-stage-wrap" id="sc-svg-container"></div>
+            <div class="wt-split wt-split-svg">
+              <div class="svg-stage-wrap" id="sc-svg-container"></div>
+              <div id="sc-walkthrough" class="wt-pane"></div>
+            </div>
 
             <div class="mt-3">
               <div class="fw-700 text-sm">Bảng Tín hiệu Điều khiển (Control Signals &amp; ALU Control)</div>
@@ -183,8 +186,6 @@
                 <tbody id="sc-io-table"></tbody>
               </table>
             </div>
-
-            <div id="sc-walkthrough"></div>
           </div>
         </div>
       </div>
@@ -238,10 +239,14 @@
 
             <div class="metrics-row" id="pp-metrics"></div>
 
-            <div class="text-sm text-muted mb-2">👆 Click vào bất kỳ cột <strong>CC1, CC2...</strong> nào dưới đây để soi trạng thái phần cứng, thanh ghi đường ống và dây Forwarding ở đúng chu kỳ đó:</div>
-            <div class="pipeline-gantt-wrap mb-3" id="pp-gantt-container"></div>
-
-            <div class="svg-stage-wrap mb-3" id="pp-svg-container"></div>
+            <div class="wt-split wt-split-svg mb-3">
+              <div>
+                <div class="text-sm text-muted mb-2">👆 Click vào bất kỳ cột <strong>CC1, CC2...</strong> nào dưới đây để soi trạng thái phần cứng, thanh ghi đường ống và dây Forwarding ở đúng chu kỳ đó:</div>
+                <div class="pipeline-gantt-wrap mb-3" id="pp-gantt-container"></div>
+                <div class="svg-stage-wrap" id="pp-svg-container"></div>
+              </div>
+              <div id="pp-walkthrough" class="wt-pane"></div>
+            </div>
 
             <div class="card" style="background:var(--bg-input);margin-bottom:14px" id="pp-cycle-detail"></div>
 
@@ -250,8 +255,6 @@
               <thead><tr><th>Loại</th><th>Cặp lệnh</th><th>Thanh ghi</th><th>Khoảng cách</th><th>Ảnh hưởng trong MIPS 5 tầng</th></tr></thead>
               <tbody id="pp-deps-body"></tbody>
             </table>
-
-            <div id="pp-walkthrough"></div>
           </div>
         </div>
       </div>
@@ -295,8 +298,10 @@
             </div>
           </div>
 
-          <div id="dec-output"></div>
-          <div id="dec-walkthrough"></div>
+          <div class="wt-split">
+            <div id="dec-output"></div>
+            <div id="dec-walkthrough" class="wt-pane"></div>
+          </div>
         </div>
       </div>
 
@@ -339,9 +344,13 @@
             <div class="card-header">
               <div class="card-title">📈 Phân tích Critical Path &amp; So sánh Single-Cycle vs Pipeline</div>
             </div>
-            <div id="time-results"></div>
-            <div class="mt-4" style="padding:14px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px" id="time-visual-bars"></div>
-            <div id="time-walkthrough"></div>
+            <div class="wt-split">
+              <div>
+                <div id="time-results"></div>
+                <div class="mt-4" style="padding:14px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px" id="time-visual-bars"></div>
+              </div>
+              <div id="time-walkthrough" class="wt-pane"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -379,9 +388,13 @@
             <button class="btn btn-sm" id="bp-clear">Xóa</button>
           </div>
 
-          <div id="bp-fsm-display"></div>
-          <div class="mt-3" id="bp-table-wrap"></div>
-          <div id="bp-walkthrough"></div>
+          <div class="wt-split">
+            <div>
+              <div id="bp-fsm-display"></div>
+              <div class="mt-3" id="bp-table-wrap"></div>
+            </div>
+            <div id="bp-walkthrough" class="wt-pane"></div>
+          </div>
         </div>
       </div>
 
@@ -468,11 +481,15 @@
 
           <div class="card">
             <div class="card-header"><div class="card-title">💾 Tách trường Địa chỉ Cache, Tổng số Bit phần cứng &amp; Mô phỏng Hit/Miss</div></div>
-            <div id="cache-geom-output"></div>
-            <hr class="md-hr">
-            <div class="fw-700 text-sm mb-2">Mô phỏng từng bước truy xuất Cache (Hit / Miss &amp; Trạng thái Set)</div>
-            <div id="cache-trace-output"></div>
-            <div id="cache-walkthrough"></div>
+            <div class="wt-split">
+              <div>
+                <div id="cache-geom-output"></div>
+                <hr class="md-hr">
+                <div class="fw-700 text-sm mb-2">Mô phỏng từng bước truy xuất Cache (Hit / Miss &amp; Trạng thái Set)</div>
+                <div id="cache-trace-output"></div>
+              </div>
+              <div id="cache-walkthrough" class="wt-pane"></div>
+            </div>
           </div>
         </div>
 
@@ -607,8 +624,10 @@
             <label class="text-sm text-muted">Mã máy lệnh j (tùy chọn, VD Ôn tập 1.1d):</label>
             <input type="text" id="isa-jword-reach" value="0x08090A0B" style="width:140px" class="mono">
           </div>
-          <div id="isa-reach-output"></div>
-          <div id="isa-walkthrough"></div>
+          <div class="wt-split">
+            <div id="isa-reach-output"></div>
+            <div id="isa-walkthrough" class="wt-pane"></div>
+          </div>
         </div>
       </div>
 
@@ -633,7 +652,10 @@
             <button class="btn btn-sm" data-fp-hex="0x412C0000" data-fp-prec="32">Test 115 Q24: 0x412C0000</button>
             <button class="btn btn-sm" data-fp-hex="0x7FFF7FFF7FFF7FFF" data-fp-prec="64">Đề 201 Q23: 64-bit NaN</button>
           </div>
-          <div id="fp-output"></div>
+          <div class="wt-split">
+            <div id="fp-output"></div>
+            <div id="fp-walkthrough" class="wt-pane"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -664,8 +686,6 @@
           </div>
           <div id="hw-mult-output"></div>
         </div>
-
-        <div id="fp-walkthrough"></div>
       </div>
 
       <!-- -------- SUB-TAB 1.9: CPU PERFORMANCE & AMDAHL'S LAW (CHAPTER 1) -------- -->
@@ -698,9 +718,13 @@
 
           <div class="card">
             <div class="card-header"><div class="card-title">📈 Phân tích CPI trung bình, Thời gian CPU &amp; Định luật Amdahl</div></div>
-            <div id="perf-output"></div>
-            <div class="mt-3" id="amdahl-output"></div>
-            <div id="perf-walkthrough"></div>
+            <div class="wt-split">
+              <div>
+                <div id="perf-output"></div>
+                <div class="mt-3" id="amdahl-output"></div>
+              </div>
+              <div id="perf-walkthrough" class="wt-pane"></div>
+            </div>
           </div>
         </div>
       </div>
