@@ -265,6 +265,9 @@ body.light-theme .app-header {
   body.theory-drawer-open .app-main {
     padding-left: 568px;
   }
+  body.theory-drawer-open-right .app-main {
+    padding-right: 568px;
+  }
 }
 
 .tab-panel { display: none; }
@@ -811,6 +814,24 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* Gemini Chat UI */
+.ai-live-ctx-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-dim);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  font-size: 11.8px;
+  color: var(--text-primary);
+}
+.ai-live-ctx-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .chat-messages {
   height: 450px;
   overflow-y: auto;
@@ -1206,6 +1227,10 @@ body.light-theme .math-block { background: #f8fafc; }
   pointer-events: none;
   transform: translateY(12px);
 }
+.theory-fab.side-right {
+  left: auto;
+  right: 22px;
+}
 
 .theory-drawer {
   position: fixed;
@@ -1222,8 +1247,53 @@ body.light-theme .math-block { background: #f8fafc; }
   transform: translateX(-104%);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.theory-drawer.open {
+.theory-drawer.side-right {
+  left: auto;
+  right: 0;
+  border-right: none;
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -12px 0 42px rgba(0, 0, 0, 0.5);
+  transform: translateX(104%);
+}
+.theory-drawer.open,
+.theory-drawer.side-right.open {
   transform: translateX(0);
+}
+.td-gemini-askbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), rgba(16, 185, 129, 0.1));
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+  font-size: 12px;
+}
+.theory-drawer.side-right .td-gemini-askbar {
+  display: flex;
+}
+.td-ask-heading-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.td-ask-heading-wrap:first-child {
+  margin-top: 0;
+}
+.td-ask-heading-wrap .md-h3 {
+  margin: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+.td-ask-mini-btn {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 99px;
 }
 .theory-drawer-header {
   padding: 12px 14px;

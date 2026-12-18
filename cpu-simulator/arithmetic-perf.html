@@ -767,7 +767,10 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">✨ Gia sư Gemini AI — Hỏi đáp &amp; Kiểm tra Kiến thức CPU</div>
-            <button class="btn btn-sm" id="ai-clear-chat-btn">🗑 Làm mới</button>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-emerald btn-sm" id="ai-open-theory-drawer-btn" title="Mở Sổ tay Lý thuyết, Công thức &amp; Dạng bài bên phải để vừa dò vừa hỏi Gemini">📖 Sổ tay Lý thuyết</button>
+              <button class="btn btn-sm" id="ai-clear-chat-btn">🗑 Làm mới</button>
+            </div>
           </div>
 
           <div class="prompt-chips">
@@ -776,6 +779,11 @@
             <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra về Cache (tách Tag/Index/Offset hoặc tổng số bit hoặc Hit/Miss) chuẩn đề HCMUT và nạp lên cửa sổ mô phỏng bên phải!">💾 Quiz Cache (Ch5)</button>
             <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra về chuẩn số thực IEEE 754 hoặc Big/Little-Endian kèm mô phỏng bên phải!">🧮 Quiz IEEE 754 / Endian</button>
             <button class="prompt-chip" data-ai-chip="Hãy ra 1 câu hỏi kiểm tra về Single-Cycle Datapath và các tín hiệu điều khiển kèm mô phỏng minh họa.">⚡ Quiz Single-Cycle</button>
+          </div>
+
+          <div class="ai-live-ctx-bar" id="ai-tab3-ctx-bar" title="Gemini tự động đọc toàn bộ thông số đang hiển thị trên màn hình này">
+            <span class="ai-live-ctx-text mono" id="ai-tab3-ctx-label">📍 Đang đồng bộ màn hình...</span>
+            <span class="badge badge-emerald" style="flex-shrink:0">Live Sync</span>
           </div>
 
           <div class="chat-messages" id="ai-chat-messages"></div>
@@ -825,6 +833,11 @@
       <button class="td-tab-btn active" data-td-tab="theory" role="tab">📚 Hệ thống Lý thuyết</button>
       <button class="td-tab-btn" data-td-tab="formulas" role="tab">📐 Công thức</button>
       <button class="td-tab-btn" data-td-tab="exercises" role="tab">📝 Dạng bài (<span id="td-ex-count">0</span>)</button>
+    </div>
+
+    <div class="td-gemini-askbar" id="td-gemini-askbar">
+      <span class="text-muted">💡 Vừa dò bên này vừa hỏi Gemini bên trái!</span>
+      <button class="btn btn-primary btn-sm" id="td-ask-gemini-section-btn">✨ Hỏi Gemini phần này</button>
     </div>
 
     <div class="theory-drawer-body" id="theory-drawer-body"></div>

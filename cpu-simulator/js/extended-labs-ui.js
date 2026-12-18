@@ -917,6 +917,117 @@
       </table>`;
   }
 
+  function getSideModeSummary(state) {
+    if (!state) return null;
+    if (state.mode === 'cache') {
+      const cfg = {
+        addrBits: state.addrBits || 32,
+        cacheSizeBytes: state.cacheSizeBytes || 131072,
+        blockSizeBytes: state.blockSizeBytes || 32,
+        accessUnitBytes: state.accessUnitBytes || 1,
+        addrIsByteSpace: !!state.addrIsByteSpace,
+        mapping: state.mapping || '4-way',
+        writePolicy: state.writePolicy || 'write-through'
+      };
+      const geom = C.computeCacheGeometry(cfg);
+      const split = C.splitAddress(state.sampleAddr || '19012021', geom);
+      const trace = C.simulateCacheTrace(cfg, state.traceAddrs || '100, 104, 112, 160, 164', state.replacement || 'LRU');
+      return {
+        badge: `Cache ${geom.mapping} • Tag=${geom.tagBits}/Idx=${geom.indexBits}/Off=${geom.offsetBits} • Hit=${trace.hitRate}%`,
+        summary: `Chế độ: Cache Mapping & Hit/Miss (${geom.mapping}, ${geom.cacheSizeBytes}B, Block=${geom.blockSizeBytes}B, Unit=${geom.accessUnitBytes}B, ${geom.writePolicy}).\nHình học: ${geom.numBlocks} blocks, ${geom.numSets} sets; Tag=${geom.tagBits}b, Index=${geom.indexBits}b, Offset=${geom.offsetBits}b; Tổng phần cứng=${geom.totalBits} bits (${geom.totalKbits} Kbit).\nĐịa chỉ tách mẫu (${split.hex} / ${split.addr}): Tag=${split.tag}, Index(Set)=${split.index}, Offset=${split.offset}.\nTrace (${trace.replacement}): ${trace.hits}/${trace.total} Hit (${trace.hitRate}%), Miss=${trace.misses}.`
+      };
+    }
+    if (state.mode === 'cache-perf') {
+      const params = C.CACHE_PERF_PRESETS[state.preset] || C.CACHE_PERF_PRESETS.exam201_clc;
+      const res = C.calculateCachePerf(params);
+      return {
+        badge: `Cache Perf • L1 CPI=${res.cpiL1Only} · L1+L2=${res.cpiWithL2}`,
+        summary: `Chế độ: Hiệu suất Cache L1/L2 & AMAT (${params.name}).\nMissPenalty=${res.missPenaltyCycles} CC, CombinedMiss=${res.combinedMissPerInst}, CPI không Cache=${res.cpiNoCache}, CPI L1=${res.cpiL1Only}, CPI L1+L2=${res.cpiWithL2}, AMAT L1=${res.amatL1}, Speedup L2 vs L1=${res.speedupL2vsL1}x.`
+      };
+    }
+    if (state.mode === 'vm') {
+      const vm = C.simulatePageReplacement(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3', state.frames || 3, state.algo || 'LRU');
+      return {
+        badge: `Virtual Memory (${vm.algo}) • Faults=${vm.faults}/${vm.total}`,
+        summary: `Chế độ: Virtual Memory & Thay trang (${vm.algo}, ${vm.numFrames} khung trang).\nChuỗi trang: ${state.pages || '7,0,1,2,0,3,0,4,2,3,0,3'}.\nKết quả: Page Faults=${vm.faults}/${vm.total} (${vm.faultRate}%), Hits=${vm.hits} (${vm.hitRate}%).`
+      };
+    }
+    if (state.mode === 'endian') {
+      const p = I.MEMORY_PRESETS[state.preset] || I.MEMORY_PRESETS.exam201_clc;
+      const op = state.op || p.defaultOp;
+      const offset = state.offset !== undefined ? state.offset : p.defaultOffset;
+      const endian = state.endian || p.endian;
+      const res = I.executeMemOp({ op, baseAddr: p.baseAddr, bytes: p.bytes, regS0: p.regS0, offset, endian });
+      return {
+        badge: `Endian (${endian}) • ${op} ${offset}($s0) → ${res.ok ? res.resultHex : 'Alignment Error'}`,
+        summary: `Chế độ: Bộ nhớ Byte & Endianness (${endian}-endian, preset=${p.name}).\nLệnh: ${op} $t0, ${offset}($s0) (với $s0=${p.regS0}).\nKết quả: ${res.ok ? res.resultHex + ' (' + res.explanation + ')' : 'LỖI CĂN BIÊN: ' + res.error}`
+      };
+    }
+    if (state.mode === 'stack') {
+      const steps = I.STACK_SCENARIOS.exam201_jal.steps;
+      const idx = Math.max(0, Math.min(steps.length - 1, state.stackStep ?? 0));
+      const cur = steps[idx];
+      return {
+        badge: `Stack & jal/jr • Bước ${idx + 1}/${steps.length} (${cur.inst})`,
+        summary: `Chế độ: Ngăn xếp ($sp) & Gọi hàm (jal / jr $ra).\nBước ${idx + 1}/${steps.length}: lệnh "${cur.inst}".\nPC=${cur.pc} -> NextPC=${cur.nextPC}, $ra=${cur.ra}, $sp=${cur.sp}.\nGhi chú: ${cur.note}`
+      };
+    }
+    if (state.mode === 'ieee754') {
+      const prec = state.precision || 32;
+      const info = state.hex ? A.hexToIEEE754(state.hex, prec) : A.decimalToIEEE754(state.decimal ?? 12.625, prec);
+      return {
+        badge: `IEEE 754 (${info.precision}b) • ${info.hex} = ${info.valueStr}`,
+        summary: `Chế độ: Số thực IEEE 754 (${info.precision}-bit).\nHex=${info.hex}, Sign=${info.signBit}, Exp=${info.expStr} (raw=${info.expRaw}, unbiased=${info.expUnbiased}), Frac=${info.fracStr}.\nPhân loại: ${info.category}, Giá trị=${info.valueStr}, Công thức=${info.formula}, Đổi dấu=${info.flippedHex}.`
+      };
+    }
+    if (state.mode === 'arith') {
+      const a = state.a ?? 7, b = state.b ?? 2, op = state.op || 'add';
+      const r = A.analyzeIntegerArith(a, b, op, state.bits || 8);
+      return {
+        badge: `Số học MIPS • div(${a},${b}): LO=${r.div.lo}, HI=${r.div.hi}`,
+        summary: `Chế độ: Số học nguyên MIPS (a=${a}, b=${b}, op=${op}).\nLệnh div ${a}, ${b}: Thương LO=${r.div.lo}, Số dư HI=${r.div.hi}; mult -> 64-bit=${r.mult.prod64}; Overflow=${r.overflow ? 'CÓ' : 'KHÔNG'}.`
+      };
+    }
+    if (state.mode === 'amdahl') {
+      const p = A.PERF_PRESETS[state.preset] || A.PERF_PRESETS.exam201_2002;
+      const res = A.calculateCPUPerf(p);
+      return {
+        badge: `Hiệu suất & Amdahl • AvgCPI=${res.avgCPI} @ ${res.freqGHz}GHz`,
+        summary: `Chế độ: Hiệu suất CPU & Định luật Amdahl (${p.name}).\nTổng IC=${res.totalIC}, f=${res.freqGHz}GHz, AvgCPI=${res.avgCPI}, Tổng chu kỳ=${res.totalCycles}, ExecTime=${res.execTimeNs}ns, TargetSpeedup=${res.targetSpeedup}x (TargetAvgCPI=${res.targetNewAvgCPI}).`
+      };
+    }
+    if (state.mode === 'cs-decoder') {
+      const cs = C.decodeChipSelect(state.csAddr || '15128', state.csPreset || 'standard_16b');
+      return {
+        badge: `Chip Select • ${cs.hex} → ${cs.activeChips.join(',') || 'None'}`,
+        summary: `Chế độ: Giải mã địa chỉ Chip nhớ (CS1/CS2/CS3).\nĐịa chỉ=${cs.addr} (${cs.hex} = ${cs.bin16}, A15=${cs.a15}, A14=${cs.a14}, A13=${cs.a13}).\nChip tích cực: ${cs.activeChips.join(', ') || 'Không có'}.`
+      };
+    }
+    if (state.mode === 'banks') {
+      const mb = C.analyzeMemoryBanks(state.bankAddr || '0x0FE12C3D', state.busBits || 32);
+      return {
+        badge: `Memory Banks (${mb.busBits}b) • ${mb.addrHex} → Bank ${mb.bankIdx}`,
+        summary: `Chế độ: Tổ chức Băng nhớ (Memory Banks, Bus ${mb.busBits}-bit = ${mb.numBanks} băng).\nĐịa chỉ ${mb.addrHex} -> Bank ${mb.bankIdx}; Mảng 2D B[${mb.i},${mb.j}] -> ${mb.addr2DHex}.`
+      };
+    }
+    if (state.mode === 'mult-hw') {
+      const a = state.a ?? 2, b = state.b ?? 3, hwMode = state.hwMode || 'mul';
+      if (hwMode === 'div') {
+        const d = A.simulateRestoringDivision(a, b, 4);
+        return {
+          badge: `Chia phục hồi • ${d.dividend} ÷ ${d.divisor} → Q=${d.quotient}, R=${d.remainder}`,
+          summary: `Chế độ: Phần cứng Chia phục hồi 4-bit (${d.dividend} ÷ ${d.divisor}): Thương Q=${d.quotient}, Số dư R=${d.remainder} (${d.steps.length} bước).`
+        };
+      }
+      const m = A.simulateShiftAddMultiply(a, b, 4);
+      return {
+        badge: `Nhân Shift-Add • ${m.a} × ${m.b} = ${m.result}`,
+        summary: `Chế độ: Phần cứng Nhân dịch bit Shift-Add 4-bit (${m.a} × ${m.b} = ${m.result} = ${m.resultBin}₂, ${m.steps.length} bước).`
+      };
+    }
+    return null;
+  }
+
   function initAll() {
     initCacheLab();
     initISALab();
@@ -926,6 +1037,7 @@
 
   global.ExtendedLabsUI = {
     initAll,
-    renderSideMode
+    renderSideMode,
+    getSideModeSummary
   };
 })(window);

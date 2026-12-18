@@ -26,14 +26,20 @@ Bất cứ khi nào bạn đưa ra ví dụ hoặc câu hỏi kiểm tra cần t
 - Single-Cycle: [SIM_ACTION]{"mode":"single-cycle","title":"Mô phỏng lệnh lw","code":"lw $t0, 0($s0)","regPreset":"2x","stage":"ALL"}[/SIM_ACTION]
 - Pipeline: [SIM_ACTION]{"mode":"pipeline","title":"Pipeline có Forwarding","code":"lw $t0, 0($s0)\\nadd $t1, $t0, $s1","forwarding":true,"targetCycle":5}[/SIM_ACTION]
 - Giải mã 32-bit: [SIM_ACTION]{"mode":"decoder","title":"Giải mã 0x124BFFFC","hex":"0x124BFFFC","pc":4194304}[/SIM_ACTION]
+- Critical Path & Timing: [SIM_ACTION]{"mode":"timing","title":"Critical Path Ch4","delayPreset":"hcmut_ch4"}[/SIM_ACTION]
 - Branch Predictor: [SIM_ACTION]{"mode":"branch","title":"Dự đoán nhánh 2-bit","outcomes":"T,T,T,N,T,T,T,N","bits":2,"initState":3}[/SIM_ACTION]
 - Cache Mapping & Hit/Miss: [SIM_ACTION]{"mode":"cache","title":"Cache 4-way 128KB","addrBits":32,"cacheSizeBytes":131072,"blockSizeBytes":32,"mapping":"4-way","sampleAddr":"19012021","traceAddrs":"100,104,112,160,164"}[/SIM_ACTION]
 - Cache CPI/AMAT: [SIM_ACTION]{"mode":"cache-perf","title":"CPI Cache L1+L2","preset":"exam201_clc"}[/SIM_ACTION]
 - Virtual Memory: [SIM_ACTION]{"mode":"vm","title":"Thay trang LRU","pages":"7,0,1,2,0,3,0,4","frames":3,"algo":"LRU"}[/SIM_ACTION]
+- Chip Select (CS): [SIM_ACTION]{"mode":"cs-decoder","title":"Giải mã CS 15128","csAddr":"15128"}[/SIM_ACTION]
+- Memory Banks: [SIM_ACTION]{"mode":"banks","title":"Memory Banks 32-bit","bankAddr":"0x0FE12C3D","busBits":32}[/SIM_ACTION]
 - Endian & Byte Memory: [SIM_ACTION]{"mode":"endian","title":"Đọc lb 6($s0)","preset":"exam201_clc","op":"lb","offset":6}[/SIM_ACTION]
+- Stack & jal/jr: [SIM_ACTION]{"mode":"stack","title":"Gọi hàm jal / jr $ra","step":0}[/SIM_ACTION]
 - IEEE 754: [SIM_ACTION]{"mode":"ieee754","title":"Giải mã IEEE 754","precision":32,"hex":"0x40C80000"}[/SIM_ACTION]
+- Nhân/Chia phần cứng: [SIM_ACTION]{"mode":"mult-hw","title":"Nhân Shift-Add 2×3","a":2,"b":3,"hwMode":"mul"}[/SIM_ACTION]
 - Hiệu suất & Amdahl: [SIM_ACTION]{"mode":"amdahl","title":"Hiệu suất Đề 201","preset":"exam201_2002"}[/SIM_ACTION]
 
+4. Nếu ngữ cảnh đính kèm có mục [SỔ TAY LÝ THUYẾT ĐANG MỞ] hoặc [BẢNG LỆNH MIPS ĐANG MỞ], hãy ưu tiên dựa đúng vào nội dung đang mở đó khi người dùng hỏi "chỗ này / phần bên phải / công thức này".
 Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn bản giải thích, luôn đặt tên thanh ghi và mã lệnh trong backtick (ví dụ \`$t0\`, \`$s1\`, \`lw\`).`;
 
   function getSavedKey() {
@@ -528,7 +534,7 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
     });
 
     const contextBlock = simContext
-      ? `\n\n[TRẠNG THÁI MÔ PHỎNG HIỆN TẠI BÊN PHẢI]\n${simContext}`
+      ? `\n\n[NGỮ CẢNH MÀN HÌNH HIỆN TẠI CỦA NGƯỜI DÙNG]\n${simContext}`
       : '';
 
     contents.push({
@@ -588,8 +594,14 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
   }
 
   /* Offline Demo Responder so user can try the Tutor + Live Visualizer even before pasting a key! */
-  function getDemoResponse(userMessage) {
+  function getDemoResponse(userMessage, simContext = '') {
     const q = (userMessage || '').toLowerCase();
+    if (simContext && (q.includes('màn hình') || q.includes('bên phải') || q.includes('sổ tay') || q.includes('chưa rõ') || q.includes('công thức này'))) {
+      return {
+        cleanText: `**[Chế độ Demo — Đã đồng bộ trực tiếp màn hình hiện tại!]**\n\nNgữ cảnh mình đang đọc được từ màn hình của bạn:\n\`\`\`\n${simContext.slice(0, 950)}${simContext.length > 950 ? '\n...(rút gọn)' : ''}\n\`\`\`\nHãy dán **Gemini API Key** (miễn phí tại Google AI Studio) ở thanh trên để Gemini phân tích chi tiết đúng câu hỏi *"${userMessage}"* dựa trên ngữ cảnh này!`,
+        action: null
+      };
+    }
     if (q.includes('quiz') || q.includes('kiểm tra') || q.includes('câu hỏi') || q.includes('ra đề')) {
       return {
         cleanText: `**[Chế độ Demo] Câu hỏi kiểm tra Pipeline & Forwarding (Chuẩn đề HCMUT):**\n\nCho đoạn mã MIPS chạy trên Pipeline 5 tầng **CÓ Forwarding**:\n\`\`\`mips\nlw $t0, 0($s0)\nadd $t1, $t0, $s1\nsub $t2, $t1, $s2\n\`\`\`\n**Câu hỏi:** Tại **chu kỳ 5 (CC5)**, giá trị tín hiệu \`ForwardA\` và \`ForwardB\` lần lượt là bao nhiêu, và tổng số chu kỳ thực thi là mấy?\n\n- **A.** ForwardA = 10, ForwardB = 00; Tổng = 7 chu kỳ\n- **B.** ForwardA = 01, ForwardB = 00; Tổng = 8 chu kỳ\n- **C.** ForwardA = 00, ForwardB = 01; Tổng = 9 chu kỳ\n- **D.** ForwardA = 01, ForwardB = 10; Tổng = 8 chu kỳ\n\n*(Hãy nhập đáp án của bạn, hoặc dán Gemini API Key ở trên để trò chuyện không giới hạn với Gemini!)*`,

@@ -35,12 +35,42 @@
     closeTheoryDrawer: null,
     closeMipsRefDrawer: null,
     openDecoderWithAsm: null,
+    getTheoryDrawerState: null,
+    getMipsRefDrawerState: null,
     tab3SideViz: null,
+    getOpenDrawersContext() {
+      const badges = [];
+      const blocks = [];
+      if (this.getTheoryDrawerState) {
+        const td = this.getTheoryDrawerState();
+        if (td && td.isOpen) {
+          badges.push(`📖 Sổ tay: ${td.shortLabel} (${td.tabLabel})`);
+          blocks.push(`[SỔ TAY LÝ THUYẾT ĐANG MỞ (${td.side === 'right' ? 'bên phải' : 'bên trái'})]\nPhần: ${td.sectionTitle}\nTab đang mở: ${td.tabLabel}\nNội dung hiện tại:\n${td.excerpt}`);
+        }
+      }
+      if (this.getMipsRefDrawerState) {
+        const mr = this.getMipsRefDrawerState();
+        if (mr && mr.isOpen) {
+          badges.push(`📋 Bảng MIPS (${mr.tabLabel}${mr.query ? ': ' + mr.query : ''})`);
+          blocks.push(`[BẢNG LỆNH MIPS ĐANG MỞ]\nTab: ${mr.tabLabel}, Nhóm: ${mr.catLabel}${mr.query ? `, Từ khóa tìm: "${mr.query}"` : ''}${mr.topMatches ? `\nCác lệnh đang hiển thị: ${mr.topMatches}` : ''}`);
+        }
+      }
+      return {
+        badges,
+        summary: blocks.length ? '\n\n' + blocks.join('\n\n') : ''
+      };
+    },
     getActiveContext() {
       const key = this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab;
       const fn = this.providers[key];
-      if (fn) return fn();
-      return { badge: 'MIPS-32 CPU Studio', summary: 'Người dùng đang xem ứng dụng mô phỏng CPU MIPS-32.' };
+      const base = fn
+        ? fn()
+        : { badge: 'MIPS-32 CPU Studio', summary: 'Người dùng đang xem ứng dụng mô phỏng CPU MIPS-32.' };
+      const drawers = this.getOpenDrawersContext();
+      return {
+        badge: drawers.badges.length ? `${drawers.badges.join(' + ')} · ${base.badge}` : base.badge,
+        summary: base.summary + drawers.summary
+      };
     },
     notifyContext() {
       this.onContextChanged.forEach(fn => fn(this.getActiveContext()));
@@ -363,6 +393,7 @@ bne $t3, $zero, -6`
       } else if (window.ExtendedLabsUI) {
         window.ExtendedLabsUI.renderSideMode(prefix, state, body, render);
       }
+      appBridge.notifyContext();
     }
 
     // Bind mode switch buttons in header
@@ -405,35 +436,54 @@ bne $t3, $zero, -6`
       render();
     }
 
-    function getContextSummary() {
+    function getContextInfo() {
       if (state.mode === 'pipeline') {
-        const res = M.simulatePipeline(state.code, { forwarding: state.forwarding });
+        const res = M.simulatePipeline(state.code, { forwarding: state.forwarding, sameCycleRegWB: state.sameCycleRegWB });
         const cyc = res.cycles[Math.max(0, Math.min(res.cycles.length - 1, state.pipeCC - 1))];
-        return `Chế độ: 5-Stage Pipeline (Forwarding=${state.forwarding ? 'BẬT' : 'TẮT'})\nMã MIPS:\n${state.code}\nTổng chu kỳ: ${res.totalCycles}, Stalls: ${res.stalls}, RAW Hazards: ${res.rawHazards.length}\nChu kỳ đang xem: CC${cyc?.cc}\n- IF: ${cyc?.stages.IF?.text || 'idle'}\n- ID: ${cyc?.stages.ID?.text || 'idle'}${cyc?.stall ? ' (STALL)' : ''}\n- EX: ${cyc?.stages.EX?.text || 'Bubble'}\n- MEM: ${cyc?.stages.MEM?.text || 'Bubble'}\n- WB: ${cyc?.stages.WB?.text || 'Bubble'}\n- ForwardA=${cyc?.ForwardA}, ForwardB=${cyc?.ForwardB}`;
+        return {
+          badge: `Pipeline CC${cyc?.cc || 1}/${res.totalCycles} • FwdA=${cyc?.ForwardA || '00'}, FwdB=${cyc?.ForwardB || '00'}`,
+          summary: `Chế độ: 5-Stage Pipeline (Forwarding=${state.forwarding ? 'BẬT' : 'TẮT'})\nMã MIPS:\n${state.code}\nTổng chu kỳ: ${res.totalCycles}, Stalls: ${res.stalls}, RAW Hazards: ${res.rawHazards.length}\nChu kỳ đang xem: CC${cyc?.cc}\n- IF: ${cyc?.stages.IF?.text || 'idle'}\n- ID: ${cyc?.stages.ID?.text || 'idle'}${cyc?.stall ? ' (STALL: ' + cyc.stallReason + ')' : ''}\n- EX: ${cyc?.stages.EX?.text || 'Bubble'}\n- MEM: ${cyc?.stages.MEM?.text || 'Bubble'}\n- WB: ${cyc?.stages.WB?.text || 'Bubble'}\n- ForwardA=${cyc?.ForwardA}, ForwardB=${cyc?.ForwardB}, PCWrite=${cyc?.PCWrite}, IF/ID.Write=${cyc?.IFIDWrite}`
+        };
       } else if (state.mode === 'single-cycle') {
         const sim = M.simulateSingleCycle(state.code, { regPreset: state.regPreset, regOverrides: state.regOverrides });
-        const cur = sim.steps[state.scStepIdx];
-        if (!cur) return `Chế độ: Single-Cycle\nMã:\n${state.code}`;
-        return `Chế độ: Single-Cycle Datapath (Giai đoạn: ${state.scStage})\nLệnh đang chạy: ${cur.inst.text} (${cur.inst.hex})\nPC=${M.toHex32(cur.pc)}, ALU Result=${cur.aluResult}, Zero=${cur.zeroFlag}, PCSrc=${cur.pcSrc}\nTín hiệu điều khiển: ${JSON.stringify(cur.inst.ctrl)}`;
+        const cur = sim.steps[Math.max(0, Math.min(sim.steps.length - 1, state.scStepIdx))];
+        if (!cur) return { badge: 'Single-Cycle', summary: `Chế độ: Single-Cycle\nMã:\n${state.code}` };
+        return {
+          badge: `Single-Cycle • ${cur.inst.text} [${state.scStage}]`,
+          summary: `Chế độ: Single-Cycle Datapath (Giai đoạn: ${state.scStage}, CriticalPath=${state.scShowCrit})\nLệnh đang chạy (#${cur.step}/${sim.steps.length}): ${cur.inst.text} (${cur.inst.hex})\nPC=${M.toHex32(cur.pc)} -> NextPC=${M.toHex32(cur.nextPC)}, RD1=${cur.readData1}, RD2=${cur.readData2}, ALU Result=${cur.aluResult}, Zero=${cur.zeroFlag}, PCSrc=${cur.pcSrc}\nTín hiệu điều khiển: ${JSON.stringify(cur.inst.ctrl)}`
+        };
       } else if (state.mode === 'decoder') {
         const dec = M.decodeMachineCode(state.hex, state.pc);
-        return `Chế độ: Giải mã lệnh 32-bit\nHex: ${dec.hex} => ${dec.assembly} (${dec.format}-type)`;
-      } else if (state.mode === 'cache') {
-        return `Chế độ: Cache Mapping (${state.mapping || '4-way'}, ${state.cacheSizeBytes || 131072}B, block ${state.blockSizeBytes || 32}B, địa chỉ=${state.sampleAddr || '19012021'})`;
-      } else if (state.mode === 'cache-perf') {
-        return `Chế độ: Hiệu suất Cache L1/L2 & AMAT (preset=${state.preset || 'exam201_clc'})`;
-      } else if (state.mode === 'endian') {
-        return `Chế độ: Bộ nhớ Byte & Endianness (op=${state.op || 'lb'}, offset=${state.offset ?? 6}, preset=${state.preset || 'exam201_clc'})`;
-      } else if (state.mode === 'ieee754') {
-        return `Chế độ: Chuẩn số thực IEEE 754 (${state.precision || 32}-bit, Hex=${state.hex || '0x40C80000'})`;
-      } else if (state.mode === 'amdahl') {
-        return `Chế độ: Hiệu suất CPU & Định luật Amdahl (preset=${state.preset || 'exam201_2002'})`;
+        return {
+          badge: `Giải mã 32-bit • ${dec.hex} (${dec.format}-type)`,
+          summary: `Chế độ: Giải mã lệnh 32-bit\nHex=${dec.hex}, PC=${M.toHex32(dec.pc)} => ${dec.assembly} (${dec.format}-type)\nControl=${JSON.stringify(dec.ctrl)}`
+        };
+      } else if (state.mode === 'timing') {
+        const t = M.calculateTimings(state.delays);
+        return {
+          badge: `Timing • Single=${t.singleCyclePeriod}ps vs Pipe=${t.pipeCyclePeriod}ps (${t.idealSpeedup}×)`,
+          summary: `Chế độ: Critical Path & Timing\nDelays=${JSON.stringify(state.delays)}\nSingleCycle=${t.singleCyclePeriod}ps (${t.singleFreqGHz}GHz), Pipeline=${t.pipeCyclePeriod}ps (${t.pipeFreqGHz}GHz), IdealSpeedup=${t.idealSpeedup}x.`
+        };
+      } else if (state.mode === 'branch') {
+        const bp2 = M.simulateBranchPredictor(state.branchOutcomes, 2, state.branchInit);
+        const bp1 = M.simulateBranchPredictor(state.branchOutcomes, 1, state.branchInit >= 2 ? 1 : 0);
+        return {
+          badge: `Branch Predictor • 2-bit: ${bp2.accuracy}% vs 1-bit: ${bp1.accuracy}%`,
+          summary: `Chế độ: Control Hazard & Branch Predictor\nChuỗi nhánh=${state.branchOutcomes}, InitState=${state.branchInit}\n2-bit accuracy=${bp2.accuracy}% (${bp2.hits}/${bp2.total}, finalState=${bp2.finalState}); 1-bit accuracy=${bp1.accuracy}%.`
+        };
+      } else if (window.ExtendedLabsUI && window.ExtendedLabsUI.getSideModeSummary) {
+        const ext = window.ExtendedLabsUI.getSideModeSummary(state);
+        if (ext) return ext;
       }
-      return `Chế độ: ${state.mode}`;
+      return { badge: `Mô phỏng: ${state.mode}`, summary: `Chế độ: ${state.mode}` };
+    }
+
+    function getContextSummary() {
+      return getContextInfo().summary;
     }
 
     render();
-    return { state, render, loadConfig, getContextSummary };
+    return { state, render, loadConfig, getContextInfo, getContextSummary };
   }
 
   /* ------------------------------------------------------------------------
@@ -1346,6 +1396,25 @@ bne $t3, $zero, -6`
     const history = GT.loadChatHistory('tab3');
     let isBusy = false;
 
+    appBridge.providers['gemini'] = () => {
+      const info = sideViz ? sideViz.getContextInfo() : { badge: 'Gia sư Gemini AI', summary: 'Đang ở Tab Gia sư Gemini AI.' };
+      return {
+        badge: info.badge,
+        summary: `Người dùng đang ở Tab 3 (Gia sư Gemini AI + Mô phỏng song song).\n[CỬA SỔ MÔ PHỎNG BÊN PHẢI]\n${info.summary}`
+      };
+    };
+
+    const tab3CtxLabel = $('ai-tab3-ctx-label');
+    function updateTab3ContextBar() {
+      if (!tab3CtxLabel) return;
+      const ctx = appBridge.getActiveContext();
+      tab3CtxLabel.textContent = '📍 ' + ctx.badge;
+      tab3CtxLabel.title = ctx.badge;
+    }
+    appBridge.onContextChanged.push(() => {
+      if (appBridge.activeMainTab === 'gemini') updateTab3ContextBar();
+    });
+
     // Load saved key & model
     const keyInput = $('gemini-api-key');
     const modelSel = $('gemini-model-select');
@@ -1495,7 +1564,7 @@ bne $t3, $zero, -6`
 
       const apiKey = keyInput?.value.trim() || GT.getSavedKey();
       const model = modelSel?.value || 'gemini-3.5-flash-lite';
-      const simContext = sideViz ? sideViz.getContextSummary() : '';
+      const simContext = appBridge.getActiveContext().summary;
 
       isBusy = true;
       $('ai-send-btn').disabled = true;
@@ -1509,7 +1578,7 @@ bne $t3, $zero, -6`
         let reply;
         if (!apiKey) {
           await new Promise(r => setTimeout(r, 420));
-          reply = GT.getDemoResponse(text);
+          reply = GT.getDemoResponse(text, simContext);
           reply.rawText = reply.cleanText;
         } else {
           GT.saveKey(apiKey);
@@ -1795,6 +1864,7 @@ bne $t3, $zero, -6`
     let activeTab = 'theory'; // 'theory' | 'formulas' | 'exercises'
     let renderedSection = null;
     let renderedTab = null;
+    let renderedMode = null;
 
     if (selEl) {
       selEl.innerHTML = sectionKeys.map(k =>
@@ -1820,27 +1890,71 @@ bne $t3, $zero, -6`
     function setOpen(open, targetTab) {
       if (targetTab) activeTab = targetTab;
       isOpen = open;
-      if (isOpen && window.innerWidth < 1500 && appBridge.closeAiDrawer) {
+      const isRightMode = appBridge.activeMainTab === 'gemini';
+      if (isOpen && isRightMode && appBridge.closeMipsRefDrawer) {
+        appBridge.closeMipsRefDrawer();
+      }
+      if (isOpen && !isRightMode && window.innerWidth < 1500 && appBridge.closeAiDrawer) {
         appBridge.closeAiDrawer();
       }
       drawer.classList.toggle('open', isOpen);
-      document.body.classList.toggle('theory-drawer-open', isOpen);
+      drawer.classList.toggle('side-right', isRightMode);
+      document.body.classList.toggle('theory-drawer-open', isOpen && !isRightMode);
+      document.body.classList.toggle('theory-drawer-open-right', isOpen && isRightMode);
       updateVisibility();
       updateTabButtons();
       if (isOpen) {
         renderDrawerBody(true);
       }
+      appBridge.notifyContext();
     }
     appBridge.closeTheoryDrawer = () => { if (isOpen) setOpen(false); };
 
+    appBridge.getTheoryDrawerState = () => {
+      const { key, sec } = getCurrentSection();
+      const tabMap = { theory: 'Hệ thống Lý thuyết', formulas: 'Công thức', exercises: 'Dạng bài & Ví dụ' };
+      let excerpt = '';
+      if (isOpen && sec) {
+        if (activeTab === 'theory') {
+          excerpt = (sec.theory || '').slice(0, 1600);
+        } else if (activeTab === 'formulas') {
+          excerpt = (sec.formulas || '').slice(0, 1600);
+        } else {
+          excerpt = (sec.exerciseTypes || []).map((et, i) =>
+            `${i + 1}. ${et.name}\n- Phương pháp: ${(et.method || '').slice(0, 220)}\n- Ví dụ: ${(et.example || '').slice(0, 180)}`
+          ).join('\n').slice(0, 1800);
+        }
+      }
+      return {
+        isOpen,
+        side: appBridge.activeMainTab === 'gemini' ? 'right' : 'left',
+        sectionKey: key,
+        sectionTitle: sec ? sec.title : '',
+        shortLabel: sec ? sec.shortLabel : '',
+        activeTab,
+        tabLabel: tabMap[activeTab] || activeTab,
+        excerpt
+      };
+    };
+
     function updateVisibility() {
-      const onTheory = appBridge.activeMainTab === 'theory';
-      if (fab) fab.classList.toggle('hidden', !onTheory || isOpen);
-      if (!onTheory && isOpen) {
+      const canUseTheoryDrawer = appBridge.activeMainTab === 'theory' || appBridge.activeMainTab === 'gemini';
+      const isRightMode = appBridge.activeMainTab === 'gemini';
+      drawer.classList.toggle('side-right', isRightMode);
+      if (fab) {
+        fab.classList.toggle('side-right', isRightMode);
+        fab.classList.toggle('hidden', !canUseTheoryDrawer || isOpen);
+      }
+      const aiOpenBtn = $('ai-open-theory-drawer-btn');
+      if (aiOpenBtn) {
+        aiOpenBtn.classList.toggle('btn-primary', isOpen && isRightMode);
+      }
+      if (!canUseTheoryDrawer && isOpen) {
         isOpen = false;
         drawer.classList.remove('open');
-        document.body.classList.remove('theory-drawer-open');
       }
+      document.body.classList.toggle('theory-drawer-open', isOpen && !isRightMode);
+      document.body.classList.toggle('theory-drawer-open-right', isOpen && isRightMode);
     }
 
     function updateTabButtons() {
@@ -1901,9 +2015,10 @@ bne $t3, $zero, -6`
             <div>${GT.formatMarkdown(et.solution)}</div>
           </details>
 
-          ${et.relatedExamId ? `
-            <div class="ex-type-footer">
-              <button class="btn btn-sm btn-emerald" data-td-jump-exam="${esc(et.relatedExamId)}" title="Nhảy sang câu đề thi mẫu cùng dạng kèm cửa sổ mô phỏng trực quan ở Tab 2">🔬 Luyện dạng này ở Tab Đề thi →</button>
+          ${et.relatedExamId || appBridge.activeMainTab === 'gemini' ? `
+            <div class="ex-type-footer" style="gap:6px;flex-wrap:wrap">
+              ${appBridge.activeMainTab === 'gemini' ? `<button class="btn btn-sm btn-primary" data-td-ask-gemini="${esc(et.name)}">✨ Hỏi Gemini dạng này</button>` : ''}
+              ${et.relatedExamId ? `<button class="btn btn-sm btn-emerald" data-td-jump-exam="${esc(et.relatedExamId)}" title="Nhảy sang câu đề thi mẫu cùng dạng kèm cửa sổ mô phỏng trực quan ở Tab 2">🔬 Luyện dạng này ở Tab Đề thi →</button>` : ''}
             </div>
           ` : ''}
         </article>
@@ -1941,21 +2056,66 @@ bne $t3, $zero, -6`
           if (appBridge.openExamQuestion) appBridge.openExamQuestion(btn.dataset.tdJumpExam);
         });
       });
+
+      bodyEl.querySelectorAll('[data-td-ask-gemini]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          askGeminiAboutTopic(btn.dataset.tdAskGemini);
+        });
+      });
+    }
+
+    function askGeminiAboutTopic(subTopicTitle) {
+      const { sec } = getCurrentSection();
+      const inputEl = $('ai-user-input');
+      if (!inputEl) return;
+      const snippet = subTopicTitle
+        ? `Mình đang dò phần "${subTopicTitle}" (${sec.shortLabel}) trong Sổ tay Lý thuyết. Chỗ này mình chưa rõ, giải thích kỹ giúp mình về: `
+        : `Mình đang xem phần "${sec.title}" trong Sổ tay Lý thuyết. Giải thích giúp mình chỗ mình chưa rõ về: `;
+      inputEl.value = snippet;
+      inputEl.focus();
+      inputEl.setSelectionRange(snippet.length, snippet.length);
+      inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (window.innerWidth < 1020) {
+        setOpen(false);
+      }
+    }
+
+    function enhanceHeadingsForGeminiAsk() {
+      if (appBridge.activeMainTab !== 'gemini') return;
+      const headings = [...bodyEl.querySelectorAll('h3.md-h3')];
+      headings.forEach((h3, idx) => {
+        if (h3.parentElement?.classList.contains('td-ask-heading-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'td-ask-heading-wrap' + (idx === 0 && !h3.previousElementSibling ? ' first-child' : '');
+        h3.parentNode.insertBefore(wrap, h3);
+        wrap.appendChild(h3);
+        const askBtn = document.createElement('button');
+        askBtn.type = 'button';
+        askBtn.className = 'btn btn-sm btn-primary td-ask-mini-btn';
+        askBtn.textContent = '✨ Hỏi Gemini';
+        askBtn.title = 'Chép tên mục này sang khung chat Gemini bên trái để hỏi chỗ chưa rõ';
+        askBtn.addEventListener('click', () => askGeminiAboutTopic(h3.textContent.trim()));
+        wrap.appendChild(askBtn);
+      });
     }
 
     function renderDrawerBody(force = false, preserveScroll = false) {
       const { key, sec } = getCurrentSection();
+      const curMode = appBridge.activeMainTab === 'gemini' ? 'right' : 'left';
       updateBannerAndHeader();
-      if (!force && renderedSection === key && renderedTab === activeTab) return;
+      if (!force && renderedSection === key && renderedTab === activeTab && renderedMode === curMode) return;
 
       const prevScroll = bodyEl.scrollTop;
       renderedSection = key;
       renderedTab = activeTab;
+      renderedMode = curMode;
 
       if (activeTab === 'theory') {
         bodyEl.innerHTML = GT.formatMarkdown(sec.theory);
+        enhanceHeadingsForGeminiAsk();
       } else if (activeTab === 'formulas') {
         bodyEl.innerHTML = GT.formatMarkdown(sec.formulas);
+        enhanceHeadingsForGeminiAsk();
       } else {
         bodyEl.innerHTML = renderExerciseTypesHTML(sec);
         wireExerciseEvents();
@@ -1963,7 +2123,7 @@ bne $t3, $zero, -6`
       bodyEl.scrollTop = preserveScroll ? prevScroll : 0;
     }
 
-    // Open triggers: Banner buttons + Left FAB
+    // Open triggers: Banner buttons + Left/Right FAB + Tab 3 Gemini Header button
     document.querySelectorAll('[data-open-theory-drawer]').forEach(btn => {
       btn.addEventListener('click', () => {
         const tab = btn.dataset.openTheoryDrawer || 'theory';
@@ -1973,6 +2133,13 @@ bne $t3, $zero, -6`
           setOpen(true, tab);
         }
       });
+    });
+
+    $('ai-open-theory-drawer-btn')?.addEventListener('click', () => {
+      setOpen(!isOpen);
+    });
+    $('td-ask-gemini-section-btn')?.addEventListener('click', () => {
+      askGeminiAboutTopic('');
     });
 
     if (fab) fab.addEventListener('click', () => setOpen(true));
@@ -1986,6 +2153,7 @@ bne $t3, $zero, -6`
         activeTab = btn.dataset.tdTab;
         updateTabButtons();
         renderDrawerBody(true);
+        appBridge.notifyContext();
       });
     });
 
@@ -1998,7 +2166,7 @@ bne $t3, $zero, -6`
     appBridge.onContextChanged.push(() => {
       updateVisibility();
       updateBannerAndHeader();
-      if (isOpen) renderDrawerBody(false);
+      if (isOpen) renderDrawerBody(false, true);
     });
 
     updateVisibility();
@@ -2040,6 +2208,9 @@ bne $t3, $zero, -6`
     function setOpen(open) {
       isOpen = open;
       if (isOpen && appBridge.closeAiDrawer) appBridge.closeAiDrawer();
+      if (isOpen && appBridge.activeMainTab === 'gemini' && appBridge.closeTheoryDrawer) {
+        appBridge.closeTheoryDrawer();
+      }
       drawer.classList.toggle('open', isOpen);
       if (backdrop) backdrop.classList.toggle('open', isOpen);
       if (openBtn) openBtn.classList.toggle('btn-primary', isOpen);
@@ -2049,8 +2220,35 @@ bne $t3, $zero, -6`
           setTimeout(() => searchEl?.focus(), 180);
         }
       }
+      appBridge.notifyContext();
     }
     appBridge.closeMipsRefDrawer = () => { if (isOpen) setOpen(false); };
+
+    appBridge.getMipsRefDrawerState = () => {
+      const tabMap = { instructions: 'Tập lệnh MIPS', regs: '32 Thanh ghi & Syscall', opcodes: 'Tra ngược Hex & Control' };
+      const catObj = MR.CATEGORIES.find(c => c.id === activeCat);
+      let topMatches = '';
+      if (isOpen && activeTab === 'instructions') {
+        const q = query.trim().toLowerCase();
+        topMatches = MR.INSTRUCTIONS.filter(ins => {
+          if (activeCat !== 'all' && ins.category !== activeCat) return false;
+          if (q) {
+            const hay = [ins.mnemonic, ins.name, ins.format, ins.syntax, ins.opHex, ins.functHex, ins.opDec, ins.rtl, ins.desc, ins.note].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).slice(0, 10).map(x => `${x.mnemonic} (${x.opHex}/${x.functHex})`).join(', ');
+      }
+      return {
+        isOpen,
+        activeTab,
+        tabLabel: tabMap[activeTab] || activeTab,
+        activeCat,
+        catLabel: catObj ? catObj.label : 'Tất cả',
+        query: query.trim(),
+        topMatches
+      };
+    };
 
     function renderChips() {
       if (!chipsEl) return;
@@ -2279,12 +2477,14 @@ bne $t3, $zero, -6`
         drawer.querySelectorAll('[data-mr-tab]').forEach(b => b.classList.toggle('active', b.dataset.mrTab === activeTab));
         renderBody();
         bodyEl.scrollTop = 0;
+        appBridge.notifyContext();
       });
     });
 
     searchEl?.addEventListener('input', (e) => {
       query = e.target.value || '';
       renderBody();
+      appBridge.notifyContext();
     });
 
     clearBtn?.addEventListener('click', () => {
@@ -2294,6 +2494,7 @@ bne $t3, $zero, -6`
       renderChips();
       renderBody();
       searchEl?.focus();
+      appBridge.notifyContext();
     });
 
     renderChips();
