@@ -171,8 +171,8 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
             continue;
           }
         }
-        // \text{...}, \mathrm{...}, \textbf{...}, \mathbf{...}, \textit{...}, \mathit{...}, \texttt{...}, \operatorname{...}
-        const textMatch = tex.slice(i).match(/^\\(text|mathrm|textbf|mathbf|textit|mathit|texttt|operatorname|mathcal|mathbb)\s*/);
+        // \textbf{...}, \textit{...}, \texttt{...}, \text{...}, \mathrm{...}, \mathbf{...}, \mathit{...}, \operatorname{...}
+        const textMatch = tex.slice(i).match(/^\\(textbf|textit|texttt|text|mathrm|mathbf|mathit|operatorname|mathcal|mathbb)\b\s*/);
         if (textMatch) {
           const g = extractBraceGroup(tex, i + textMatch[0].length);
           if (g) {
@@ -413,14 +413,17 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
         continue;
       }
 
-      // Ordered List (1. 2. ...)
-      if (/^\d+\.\s+/.test(trimmed)) {
+      // Ordered List (1. 2. ...) — preserve explicit start number if split by sub-lists
+      const olStartMatch = trimmed.match(/^(\d+)\.\s+/);
+      if (olStartMatch) {
+        const startNum = parseInt(olStartMatch[1], 10);
         const items = [];
         while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
           items.push(`<li>${formatInlineMarkdown(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
           i++;
         }
-        out.push(`<ol class="md-list">${items.join('')}</ol>`);
+        const startAttr = startNum > 1 ? ` start="${startNum}"` : '';
+        out.push(`<ol class="md-list"${startAttr}>${items.join('')}</ol>`);
         continue;
       }
 

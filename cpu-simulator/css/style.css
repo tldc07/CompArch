@@ -254,11 +254,16 @@ body.light-theme .app-header {
   max-width: 1680px;
   margin: 0 auto;
   padding: 16px 20px 64px;
-  transition: padding-right 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: padding-right 0.25s cubic-bezier(0.22, 1, 0.36, 1), padding-left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (min-width: 1180px) {
   body.drawer-open .app-main {
     padding-right: 438px;
+  }
+}
+@media (min-width: 1500px) {
+  body.theory-drawer-open .app-main {
+    padding-left: 568px;
   }
 }
 
@@ -1142,5 +1147,310 @@ body.light-theme .math-block { background: #f8fafc; }
   background: var(--bg-elevated);
   display: flex;
   gap: 8px;
+}
+
+/* ==========================================================================
+   Left Collapsible Theory, Formula & Exercises Drawer (Tab 1 Handbook)
+   ========================================================================== */
+.theory-handbook-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(56, 189, 248, 0.08));
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.theory-handbook-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.theory-handbook-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.theory-fab {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 220;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: linear-gradient(135deg, #059669, #0284c7);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(5, 150, 105, 0.4), 0 0 0 1px rgba(255,255,255,0.08) inset;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+}
+.theory-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(16, 185, 129, 0.48);
+}
+.theory-fab.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+}
+
+.theory-drawer {
+  position: fixed;
+  top: 60px;
+  left: 0;
+  bottom: 0;
+  width: min(550px, 95vw);
+  z-index: 245;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-strong);
+  box-shadow: 12px 0 42px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-104%);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.theory-drawer.open {
+  transform: translateX(0);
+}
+.theory-drawer-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.theory-drawer-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.theory-drawer-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--emerald);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.theory-drawer-select {
+  width: 100%;
+  max-width: 340px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.theory-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 9px 12px;
+  background: var(--bg-input);
+  border-bottom: 1px solid var(--border);
+}
+.td-tab-btn {
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.td-tab-btn:hover {
+  border-color: var(--emerald);
+  color: var(--text-primary);
+}
+.td-tab-btn.active {
+  background: var(--emerald-dim);
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+.theory-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px 28px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  background: var(--bg-surface);
+}
+.theory-drawer-body code {
+  background: rgba(15, 23, 42, 0.72);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--cyan);
+}
+body.light-theme .theory-drawer-body code {
+  background: #e2e8f0;
+  color: #0369a1;
+}
+.theory-drawer-body .data-table {
+  font-size: 12px;
+}
+.theory-drawer-body .data-table th,
+.theory-drawer-body .data-table td {
+  padding: 6px 8px;
+}
+.theory-drawer-body .md-h3 {
+  margin-top: 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.theory-drawer-body .md-h3:first-child {
+  margin-top: 0;
+}
+
+/* Categorized Exercise Types (Method + Example + Solution) inside Theory Drawer */
+.td-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--cyan);
+}
+.ex-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.ex-type-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ex-type-pill:hover {
+  border-color: var(--emerald);
+  color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.ex-type-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cyan);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  margin-bottom: 14px;
+}
+.ex-type-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.4;
+  margin: 6px 0 10px;
+}
+.ex-type-title p {
+  margin: 0;
+}
+.ex-type-box {
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+.ex-type-method {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.ex-type-example {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+.ex-type-box-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 5px;
+}
+.ex-type-method .ex-type-box-label {
+  color: var(--cyan);
+}
+.ex-type-example .ex-type-box-label {
+  color: var(--amber);
+}
+.ex-type-card pre {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  margin: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #e2e8f0;
+}
+.ex-type-card pre code {
+  background: transparent;
+  padding: 0;
+  color: #e2e8f0;
+}
+.ex-type-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 9px;
+}
+.slide-ex-answer {
+  margin-top: 6px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--emerald-dim);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font-size: 13px;
+}
+.slide-ex-answer summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--emerald);
+  user-select: none;
+}
+.slide-ex-answer[open] summary {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(16, 185, 129, 0.35);
+}
+.theory-drawer-footer {
+  padding: 9px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
 }
 

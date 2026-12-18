@@ -55,6 +55,20 @@
         <button class="sub-tab-btn" data-sub-tab="perf">📈 9. Hiệu suất &amp; Amdahl (Ch1)</button>
       </div>
 
+      <!-- Collapsible Theory Handbook Banner (Opens Left Slide-Over Drawer for active sub-tab) -->
+      <div class="theory-handbook-bar" id="theory-handbook-bar">
+        <div class="theory-handbook-info">
+          <span class="badge badge-emerald">📖 Sổ tay Lý thuyết</span>
+          <strong id="theory-bar-title">Single-Cycle CPU (Ch4)</strong>
+          <span class="text-muted text-sm" id="theory-bar-stats">• 4 dạng bài tập &amp; ví dụ • 10 câu thực chiến</span>
+        </div>
+        <div class="theory-handbook-actions">
+          <button class="btn btn-emerald btn-sm" data-open-theory-drawer="theory">📚 Lý thuyết chi tiết</button>
+          <button class="btn btn-sm" data-open-theory-drawer="formulas">📐 Tổng hợp Công thức</button>
+          <button class="btn btn-sm" data-open-theory-drawer="exercises">📝 Các dạng bài &amp; Ví dụ</button>
+        </div>
+      </div>
+
       <!-- -------- SUB-TAB 1.1: SINGLE-CYCLE CPU & 5 STAGES -------- -->
       <div id="sub-single-cycle" class="sub-panel active">
         <div class="grid-sidebar-left">
@@ -754,6 +768,34 @@
 
   </main>
 
+  <!-- ==================== LEFT COLLAPSIBLE THEORY & EXERCISES DRAWER ==================== -->
+  <button class="theory-fab" id="theory-drawer-fab" title="Mở Sổ tay Lý thuyết, Công thức và Bài tập của phần đang xem">
+    <span>📖 Sổ tay Lý thuyết &amp; Bài tập</span>
+  </button>
+
+  <aside class="theory-drawer" id="theory-drawer" aria-label="Sổ tay Lý thuyết, Công thức và Bài tập">
+    <div class="theory-drawer-header">
+      <div class="theory-drawer-title-wrap">
+        <div class="theory-drawer-title" id="td-header-title">📖 Sổ tay Lý thuyết</div>
+        <select class="theory-drawer-select" id="td-section-select" title="Chuyển nhanh sang phần lý thuyết khác"></select>
+      </div>
+      <button class="btn btn-sm btn-rose" id="td-close-btn" title="Đóng ngăn kéo (Esc)">✕ Đóng</button>
+    </div>
+
+    <div class="theory-drawer-tabs" role="tablist">
+      <button class="td-tab-btn active" data-td-tab="theory" role="tab">📚 Hệ thống Lý thuyết</button>
+      <button class="td-tab-btn" data-td-tab="formulas" role="tab">📐 Công thức</button>
+      <button class="td-tab-btn" data-td-tab="exercises" role="tab">📝 Dạng bài (<span id="td-ex-count">0</span>)</button>
+    </div>
+
+    <div class="theory-drawer-body" id="theory-drawer-body"></div>
+
+    <div class="theory-drawer-footer">
+      <span id="td-footer-info">Đồng bộ tự động với tab đang mô phỏng</span>
+      <button class="btn btn-sm" id="td-goto-exam-btn">📝 Mở Ngân hàng Đề thi →</button>
+    </div>
+  </aside>
+
   <!-- ==================== FLOATING GEMINI AI SLIDE-OVER DRAWER ==================== -->
   <button class="ai-fab" id="ai-drawer-fab" title="Mở nhanh trợ lý Gemini theo đúng sơ đồ bạn đang xem">
     <span class="ai-fab-dot"></span>
@@ -813,6 +855,7 @@
   <script src="js/arithmetic-perf-engine.js"></script>
   <script src="js/exam-bank.js"></script>
   <script src="js/full-exams-data.js"></script>
+  <script src="js/theory-notes-data.js"></script>
   <script src="js/gemini-tutor.js"></script>
   <script src="js/extended-labs-ui.js"></script>
   <script src="js/app.js"></script>

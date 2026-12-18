@@ -25,8 +25,14 @@
     providers: {},
     onContextChanged: [],
     onKeyChanged: [],
+    examAnswers: {},
+    onExamAnswersChanged: [],
     switchMainTab: null,
     switchSubTab: null,
+    openExamQuestion: null,
+    openExamTopic: null,
+    closeAiDrawer: null,
+    closeTheoryDrawer: null,
     tab3SideViz: null,
     getActiveContext() {
       const key = this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab;
@@ -39,6 +45,9 @@
     },
     notifyKeyChanged() {
       this.onKeyChanged.forEach(fn => fn());
+    },
+    notifyExamAnswers() {
+      this.onExamAnswersChanged.forEach(fn => fn());
     }
   };
   window.AppBridge = appBridge;
@@ -1101,7 +1110,7 @@ bne $t3, $zero, -6`
     if (!$('exam-list')) return;
 
     const sideViz = createSideVisualizer('exam');
-    const answers = {}; // id -> chosenIndex
+    const answers = appBridge.examAnswers; // shared id -> chosenIndex
     let currentFilter = 'all';
     let currentSet = 'all';
     let searchQuery = '';
@@ -1126,6 +1135,7 @@ bne $t3, $zero, -6`
 
     $('exam-reset-btn')?.addEventListener('click', () => {
       Object.keys(answers).forEach(k => delete answers[k]);
+      appBridge.notifyExamAnswers();
       updateScore();
       renderList();
       renderQuestion();
@@ -1223,6 +1233,7 @@ bne $t3, $zero, -6`
       $('exam-question-card').querySelectorAll('[data-choice]').forEach(btn => {
         btn.addEventListener('click', () => {
           answers[q.id] = parseInt(btn.dataset.choice, 10);
+          appBridge.notifyExamAnswers();
           updateScore();
           renderList();
           renderQuestion();
@@ -1259,6 +1270,48 @@ bne $t3, $zero, -6`
         renderQuestion();
       });
     });
+
+    appBridge.onExamAnswersChanged.push(() => {
+      updateScore();
+      renderList();
+      if (appBridge.activeMainTab === 'exam') renderQuestion();
+    });
+
+    appBridge.openExamQuestion = (qid) => {
+      currentSet = 'all';
+      currentFilter = 'all';
+      searchQuery = '';
+      if (setSel) setSel.value = 'all';
+      const searchEl = $('exam-search-input');
+      if (searchEl) searchEl.value = '';
+      document.querySelectorAll('[data-exam-filter]').forEach(b => {
+        b.classList.toggle('active', b.dataset.examFilter === 'all');
+      });
+      selectedId = qid;
+      if (appBridge.closeTheoryDrawer) appBridge.closeTheoryDrawer();
+      if (appBridge.switchMainTab) appBridge.switchMainTab('exam');
+      renderList();
+      renderQuestion();
+      const listItem = $('exam-list')?.querySelector(`[data-qid="${qid}"]`);
+      if (listItem) listItem.scrollIntoView({ block: 'nearest' });
+    };
+
+    appBridge.openExamTopic = (topic) => {
+      currentSet = 'all';
+      searchQuery = '';
+      if (setSel) setSel.value = 'all';
+      const searchEl = $('exam-search-input');
+      if (searchEl) searchEl.value = '';
+      const validFilter = document.querySelector(`[data-exam-filter="${topic}"]`) ? topic : 'all';
+      currentFilter = validFilter;
+      document.querySelectorAll('[data-exam-filter]').forEach(b => {
+        b.classList.toggle('active', b.dataset.examFilter === validFilter);
+      });
+      if (appBridge.closeTheoryDrawer) appBridge.closeTheoryDrawer();
+      if (appBridge.switchMainTab) appBridge.switchMainTab('exam');
+      renderList();
+      renderQuestion();
+    };
 
     updateScore();
     renderList();
@@ -1528,6 +1581,9 @@ bne $t3, $zero, -6`
 
     function setOpen(open) {
       isOpen = open;
+      if (isOpen && window.innerWidth < 1500 && appBridge.closeTheoryDrawer) {
+        appBridge.closeTheoryDrawer();
+      }
       drawer.classList.toggle('open', isOpen);
       document.body.classList.toggle('drawer-open', isOpen);
       updateFabVisibility();
@@ -1536,6 +1592,7 @@ bne $t3, $zero, -6`
         setTimeout(() => inputEl?.focus(), 200);
       }
     }
+    appBridge.closeAiDrawer = () => { if (isOpen) setOpen(false); };
 
     function updateFabVisibility() {
       const hide = appBridge.activeMainTab === 'gemini' || isOpen;
@@ -1698,6 +1755,237 @@ bne $t3, $zero, -6`
   }
 
   /* ========================================================================
+     LEFT COLLAPSIBLE THEORY, FORMULA & EXERCISES DRAWER (Tab 1 Handbook)
+     ======================================================================== */
+  function initTheoryDrawer() {
+    const TN = window.TheoryNotesData;
+    const fab = $('theory-drawer-fab');
+    const drawer = $('theory-drawer');
+    const bodyEl = $('theory-drawer-body');
+    const titleEl = $('td-header-title');
+    const selEl = $('td-section-select');
+    const exCountEl = $('td-ex-count');
+    const barTitleEl = $('theory-bar-title');
+    const barStatsEl = $('theory-bar-stats');
+    const footerInfoEl = $('td-footer-info');
+    if (!TN || !TN.SECTIONS || !drawer || !bodyEl) return;
+
+    const sectionKeys = Object.keys(TN.SECTIONS);
+    let isOpen = false;
+    let activeTab = 'theory'; // 'theory' | 'formulas' | 'exercises'
+    let renderedSection = null;
+    let renderedTab = null;
+
+    if (selEl) {
+      selEl.innerHTML = sectionKeys.map(k =>
+        `<option value="${k}">${esc(TN.SECTIONS[k].title)}</option>`
+      ).join('');
+      selEl.addEventListener('change', () => {
+        if (appBridge.switchSubTab && selEl.value !== appBridge.activeSubTab) {
+          appBridge.switchSubTab(selEl.value);
+        }
+      });
+    }
+
+    function getCurrentSection() {
+      const key = TN.SECTIONS[appBridge.activeSubTab] ? appBridge.activeSubTab : sectionKeys[0];
+      return { key, sec: TN.SECTIONS[key] };
+    }
+
+    function getMatchingExamQuestions(sec) {
+      if (!EB || !Array.isArray(EB.QUESTIONS) || !sec || !Array.isArray(sec.examTopics)) return [];
+      return EB.QUESTIONS.filter(q => sec.examTopics.includes(q.topic));
+    }
+
+    function setOpen(open, targetTab) {
+      if (targetTab) activeTab = targetTab;
+      isOpen = open;
+      if (isOpen && window.innerWidth < 1500 && appBridge.closeAiDrawer) {
+        appBridge.closeAiDrawer();
+      }
+      drawer.classList.toggle('open', isOpen);
+      document.body.classList.toggle('theory-drawer-open', isOpen);
+      updateVisibility();
+      updateTabButtons();
+      if (isOpen) {
+        renderDrawerBody(true);
+      }
+    }
+    appBridge.closeTheoryDrawer = () => { if (isOpen) setOpen(false); };
+
+    function updateVisibility() {
+      const onTheory = appBridge.activeMainTab === 'theory';
+      if (fab) fab.classList.toggle('hidden', !onTheory || isOpen);
+      if (!onTheory && isOpen) {
+        isOpen = false;
+        drawer.classList.remove('open');
+        document.body.classList.remove('theory-drawer-open');
+      }
+    }
+
+    function updateTabButtons() {
+      drawer.querySelectorAll('[data-td-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tdTab === activeTab);
+      });
+    }
+
+    function updateBannerAndHeader() {
+      const { key, sec } = getCurrentSection();
+      const matchedQs = getMatchingExamQuestions(sec);
+      const typesCount = (sec.exerciseTypes || []).length;
+
+      if (barTitleEl) barTitleEl.textContent = sec.shortLabel;
+      if (barStatsEl) barStatsEl.textContent = `• ${typesCount} dạng bài tập & ví dụ • ${matchedQs.length} câu thực chiến ở Tab Đề thi`;
+      if (titleEl) titleEl.textContent = '📖 ' + sec.shortLabel;
+      if (selEl && selEl.value !== key) selEl.value = key;
+      if (exCountEl) exCountEl.textContent = String(typesCount);
+      if (footerInfoEl) {
+        footerInfoEl.textContent = `${typesCount} dạng bài chuẩn thi • ${matchedQs.length} câu thực chiến ở Tab 2`;
+      }
+    }
+
+    function renderExerciseTypesHTML(sec) {
+      const types = sec.exerciseTypes || [];
+      if (types.length === 0) {
+        return `<div class="text-muted" style="padding:14px;text-align:center">Chưa có tổng hợp dạng bài cho phần này.</div>`;
+      }
+
+      const quickPills = `
+        <div class="ex-type-pills">
+          ${types.map((et, idx) => `
+            <button class="ex-type-pill" data-td-scroll-type="td-type-${idx}">Dạng ${idx + 1}</button>
+          `).join('')}
+        </div>
+      `;
+
+      const cardsHTML = types.map((et, idx) => `
+        <article class="ex-type-card" id="td-type-${idx}">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="badge badge-amber">${esc(et.tag || 'Dạng bài trọng tâm')}</span>
+            <span class="text-muted text-sm">Dạng ${idx + 1} / ${types.length}</span>
+          </div>
+          <div class="ex-type-title">${GT.formatMarkdown(et.name)}</div>
+
+          <div class="ex-type-box ex-type-method">
+            <div class="ex-type-box-label">🧭 Nhận biết &amp; Phương pháp giải</div>
+            <div>${GT.formatMarkdown(et.method)}</div>
+          </div>
+
+          <div class="ex-type-box ex-type-example">
+            <div class="ex-type-box-label">📌 Ví dụ điển hình</div>
+            <div>${GT.formatMarkdown(et.example)}</div>
+          </div>
+
+          <details class="slide-ex-answer">
+            <summary>✅ Xem lời giải chi tiết từng bước</summary>
+            <div>${GT.formatMarkdown(et.solution)}</div>
+          </details>
+
+          ${et.relatedExamId ? `
+            <div class="ex-type-footer">
+              <button class="btn btn-sm btn-emerald" data-td-jump-exam="${esc(et.relatedExamId)}" title="Nhảy sang câu đề thi mẫu cùng dạng kèm cửa sổ mô phỏng trực quan ở Tab 2">🔬 Luyện dạng này ở Tab Đề thi →</button>
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+
+      return `
+        <div class="td-section-heading">
+          <span>🎯 Tổng hợp các Dạng bài tập sẽ gặp (${types.length} dạng)</span>
+          <button class="btn btn-sm" id="td-toggle-all-slide-ans">👁 Mở/Đóng tất cả lời giải</button>
+        </div>
+        ${quickPills}
+        ${cardsHTML}
+      `;
+    }
+
+    function wireExerciseEvents() {
+      const toggleBtn = $('td-toggle-all-slide-ans');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          const allDetails = [...bodyEl.querySelectorAll('.slide-ex-answer')];
+          const anyClosed = allDetails.some(d => !d.open);
+          allDetails.forEach(d => { d.open = anyClosed; });
+        });
+      }
+
+      bodyEl.querySelectorAll('[data-td-scroll-type]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = $(btn.dataset.tdScrollType);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      bodyEl.querySelectorAll('[data-td-jump-exam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (appBridge.openExamQuestion) appBridge.openExamQuestion(btn.dataset.tdJumpExam);
+        });
+      });
+    }
+
+    function renderDrawerBody(force = false, preserveScroll = false) {
+      const { key, sec } = getCurrentSection();
+      updateBannerAndHeader();
+      if (!force && renderedSection === key && renderedTab === activeTab) return;
+
+      const prevScroll = bodyEl.scrollTop;
+      renderedSection = key;
+      renderedTab = activeTab;
+
+      if (activeTab === 'theory') {
+        bodyEl.innerHTML = GT.formatMarkdown(sec.theory);
+      } else if (activeTab === 'formulas') {
+        bodyEl.innerHTML = GT.formatMarkdown(sec.formulas);
+      } else {
+        bodyEl.innerHTML = renderExerciseTypesHTML(sec);
+        wireExerciseEvents();
+      }
+      bodyEl.scrollTop = preserveScroll ? prevScroll : 0;
+    }
+
+    // Open triggers: Banner buttons + Left FAB
+    document.querySelectorAll('[data-open-theory-drawer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.openTheoryDrawer || 'theory';
+        if (isOpen && activeTab === tab) {
+          setOpen(false);
+        } else {
+          setOpen(true, tab);
+        }
+      });
+    });
+
+    if (fab) fab.addEventListener('click', () => setOpen(true));
+    $('td-close-btn')?.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) setOpen(false);
+    });
+
+    drawer.querySelectorAll('[data-td-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tdTab;
+        updateTabButtons();
+        renderDrawerBody(true);
+      });
+    });
+
+    $('td-goto-exam-btn')?.addEventListener('click', () => {
+      const { sec } = getCurrentSection();
+      const firstTopic = sec.examTopics && sec.examTopics[0] ? sec.examTopics[0] : 'all';
+      if (appBridge.openExamTopic) appBridge.openExamTopic(firstTopic);
+    });
+
+    appBridge.onContextChanged.push(() => {
+      updateVisibility();
+      updateBannerAndHeader();
+      if (isOpen) renderDrawerBody(false);
+    });
+
+    updateVisibility();
+    updateBannerAndHeader();
+  }
+
+  /* ========================================================================
      GLOBAL TAB NAVIGATION & THEME TOGGLE
      ======================================================================== */
   function initNavigation() {
@@ -1749,6 +2037,7 @@ bne $t3, $zero, -6`
     if (window.ExtendedLabsUI) window.ExtendedLabsUI.initAll();
     initExamTab();
     initGeminiTab();
+    initTheoryDrawer();
     initFloatingDrawer();
     appBridge.notifyContext();
   });
