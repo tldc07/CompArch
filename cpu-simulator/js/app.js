@@ -33,6 +33,8 @@
     openExamTopic: null,
     closeAiDrawer: null,
     closeTheoryDrawer: null,
+    closeMipsRefDrawer: null,
+    openDecoderWithAsm: null,
     tab3SideViz: null,
     getActiveContext() {
       const key = this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab;
@@ -939,6 +941,21 @@ bne $t3, $zero, -6`
       });
     });
 
+    appBridge.openDecoderWithAsm = (asm) => {
+      const pc = 0x00400000;
+      const res = M.assemble(asm, pc);
+      if (res.instructions.length > 0) {
+        const ins = res.instructions[0];
+        if ($('dec-asm-input')) $('dec-asm-input').value = asm;
+        if ($('dec-hex-input')) $('dec-hex-input').value = ins.hex;
+        if ($('dec-pc-input')) $('dec-pc-input').value = '0x00400000';
+        runHex(ins.hex, pc);
+      }
+      if (appBridge.closeMipsRefDrawer) appBridge.closeMipsRefDrawer();
+      if (appBridge.switchMainTab) appBridge.switchMainTab('theory');
+      if (appBridge.switchSubTab) appBridge.switchSubTab('decoder');
+    };
+
     runHex('0x124BFFFC', 0x00400000);
   }
 
@@ -1581,6 +1598,9 @@ bne $t3, $zero, -6`
 
     function setOpen(open) {
       isOpen = open;
+      if (isOpen && appBridge.closeMipsRefDrawer) {
+        appBridge.closeMipsRefDrawer();
+      }
       if (isOpen && window.innerWidth < 1500 && appBridge.closeTheoryDrawer) {
         appBridge.closeTheoryDrawer();
       }
@@ -1986,6 +2006,300 @@ bne $t3, $zero, -6`
   }
 
   /* ========================================================================
+     GLOBAL MIPS-32 REFERENCE SHEET DRAWER (Accessible from ANY Tab!)
+     ======================================================================== */
+  function initMipsRefDrawer() {
+    const MR = window.MIPSReferenceData;
+    const openBtn = $('mips-ref-open-btn');
+    const drawer = $('mips-ref-drawer');
+    const backdrop = $('mips-ref-backdrop');
+    const bodyEl = $('mr-body');
+    const controlsEl = $('mr-controls');
+    const searchEl = $('mr-search-input');
+    const clearBtn = $('mr-clear-search-btn');
+    const chipsEl = $('mr-category-chips');
+    const matchBadge = $('mr-match-count');
+    const totalBadge = $('mr-total-badge');
+    if (!MR || !drawer || !bodyEl) return;
+
+    let isOpen = false;
+    let activeTab = 'instructions'; // 'instructions' | 'regs' | 'opcodes'
+    let activeCat = 'all';
+    let query = '';
+
+    if (totalBadge) totalBadge.textContent = `${MR.INSTRUCTIONS.length} mục lệnh`;
+
+    function fmtBadgeClass(fmt) {
+      if (fmt === 'R') return 'badge-cyan';
+      if (fmt === 'I') return 'badge-amber';
+      if (fmt === 'J') return 'badge-violet';
+      if (fmt === 'FR' || fmt === 'FI') return 'badge-emerald';
+      return 'badge-rose';
+    }
+
+    function setOpen(open) {
+      isOpen = open;
+      if (isOpen && appBridge.closeAiDrawer) appBridge.closeAiDrawer();
+      drawer.classList.toggle('open', isOpen);
+      if (backdrop) backdrop.classList.toggle('open', isOpen);
+      if (openBtn) openBtn.classList.toggle('btn-primary', isOpen);
+      if (isOpen) {
+        renderBody();
+        if (activeTab === 'instructions') {
+          setTimeout(() => searchEl?.focus(), 180);
+        }
+      }
+    }
+    appBridge.closeMipsRefDrawer = () => { if (isOpen) setOpen(false); };
+
+    function renderChips() {
+      if (!chipsEl) return;
+      chipsEl.innerHTML = MR.CATEGORIES.map(c => {
+        const cnt = c.id === 'all'
+          ? MR.INSTRUCTIONS.length
+          : MR.INSTRUCTIONS.filter(x => x.category === c.id).length;
+        return `<button class="mr-chip ${activeCat === c.id ? 'active' : ''}" data-mr-cat="${c.id}">${esc(c.label)} (${cnt})</button>`;
+      }).join('');
+      chipsEl.querySelectorAll('[data-mr-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.mrCat;
+          renderChips();
+          renderBody();
+        });
+      });
+    }
+
+    function renderInstructionsTab() {
+      const q = query.trim().toLowerCase();
+      const filtered = MR.INSTRUCTIONS.filter(ins => {
+        if (activeCat !== 'all' && ins.category !== activeCat) return false;
+        if (q) {
+          const hay = [ins.mnemonic, ins.name, ins.format, ins.syntax, ins.opHex, ins.functHex, ins.opDec, ins.rtl, ins.desc, ins.note].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (matchBadge) matchBadge.textContent = `${filtered.length}/${MR.INSTRUCTIONS.length}`;
+
+      if (filtered.length === 0) {
+        bodyEl.innerHTML = `<div class="text-muted" style="padding:28px;text-align:center">Không tìm thấy lệnh MIPS nào khớp với từ khóa <strong>"${esc(query)}"</strong>. Thử xóa bộ lọc nhóm hoặc tìm theo tên ngắn (VD: <code>lw</code>, <code>0x23</code>, <code>sll</code>, <code>beq</code>).</div>`;
+        return;
+      }
+
+      bodyEl.innerHTML = filtered.map((ins, i) => {
+        const codeText = ins.functHex && ins.functHex !== '—' && ins.opHex !== 'Pseudo'
+          ? `op ${ins.opHex} · fn ${ins.functHex}`
+          : (ins.opHex === 'Pseudo' ? `${ins.functHex}` : `op ${ins.opHex} (${ins.opDec})`);
+        return `
+          <div class="mr-inst-card">
+            <div class="mr-inst-top">
+              <div class="mr-inst-left">
+                <span class="mr-mnemonic">${esc(ins.mnemonic)}</span>
+                <span class="badge ${fmtBadgeClass(ins.format)}">${esc(ins.format)}</span>
+                <span class="badge" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-secondary)">${esc(codeText)}</span>
+                <span class="mr-name">${esc(ins.name)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${ins.sample ? `<button class="btn btn-sm btn-emerald" data-mr-decode="${esc(ins.sample)}" title="Gửi lệnh mẫu sang công cụ Giải mã 32-bit">🔢 Giải mã</button>` : ''}
+                <button class="btn btn-sm" data-mr-copy="${esc(ins.syntax)}" title="Sao chép cú pháp">📋 Copy</button>
+              </div>
+            </div>
+            <div class="mr-code-row">
+              <span class="mr-syntax-pill">${esc(ins.syntax)}</span>
+              <span class="mr-rtl-pill">${esc(ins.rtl)}</span>
+            </div>
+            <div class="mr-desc">${esc(ins.desc)}</div>
+            ${ins.note ? `<div class="mr-note">⚠ ${esc(ins.note)}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      bodyEl.querySelectorAll('[data-mr-decode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (appBridge.openDecoderWithAsm) appBridge.openDecoderWithAsm(btn.dataset.mrDecode);
+        });
+      });
+
+      bodyEl.querySelectorAll('[data-mr-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const txt = btn.dataset.mrCopy;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).catch(() => {});
+          }
+          const orig = btn.textContent;
+          btn.textContent = '✓ Đã copy';
+          setTimeout(() => { btn.textContent = orig; }, 1100);
+        });
+      });
+    }
+
+    function renderRegsTab() {
+      bodyEl.innerHTML = `
+        <div class="mr-section-title">1. Ba khuôn dạng lệnh chuẩn MIPS 32-bit</div>
+        <div class="text-sm fw-700 mb-2">R-type (<code>opcode = 0x00</code> — add, sub, and, or, slt, sll, srl, jr, mult, div)</div>
+        <div class="mr-fmt-grid">
+          <div class="mr-fmt-cell" style="flex:6"><strong>op</strong><span>31:26 (6b)</span></div>
+          <div class="mr-fmt-cell" style="flex:5"><strong>rs</strong><span>25:21 (5b)</span></div>
+          <div class="mr-fmt-cell" style="flex:5"><strong>rt</strong><span>20:16 (5b)</span></div>
+          <div class="mr-fmt-cell" style="flex:5"><strong>rd</strong><span>15:11 (5b)</span></div>
+          <div class="mr-fmt-cell" style="flex:5"><strong>shamt</strong><span>10:6 (5b)</span></div>
+          <div class="mr-fmt-cell" style="flex:6"><strong>funct</strong><span>5:0 (6b)</span></div>
+        </div>
+        <div class="text-sm fw-700 mb-2">I-type (addi, andi, ori, lui, lw, sw, lh, lb, beq, bne)</div>
+        <div class="mr-fmt-grid">
+          <div class="mr-fmt-cell" style="flex:6"><strong>op</strong><span>31:26 (6b)</span></div>
+          <div class="mr-fmt-cell" style="flex:5"><strong>rs</strong><span>25:21 (5b)</span></div>
+          <div class="mr-fmt-cell" style="flex:5"><strong>rt</strong><span>20:16 (5b)</span></div>
+          <div class="mr-fmt-cell" style="flex:16"><strong>immediate / offset</strong><span>15:0 (16 bit)</span></div>
+        </div>
+        <div class="text-sm fw-700 mb-2">J-type (<code>j = 0x02</code>, <code>jal = 0x03</code>)</div>
+        <div class="mr-fmt-grid">
+          <div class="mr-fmt-cell" style="flex:6"><strong>op</strong><span>31:26 (6b)</span></div>
+          <div class="mr-fmt-cell" style="flex:26"><strong>target word address</strong><span>25:0 (26 bit → ghép 4b cao PC+4 &amp; 00₂)</span></div>
+        </div>
+
+        <div class="mr-section-title">2. Tập 32 Thanh ghi Nguyên ($0 – $31)</div>
+        <table class="data-table">
+          <thead><tr><th>Tên</th><th>Số</th><th>Công dụng chuẩn MIPS</th><th>Bảo toàn?</th></tr></thead>
+          <tbody>
+            ${MR.REGISTERS.map(r => `
+              <tr>
+                <td class="mono fw-700" style="color:var(--cyan)">${esc(r.name)}</td>
+                <td class="mono">${esc(r.num)}</td>
+                <td>${esc(r.role)}</td>
+                <td><span class="badge ${r.saved.startsWith('Có') ? 'badge-emerald' : 'badge-amber'}">${esc(r.saved)}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+
+        <div class="mr-section-title">3. Tập Thanh ghi Số thực Coprocessor 1 ($f0 – $f31)</div>
+        <div class="callout">
+          • <strong><code>$f0, $f2</code>:</strong> Giá trị trả về của hàm số thực.<br>
+          • <strong><code>$f4–$f10, $f16–$f18</code>:</strong> Biến tạm số thực (Caller-saved).<br>
+          • <strong><code>$f12, $f14</code>:</strong> 2 tham số số thực truyền vào hàm (và truyền cho <code>syscall</code> in float/double).<br>
+          • <strong><code>$f20–$f30</code> (chẵn):</strong> Biến cục bộ số thực được bảo toàn qua lời gọi hàm (Callee-saved).<br>
+          • <strong>⚠ Quy tắc vàng:</strong> Số thực chính xác kép (<code>.d</code>, 64-bit) <strong>bắt buộc dùng cặp thanh ghi bắt đầu bằng số CHẴN</strong> (VD: <code>$f0/$f1</code>, <code>$f2/$f3</code>).
+        </div>
+
+        <div class="mr-section-title">4. Bảng mã Dịch vụ Hệ thống (Syscall — MARS / SPIM)</div>
+        <table class="data-table">
+          <thead><tr><th>Mã ($v0)</th><th>Dịch vụ</th><th>Tham số vào</th><th>Kết quả / Tác dụng</th></tr></thead>
+          <tbody>
+            ${MR.SYSCALLS.map(sc => `
+              <tr>
+                <td class="mono fw-700" style="color:var(--amber)">${esc(sc.code)}</td>
+                <td class="mono">${esc(sc.service)}</td>
+                <td class="mono text-sm">${esc(sc.args)}</td>
+                <td>${esc(sc.result)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderOpcodesTab() {
+      const rOps = MR.INSTRUCTIONS
+        .filter(x => x.opHex === '0x00' && x.functHex.startsWith('0x'))
+        .sort((a, b) => parseInt(a.functHex, 16) - parseInt(b.functHex, 16));
+
+      const nonROps = MR.INSTRUCTIONS
+        .filter(x => x.opHex.startsWith('0x') && x.opHex !== '0x00')
+        .sort((a, b) => parseInt(a.opHex, 16) - parseInt(b.opHex, 16));
+
+      bodyEl.innerHTML = `
+        <div class="mr-section-title">1. Bảng Tín hiệu Điều khiển (ID/EX → MEM/PC → WB) &amp; ALU Control</div>
+        <div class="md-table-wrap">
+          <table class="data-table mono" style="font-size:11.5px">
+            <thead>
+              <tr><th>Lệnh</th><th>RegDst</th><th>ALUSrc</th><th>ALUOp</th><th>MemR</th><th>MemW</th><th>Branch</th><th>Jump</th><th>Mem2R</th><th>RegW</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>R-type</strong></td><td>1</td><td>0</td><td>10</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+              <tr><td><strong>addi</strong></td><td>0</td><td>1</td><td>00</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+              <tr><td><strong>lw</strong></td><td>0</td><td>1</td><td>00</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+              <tr><td><strong>sw</strong></td><td>X</td><td>1</td><td>00</td><td>0</td><td>1</td><td>0</td><td>0</td><td>X</td><td>0</td></tr>
+              <tr><td><strong>beq</strong></td><td>X</td><td>0</td><td>01</td><td>0</td><td>0</td><td>1</td><td>0</td><td>X</td><td>0</td></tr>
+              <tr><td><strong>j</strong></td><td>X</td><td>X</td><td>XX</td><td>0</td><td>0</td><td>0</td><td>1</td><td>X</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-emerald">
+          <strong>4-bit ALU Control:</strong>
+          <code>0000</code> = AND · <code>0001</code> = OR · <code>0010</code> = ADD · <code>0110</code> = SUB · <code>0111</code> = SLT · <code>1100</code> = NOR
+        </div>
+
+        <div class="mr-section-title">2. Tra ngược theo Mã Funct (R-type: <code>opcode = 0x00</code>)</div>
+        <table class="data-table">
+          <thead><tr><th>Funct (Hex)</th><th>Dec</th><th>Lệnh</th><th>Cú pháp</th></tr></thead>
+          <tbody>
+            ${rOps.map(ins => `
+              <tr>
+                <td class="mono fw-700" style="color:var(--cyan)">${esc(ins.functHex)}</td>
+                <td class="mono text-muted">${esc(ins.opDec.replace(/^0 \/ /, ''))}</td>
+                <td class="mono fw-700">${esc(ins.mnemonic)}</td>
+                <td class="mono text-sm">${esc(ins.syntax)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+
+        <div class="mr-section-title">3. Tra ngược theo Mã Opcode (I-type, J-type &amp; Coprocessor)</div>
+        <table class="data-table">
+          <thead><tr><th>Opcode (Hex)</th><th>Dec</th><th>Format</th><th>Lệnh</th><th>Cú pháp</th></tr></thead>
+          <tbody>
+            ${nonROps.map(ins => `
+              <tr>
+                <td class="mono fw-700" style="color:var(--amber)">${esc(ins.opHex)}</td>
+                <td class="mono text-muted">${esc(ins.opDec)}</td>
+                <td><span class="badge ${fmtBadgeClass(ins.format)}">${esc(ins.format)}</span></td>
+                <td class="mono fw-700">${esc(ins.mnemonic)}</td>
+                <td class="mono text-sm">${esc(ins.syntax)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderBody() {
+      if (controlsEl) controlsEl.style.display = activeTab === 'instructions' ? 'block' : 'none';
+      if (activeTab === 'instructions') renderInstructionsTab();
+      else if (activeTab === 'regs') renderRegsTab();
+      else renderOpcodesTab();
+    }
+
+    openBtn?.addEventListener('click', () => setOpen(!isOpen));
+    $('mr-close-btn')?.addEventListener('click', () => setOpen(false));
+    backdrop?.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) setOpen(false);
+    });
+
+    drawer.querySelectorAll('[data-mr-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.mrTab;
+        drawer.querySelectorAll('[data-mr-tab]').forEach(b => b.classList.toggle('active', b.dataset.mrTab === activeTab));
+        renderBody();
+        bodyEl.scrollTop = 0;
+      });
+    });
+
+    searchEl?.addEventListener('input', (e) => {
+      query = e.target.value || '';
+      renderBody();
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      query = '';
+      if (searchEl) searchEl.value = '';
+      activeCat = 'all';
+      renderChips();
+      renderBody();
+      searchEl?.focus();
+    });
+
+    renderChips();
+  }
+
+  /* ========================================================================
      GLOBAL TAB NAVIGATION & THEME TOGGLE
      ======================================================================== */
   function initNavigation() {
@@ -2018,17 +2332,179 @@ bne $t3, $zero, -6`
     const defaultSub = document.body.dataset.defaultSubtab;
     if (defaultMain) switchMainTab(defaultMain);
     if (defaultSub) switchSubTab(defaultSub);
+  }
 
-    // Theme toggle
-    $('theme-toggle-btn')?.addEventListener('click', () => {
-      document.body.classList.toggle('light-theme');
-      const isLight = document.body.classList.contains('light-theme');
-      $('theme-toggle-btn').textContent = isLight ? '🌙 Dark' : '☀️ Light';
+  /* ========================================================================
+     APPEARANCE & THEME STUDIO (Visual Styles, Color Palettes & Fonts)
+     ======================================================================== */
+  function initThemeStudio() {
+    const STORAGE_KEY = 'ca_studio_appearance_v1';
+    const btn = $('theme-studio-btn');
+    const panel = $('theme-studio-panel');
+    if (!btn || !panel) return;
+
+    const STYLES = [
+      { id: 'modern', icon: '⚡', name: 'Hiện đại' },
+      { id: 'cartoon', icon: '🎨', name: 'Hoạt hình' },
+      { id: 'minimal', icon: '◻', name: 'Minimalism' },
+      { id: 'sketch', icon: '✏️', name: 'Tranh vẽ' },
+      { id: 'technical', icon: '📐', name: 'Technical' }
+    ];
+
+    const PALETTES = [
+      { id: 'midnight', name: 'Midnight Tech', light: false, swatches: ['#0a0f1d', '#38bdf8', '#6366f1'] },
+      { id: 'blueprint', name: 'CAD Blueprint', light: false, swatches: ['#07142b', '#5eead4', '#3466ad'] },
+      { id: 'dracula', name: 'Cyber Violet', light: false, swatches: ['#12101c', '#e879f9', '#50fa7b'] },
+      { id: 'matrix', name: 'Terminal Hacker', light: false, swatches: ['#050d0a', '#22c55e', '#facc15'] },
+      { id: 'daylight', name: 'Daylight Clean', light: true, swatches: ['#f1f5f9', '#0284c7', '#0f172a'] },
+      { id: 'parchment', name: 'Giấy Vintage', light: true, swatches: ['#f4ecdc', '#a8500c', '#2b2118'] },
+      { id: 'pastel', name: 'Pastel Hoạt hình', light: true, swatches: ['#fff7ed', '#f97316', '#7c3aed'] },
+      { id: 'nord-light', name: 'Nordic Minimal', light: true, swatches: ['#eef1f5', '#2563eb', '#1e293b'] }
+    ];
+
+    const FONTS = [
+      { id: 'sans', title: 'Inter / Sans', sub: 'Hiện đại, sắc nét', preview: "'Inter', -apple-system, sans-serif" },
+      { id: 'comic', title: 'Baloo 2 / Comic', sub: 'Tròn trịa, hoạt hình', preview: "'Baloo 2', 'Chalkboard SE', cursive" },
+      { id: 'handwritten', title: 'Patrick Hand', sub: 'Nét viết tay sổ vở', preview: "'Patrick Hand', 'Bradley Hand', cursive" },
+      { id: 'serif', title: 'Merriweather', sub: 'Sách giáo khoa cổ điển', preview: "'Merriweather', Georgia, serif" },
+      { id: 'mono', title: 'JetBrains Mono', sub: 'Kỹ thuật / Lập trình', preview: "'JetBrains Mono', monospace" },
+      { id: 'geometric', title: 'Be Vietnam Pro', sub: 'Tối giản, thanh thoát', preview: "'Be Vietnam Pro', sans-serif" }
+    ];
+
+    const PRESETS = [
+      { label: '⚡ Chuẩn Studio', style: 'modern', palette: 'midnight', font: 'sans' },
+      { label: '🎨 Hoạt hình Comic', style: 'cartoon', palette: 'pastel', font: 'comic' },
+      { label: '✏️ Tranh vẽ Sổ tay', style: 'sketch', palette: 'parchment', font: 'handwritten' },
+      { label: '📐 Blueprint Kỹ thuật', style: 'technical', palette: 'blueprint', font: 'mono' },
+      { label: '◻ Minimal Tối giản', style: 'minimal', palette: 'nord-light', font: 'geometric' },
+      { label: '🟢 Hacker Terminal', style: 'technical', palette: 'matrix', font: 'mono' }
+    ];
+
+    const DEFAULT_CFG = { style: 'modern', palette: 'midnight', font: 'sans', fontsize: 'md' };
+    let cfg = { ...DEFAULT_CFG };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (STYLES.some(x => x.id === saved.style)) cfg.style = saved.style;
+        if (PALETTES.some(x => x.id === saved.palette)) cfg.palette = saved.palette;
+        if (FONTS.some(x => x.id === saved.font)) cfg.font = saved.font;
+        if (['sm', 'md', 'lg'].includes(saved.fontsize)) cfg.fontsize = saved.fontsize;
+      }
+    } catch {}
+
+    function saveCfg() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+    }
+
+    function applyCfg() {
+      const pal = PALETTES.find(p => p.id === cfg.palette) || PALETTES[0];
+      const sty = STYLES.find(s => s.id === cfg.style) || STYLES[0];
+
+      document.body.dataset.style = cfg.style;
+      document.body.dataset.palette = cfg.palette;
+      document.body.dataset.font = cfg.font;
+      document.body.dataset.fontsize = cfg.fontsize;
+      document.body.classList.toggle('light-theme', !!pal.light);
+
+      btn.textContent = `${sty.icon} Giao diện`;
+      if ($('ts-style-cur')) $('ts-style-cur').textContent = sty.name;
+      if ($('ts-palette-cur')) $('ts-palette-cur').textContent = pal.name;
+
+      panel.querySelectorAll('[data-ts-style]').forEach(el => el.classList.toggle('active', el.dataset.tsStyle === cfg.style));
+      panel.querySelectorAll('[data-ts-palette]').forEach(el => el.classList.toggle('active', el.dataset.tsPalette === cfg.palette));
+      panel.querySelectorAll('[data-ts-font]').forEach(el => el.classList.toggle('active', el.dataset.tsFont === cfg.font));
+      panel.querySelectorAll('[data-ts-size]').forEach(el => el.classList.toggle('active', el.dataset.tsSize === cfg.fontsize));
+      saveCfg();
+    }
+
+    // Build Presets, Styles, Palettes, Fonts UI
+    const presetsRow = $('ts-presets-row');
+    if (presetsRow) {
+      presetsRow.innerHTML = PRESETS.map((p, i) =>
+        `<button class="ts-preset-btn" data-ts-preset="${i}">${esc(p.label)}</button>`
+      ).join('');
+      presetsRow.querySelectorAll('[data-ts-preset]').forEach(el => {
+        el.addEventListener('click', () => {
+          const p = PRESETS[Number(el.dataset.tsPreset)];
+          if (!p) return;
+          cfg.style = p.style;
+          cfg.palette = p.palette;
+          cfg.font = p.font;
+          applyCfg();
+        });
+      });
+    }
+
+    const stylesGrid = $('ts-styles-grid');
+    if (stylesGrid) {
+      stylesGrid.innerHTML = STYLES.map(s => `
+        <button class="ts-style-card" data-ts-style="${s.id}">
+          <span class="ts-style-icon">${s.icon}</span>
+          <span class="ts-style-name">${esc(s.name)}</span>
+        </button>`).join('');
+      stylesGrid.querySelectorAll('[data-ts-style]').forEach(el => {
+        el.addEventListener('click', () => { cfg.style = el.dataset.tsStyle; applyCfg(); });
+      });
+    }
+
+    const palettesGrid = $('ts-palettes-grid');
+    if (palettesGrid) {
+      palettesGrid.innerHTML = PALETTES.map(p => `
+        <button class="ts-pal-btn" data-ts-palette="${p.id}">
+          <span class="ts-swatches">${p.swatches.map(c => `<span class="ts-dot" style="background:${c}"></span>`).join('')}</span>
+          <span>${esc(p.name)}</span>
+        </button>`).join('');
+      palettesGrid.querySelectorAll('[data-ts-palette]').forEach(el => {
+        el.addEventListener('click', () => { cfg.palette = el.dataset.tsPalette; applyCfg(); });
+      });
+    }
+
+    const fontsGrid = $('ts-fonts-grid');
+    if (fontsGrid) {
+      fontsGrid.innerHTML = FONTS.map(f => `
+        <button class="ts-font-btn" data-ts-font="${f.id}">
+          <span class="ts-font-title" style="font-family:${f.preview}">${esc(f.title)}</span>
+          <span class="ts-font-sub">${esc(f.sub)}</span>
+        </button>`).join('');
+      fontsGrid.querySelectorAll('[data-ts-font]').forEach(el => {
+        el.addEventListener('click', () => { cfg.font = el.dataset.tsFont; applyCfg(); });
+      });
+    }
+
+    panel.querySelectorAll('[data-ts-size]').forEach(el => {
+      el.addEventListener('click', () => { cfg.fontsize = el.dataset.tsSize; applyCfg(); });
     });
+
+    $('ts-reset-btn')?.addEventListener('click', () => {
+      cfg = { ...DEFAULT_CFG };
+      applyCfg();
+    });
+
+    function setOpen(open) {
+      panel.classList.toggle('open', open);
+      btn.classList.toggle('btn-primary', open);
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(!panel.classList.contains('open'));
+    });
+    $('ts-close-btn')?.addEventListener('click', () => setOpen(false));
+    document.addEventListener('click', (e) => {
+      if (panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && panel.classList.contains('open')) setOpen(false);
+    });
+
+    applyCfg();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     initNavigation();
+    initThemeStudio();
     initSingleCycleLab();
     initPipelineLab();
     initDecoderLab();
@@ -2038,6 +2514,7 @@ bne $t3, $zero, -6`
     initExamTab();
     initGeminiTab();
     initTheoryDrawer();
+    initMipsRefDrawer();
     initFloatingDrawer();
     appBridge.notifyContext();
   });

@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chương 1 & 3: IEEE 754, Shift-Add Mult/Div, Hiệu suất & Amdahl — CA Visual Studio</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Merriweather:wght@400;700&family=Patrick+Hand&display=swap">
 </head>
-<body data-default-tab="theory" data-default-subtab="ieee754">
+<body data-default-tab="theory" data-default-subtab="ieee754" data-style="modern" data-palette="midnight" data-font="sans" data-fontsize="md">
 
   <!-- ==================== TOP NAVIGATION HEADER ==================== -->
   <header class="app-header">
@@ -25,17 +29,52 @@
     </nav>
 
     <div class="header-actions">
-      <div class="module-links" title="Các file HTML mở thẳng từng phân hệ">
-        <a class="module-pill" href="single-cycle.html">CPU</a>
-        <a class="module-pill" href="pipeline.html">Pipeline</a>
-        <a class="module-pill" href="cache-memory.html">Cache</a>
-        <a class="module-pill" href="isa-memory.html">ISA/Stack</a>
-        <a class="module-pill current" href="arithmetic-perf.html">IEEE/Amdahl</a>
-        <a class="module-pill" href="exam-practice.html">Đề thi</a>
+      <button class="btn btn-amber btn-sm" id="mips-ref-open-btn" title="Mở Sổ tra cứu toàn bộ Tập lệnh MIPS-32 (mở được từ mọi tab)">📋 Lệnh MIPS</button>
+      <div class="theme-studio-wrap">
+        <button class="btn btn-sm" id="theme-studio-btn" title="Tùy biến Phong cách (Hoạt hình, Tranh vẽ, Minimalism, Technical), Bảng màu &amp; Font chữ">🎨 Giao diện</button>
       </div>
-      <button class="btn btn-sm" id="theme-toggle-btn">☀️ Light</button>
     </div>
   </header>
+
+  <!-- ==================== HEADER APPEARANCE & THEME STUDIO PANEL ==================== -->
+  <div class="theme-studio-panel" id="theme-studio-panel" role="dialog" aria-label="Tùy biến Giao diện, Màu sắc &amp; Font chữ">
+    <div class="ts-header">
+      <strong style="font-size:13.5px;color:var(--cyan)">🎨 Studio Tùy biến Giao diện</strong>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-sm" id="ts-reset-btn" title="Khôi phục giao diện mặc định">↺ Mặc định</button>
+        <button class="btn btn-sm btn-rose" id="ts-close-btn" title="Đóng (Esc)">✕</button>
+      </div>
+    </div>
+
+    <div class="ts-group">
+      <div class="ts-label"><span>✨ Combo nhanh (1 chạm đổi trọn bộ)</span></div>
+      <div class="ts-presets-row" id="ts-presets-row"></div>
+    </div>
+
+    <div class="ts-group">
+      <div class="ts-label"><span>🖼 Phong cách Hiển thị</span><span id="ts-style-cur" style="color:var(--cyan)"></span></div>
+      <div class="ts-grid-styles" id="ts-styles-grid"></div>
+    </div>
+
+    <div class="ts-group">
+      <div class="ts-label"><span>🎨 Bảng Màu (4 Tối • 4 Sáng)</span><span id="ts-palette-cur" style="color:var(--cyan)"></span></div>
+      <div class="ts-grid-palettes" id="ts-palettes-grid"></div>
+    </div>
+
+    <div class="ts-group">
+      <div class="ts-label"><span>🔤 Bộ Font chữ (Hỗ trợ Tiếng Việt)</span></div>
+      <div class="ts-grid-fonts" id="ts-fonts-grid"></div>
+    </div>
+
+    <div class="ts-group">
+      <div class="ts-label"><span>🔎 Cỡ chữ Hiển thị</span></div>
+      <div class="ts-size-row" id="ts-size-row">
+        <button class="ts-size-btn" data-ts-size="sm">A- Nhỏ</button>
+        <button class="ts-size-btn active" data-ts-size="md">A Chuẩn</button>
+        <button class="ts-size-btn" data-ts-size="lg">A+ Lớn</button>
+      </div>
+    </div>
+  </div>
 
   <main class="app-main">
 
@@ -796,6 +835,35 @@
     </div>
   </aside>
 
+  <!-- ==================== GLOBAL MIPS-32 REFERENCE SHEET DRAWER ==================== -->
+  <div class="mips-ref-backdrop" id="mips-ref-backdrop"></div>
+  <aside class="mips-ref-drawer" id="mips-ref-drawer" aria-label="Bảng tra cứu toàn bộ tập lệnh MIPS-32">
+    <div class="mr-header">
+      <div class="flex items-center gap-2" style="min-width:0">
+        <strong style="font-size:14.5px;color:var(--amber);white-space:nowrap">📋 Bảng Tra cứu Tập lệnh MIPS-32</strong>
+        <span class="badge badge-amber" id="mr-total-badge">71 mục</span>
+      </div>
+      <button class="btn btn-sm btn-rose" id="mr-close-btn" title="Đóng bảng lệnh (Esc)">✕ Đóng</button>
+    </div>
+
+    <div class="mr-tabs" role="tablist">
+      <button class="mr-tab-btn active" data-mr-tab="instructions" role="tab">📋 Tập lệnh MIPS</button>
+      <button class="mr-tab-btn" data-mr-tab="regs" role="tab">🗂 32 Thanh ghi &amp; Syscall</button>
+      <button class="mr-tab-btn" data-mr-tab="opcodes" role="tab">⚡ Tra ngược Hex &amp; Control</button>
+    </div>
+
+    <div class="mr-controls" id="mr-controls">
+      <div class="mr-search-row">
+        <input type="text" id="mr-search-input" class="w-full" placeholder="🔍 Tìm lệnh, mã Hex opcode/funct, cú pháp hoặc công dụng (VD: lw, 0x23, sll, div, lwc1, nop)...">
+        <span class="badge badge-cyan" id="mr-match-count" style="flex-shrink:0">0/0</span>
+        <button class="btn btn-sm" id="mr-clear-search-btn" title="Xóa tìm kiếm">✕</button>
+      </div>
+      <div class="mr-chips" id="mr-category-chips"></div>
+    </div>
+
+    <div class="mr-body" id="mr-body"></div>
+  </aside>
+
   <!-- ==================== FLOATING GEMINI AI SLIDE-OVER DRAWER ==================== -->
   <button class="ai-fab" id="ai-drawer-fab" title="Mở nhanh trợ lý Gemini theo đúng sơ đồ bạn đang xem">
     <span class="ai-fab-dot"></span>
@@ -856,6 +924,7 @@
   <script src="js/exam-bank.js"></script>
   <script src="js/full-exams-data.js"></script>
   <script src="js/theory-notes-data.js"></script>
+  <script src="js/mips-reference-data.js"></script>
   <script src="js/gemini-tutor.js"></script>
   <script src="js/extended-labs-ui.js"></script>
   <script src="js/app.js"></script>

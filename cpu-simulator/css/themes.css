@@ -1,0 +1,676 @@
+/* ==========================================================================
+   Appearance & Theme Studio — Styles, Color Palettes & Vietnamese Fonts
+   Independent axes on <body>:
+     • data-style   : modern | cartoon | minimal | sketch | technical
+     • data-palette : midnight | blueprint | dracula | matrix | daylight | parchment | pastel | nord-light
+     • data-font    : sans | comic | handwritten | serif | mono | geometric
+     • data-fontsize: sm | md | lg
+   ========================================================================== */
+
+/* ==========================================================================
+   1. FONT PACKS (Full Vietnamese diacritics + offline system fallbacks)
+   ========================================================================== */
+body[data-font="sans"] {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+body[data-font="comic"] {
+  --font-sans: 'Baloo 2', 'Fredoka', 'Chalkboard SE', 'Comic Sans MS', 'Segoe UI Rounded', cursive, sans-serif;
+}
+body[data-font="handwritten"] {
+  --font-sans: 'Patrick Hand', 'Mali', 'Bradley Hand', 'Segoe Print', cursive, sans-serif;
+}
+body[data-font="serif"] {
+  --font-sans: 'Merriweather', 'Noto Serif', Georgia, 'Times New Roman', serif;
+}
+body[data-font="mono"] {
+  --font-sans: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, Consolas, monospace;
+}
+body[data-font="geometric"] {
+  --font-sans: 'Be Vietnam Pro', 'Space Grotesk', 'Avenir Next', -apple-system, sans-serif;
+}
+
+/* Font Sizes */
+body[data-fontsize="sm"] { font-size: 13px; }
+body[data-fontsize="md"] { font-size: 14px; }
+body[data-fontsize="lg"] { font-size: 15.5px; }
+body[data-fontsize="lg"] .theory-drawer-body,
+body[data-fontsize="lg"] .mr-desc { font-size: 14.5px; }
+
+/* ==========================================================================
+   2. COLOR PALETTES (4 Dark + 4 Light — High Contrast on Every Element)
+   ========================================================================== */
+
+/* Dark 1: Midnight Tech (Default) */
+body[data-palette="midnight"] {
+  --border-ink: #38bdf8;
+  --svg-bg: #0b1220;
+}
+
+/* Dark 2: CAD Blueprint */
+body[data-palette="blueprint"] {
+  --bg-base: #07142b;
+  --bg-surface: #0b1d3d;
+  --bg-elevated: #10274f;
+  --bg-card: #0c2144;
+  --bg-input: #081733;
+  --border: #1e4278;
+  --border-strong: #3466ad;
+  --text-primary: #eef6ff;
+  --text-secondary: #a5c4eb;
+  --text-muted: #6f94c4;
+  --cyan: #5eead4;
+  --cyan-dim: rgba(94, 234, 212, 0.14);
+  --emerald: #34d399;
+  --amber: #fcd34d;
+  --rose: #fb7185;
+  --violet: #93c5fd;
+  --border-ink: #7dd3fc;
+  --svg-bg: #07152e;
+}
+body[data-palette="blueprint"] .app-header {
+  background: rgba(11, 29, 61, 0.94);
+}
+
+/* Dark 3: Cyber Violet (Dracula-inspired) */
+body[data-palette="dracula"] {
+  --bg-base: #12101c;
+  --bg-surface: #1a1628;
+  --bg-elevated: #231e36;
+  --bg-card: #1d182d;
+  --bg-input: #141120;
+  --border: #342c52;
+  --border-strong: #4d4178;
+  --text-primary: #f5f3ff;
+  --text-secondary: #c4b5fd;
+  --text-muted: #8b7eb8;
+  --cyan: #e879f9;
+  --cyan-dim: rgba(232, 121, 249, 0.15);
+  --emerald: #50fa7b;
+  --emerald-dim: rgba(80, 250, 123, 0.14);
+  --amber: #ffb86c;
+  --amber-dim: rgba(255, 184, 108, 0.16);
+  --rose: #ff5555;
+  --rose-dim: rgba(255, 85, 85, 0.16);
+  --violet: #bd93f9;
+  --violet-dim: rgba(189, 147, 249, 0.18);
+  --border-ink: #e879f9;
+  --svg-bg: #130f20;
+}
+body[data-palette="dracula"] .app-header {
+  background: rgba(26, 22, 40, 0.94);
+}
+body[data-palette="dracula"] .main-tab-btn.active,
+body[data-palette="dracula"] .btn-primary {
+  background: linear-gradient(135deg, #9333ea, #ec4899);
+}
+
+/* Dark 4: Terminal Hacker (Emerald Phosphor) */
+body[data-palette="matrix"] {
+  --bg-base: #050d0a;
+  --bg-surface: #091712;
+  --bg-elevated: #0e221b;
+  --bg-card: #0b1c16;
+  --bg-input: #06120d;
+  --border: #194233;
+  --border-strong: #26644c;
+  --text-primary: #e6fff3;
+  --text-secondary: #86d8b4;
+  --text-muted: #4b9475;
+  --cyan: #22c55e;
+  --cyan-dim: rgba(34, 197, 94, 0.15);
+  --emerald: #4ade80;
+  --emerald-dim: rgba(74, 222, 128, 0.15);
+  --amber: #facc15;
+  --amber-dim: rgba(250, 204, 21, 0.15);
+  --rose: #fb7185;
+  --violet: #2dd4bf;
+  --violet-dim: rgba(45, 212, 191, 0.15);
+  --border-ink: #22c55e;
+  --svg-bg: #040d09;
+}
+body[data-palette="matrix"] .app-header {
+  background: rgba(9, 23, 18, 0.94);
+}
+body[data-palette="matrix"] .main-tab-btn.active,
+body[data-palette="matrix"] .btn-primary {
+  background: linear-gradient(135deg, #15803d, #0d9488);
+}
+
+/* Shared Light-Mode High Contrast Adjustments */
+body.light-theme {
+  --cyan: #0284c7;
+  --cyan-dim: rgba(2, 132, 199, 0.11);
+  --emerald: #047857;
+  --emerald-dim: rgba(4, 120, 87, 0.11);
+  --amber: #b45309;
+  --amber-dim: rgba(180, 83, 9, 0.12);
+  --rose: #be123c;
+  --rose-dim: rgba(190, 18, 60, 0.11);
+  --violet: #6d28d9;
+  --violet-dim: rgba(109, 40, 217, 0.11);
+  --border-ink: #1e293b;
+  --svg-bg: #0f172a;
+}
+body.light-theme .svg-stage-wrap {
+  background: var(--svg-bg);
+}
+body.light-theme .msg-ai code {
+  background: #e2e8f0;
+  color: #0369a1;
+}
+body.light-theme .stage-tag-EX { background: rgba(180, 83, 9, 0.14); color: #92400e; }
+body.light-theme .stage-tag-MEM { background: rgba(4, 120, 87, 0.14); color: #065f46; }
+body.light-theme .stage-tag-WB { background: rgba(190, 24, 93, 0.14); color: #9d174d; }
+
+/* Light 1: Daylight Clean */
+body[data-palette="daylight"] {
+  --bg-base: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-input: #f8fafc;
+  --border: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-ink: #0f172a;
+}
+
+/* Light 2: Vintage Parchment (Tranh vẽ / Sổ tay giấy cổ) */
+body[data-palette="parchment"] {
+  --bg-base: #f4ecdc;
+  --bg-surface: #fbf6eb;
+  --bg-elevated: #f3e9d5;
+  --bg-card: #fdf9f0;
+  --bg-input: #f6eedc;
+  --border: #d5c4a1;
+  --border-strong: #a68f68;
+  --text-primary: #2b2118;
+  --text-secondary: #5c4b3a;
+  --text-muted: #7d6b57;
+  --cyan: #1d5b79;
+  --cyan-dim: rgba(29, 91, 121, 0.12);
+  --emerald: #2d6a4f;
+  --emerald-dim: rgba(45, 106, 79, 0.12);
+  --amber: #a8500c;
+  --amber-dim: rgba(168, 80, 12, 0.13);
+  --rose: #9b2226;
+  --rose-dim: rgba(155, 34, 38, 0.12);
+  --violet: #5a3d7a;
+  --violet-dim: rgba(90, 61, 122, 0.12);
+  --border-ink: #3c2f24;
+  --svg-bg: #1f1b18;
+}
+body[data-palette="parchment"] .app-header {
+  background: rgba(251, 246, 235, 0.94);
+}
+body[data-palette="parchment"] .main-tab-btn.active,
+body[data-palette="parchment"] .btn-primary {
+  background: linear-gradient(135deg, #2b5973, #8c4a1c);
+}
+
+/* Light 3: Pastel Pop (Hoạt hình tươi sáng) */
+body[data-palette="pastel"] {
+  --bg-base: #fff7ed;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fef3c7;
+  --bg-card: #ffffff;
+  --bg-input: #fffbeb;
+  --border: #f5b971;
+  --border-strong: #d97706;
+  --text-primary: #1e1b4b;
+  --text-secondary: #4c1d95;
+  --text-muted: #6b7280;
+  --cyan: #0284c7;
+  --cyan-dim: rgba(56, 189, 248, 0.18);
+  --emerald: #059669;
+  --emerald-dim: rgba(16, 185, 129, 0.17);
+  --amber: #d97706;
+  --amber-dim: rgba(245, 158, 11, 0.2);
+  --rose: #e11d48;
+  --rose-dim: rgba(244, 63, 94, 0.16);
+  --violet: #7c3aed;
+  --violet-dim: rgba(139, 92, 246, 0.16);
+  --border-ink: #1e1b4b;
+  --svg-bg: #17153b;
+}
+body[data-palette="pastel"] .app-header {
+  background: rgba(255, 255, 255, 0.95);
+}
+body[data-palette="pastel"] .main-tab-btn.active,
+body[data-palette="pastel"] .btn-primary {
+  background: linear-gradient(135deg, #f97316, #ec4899);
+}
+
+/* Light 4: Nordic Minimal (Xám băng dịu mắt) */
+body[data-palette="nord-light"] {
+  --bg-base: #eef1f5;
+  --bg-surface: #f9fafb;
+  --bg-elevated: #f3f5f8;
+  --bg-card: #ffffff;
+  --bg-input: #f3f5f8;
+  --border: #d0d7e2;
+  --border-strong: #9aa7b8;
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --cyan: #2563eb;
+  --cyan-dim: rgba(37, 99, 235, 0.1);
+  --emerald: #0f766e;
+  --amber: #a16207;
+  --rose: #b91c1c;
+  --violet: #4f46e5;
+  --border-ink: #334155;
+  --svg-bg: #1e293b;
+}
+body[data-palette="nord-light"] .app-header {
+  background: rgba(249, 250, 251, 0.94);
+}
+
+/* ==========================================================================
+   3. VISUAL DISPLAY STYLES (Hoạt hình · Minimalism · Tranh vẽ · Technical)
+   ========================================================================== */
+
+/* --- Style A: CARTOON / COMIC NEO-BRUTALISM (Hoạt hình) --- */
+body[data-style="cartoon"] {
+  --radius-sm: 10px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 28%, transparent) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+body[data-style="cartoon"] .app-header {
+  border-bottom: 3px solid var(--border-ink);
+}
+body[data-style="cartoon"] .card,
+body[data-style="cartoon"] .theory-handbook-bar,
+body[data-style="cartoon"] .ex-type-card,
+body[data-style="cartoon"] .mr-inst-card {
+  border: 2.5px solid var(--border-ink);
+  box-shadow: 5px 5px 0 var(--border-ink);
+}
+body[data-style="cartoon"] .btn,
+body[data-style="cartoon"] .sub-tab-btn,
+body[data-style="cartoon"] .stage-pill,
+body[data-style="cartoon"] .module-pill,
+body[data-style="cartoon"] .choice-btn,
+body[data-style="cartoon"] .metric-card,
+body[data-style="cartoon"] .signal-box {
+  border: 2px solid var(--border-ink);
+  box-shadow: 3px 3px 0 var(--border-ink);
+}
+body[data-style="cartoon"] .btn:hover:not(:disabled),
+body[data-style="cartoon"] .sub-tab-btn:hover,
+body[data-style="cartoon"] .choice-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--border-ink);
+}
+body[data-style="cartoon"] .btn:active:not(:disabled),
+body[data-style="cartoon"] .sub-tab-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+body[data-style="cartoon"] .ai-fab,
+body[data-style="cartoon"] .theory-fab {
+  border: 2.5px solid var(--border-ink);
+  box-shadow: 4px 4px 0 var(--border-ink);
+}
+body[data-style="cartoon"] .theory-drawer,
+body[data-style="cartoon"] .ai-drawer,
+body[data-style="cartoon"] .mips-ref-drawer {
+  border-width: 3px;
+  border-color: var(--border-ink);
+}
+body[data-style="cartoon"] .svg-stage-wrap {
+  border: 2.5px solid var(--border-ink);
+  box-shadow: 4px 4px 0 var(--border-ink);
+}
+body[data-style="cartoon"] .badge {
+  border: 1.5px solid currentColor;
+  font-weight: 800;
+}
+
+/* --- Style B: MINIMALISM (Tối giản siêu sạch) --- */
+body[data-style="minimal"] {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-md: none;
+}
+body[data-style="minimal"] .card,
+body[data-style="minimal"] .btn,
+body[data-style="minimal"] .ai-fab,
+body[data-style="minimal"] .theory-fab,
+body[data-style="minimal"] .brand-icon,
+body[data-style="minimal"] .main-tab-btn.active {
+  box-shadow: none !important;
+}
+body[data-style="minimal"] .card {
+  padding: 20px;
+  border-width: 1px;
+}
+body[data-style="minimal"] .brand-icon,
+body[data-style="minimal"] .main-tab-btn.active,
+body[data-style="minimal"] .btn-primary,
+body[data-style="minimal"] .ai-fab,
+body[data-style="minimal"] .theory-fab,
+body[data-style="minimal"] .theory-handbook-bar {
+  background-image: none !important;
+}
+body[data-style="minimal"] .main-tab-btn.active,
+body[data-style="minimal"] .btn-primary,
+body[data-style="minimal"] .brand-icon {
+  background: var(--cyan);
+  color: #ffffff;
+}
+body[data-style="minimal"] .theory-fab {
+  background: var(--emerald);
+  border-color: var(--emerald);
+}
+body[data-style="minimal"] .ai-fab {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+body[data-style="minimal"] .theory-handbook-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+body[data-style="minimal"] .card-header {
+  border-bottom: 1px solid var(--border);
+}
+
+/* --- Style C: SKETCH / HAND-DRAWN (Tranh vẽ / Sổ tay phác thảo) --- */
+body[data-style="sketch"] {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+body[data-style="sketch"] .card,
+body[data-style="sketch"] .theory-handbook-bar,
+body[data-style="sketch"] .ex-type-card,
+body[data-style="sketch"] .mr-inst-card,
+body[data-style="sketch"] .callout {
+  border: 2px solid var(--border-ink);
+  border-radius: 22px 6px 20px 8px / 7px 20px 6px 18px;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--border-ink) 32%, transparent);
+}
+body[data-style="sketch"] .card-header,
+body[data-style="sketch"] .sub-nav,
+body[data-style="sketch"] .td-section-heading,
+body[data-style="sketch"] .mr-section-title,
+body[data-style="sketch"] .theory-drawer-body .md-h3 {
+  border-bottom-style: dashed;
+  border-bottom-width: 1.5px;
+}
+body[data-style="sketch"] .btn,
+body[data-style="sketch"] .sub-tab-btn,
+body[data-style="sketch"] .stage-pill,
+body[data-style="sketch"] .choice-btn,
+body[data-style="sketch"] input,
+body[data-style="sketch"] select,
+body[data-style="sketch"] textarea {
+  border: 1.8px solid var(--border-ink);
+  border-radius: 14px 4px 12px 5px / 5px 12px 4px 14px;
+}
+body[data-style="sketch"] .btn:hover:not(:disabled) {
+  transform: rotate(-0.6deg) translateY(-1px);
+}
+body[data-style="sketch"] .metric-card,
+body[data-style="sketch"] .signal-box,
+body[data-style="sketch"] .bit-field {
+  border: 1.6px dashed var(--border-strong);
+  border-radius: 14px 5px 13px 6px / 6px 13px 5px 14px;
+}
+body[data-style="sketch"] .svg-stage-wrap {
+  border: 2px dashed var(--border-ink);
+  border-radius: 18px 6px 16px 7px / 6px 16px 6px 18px;
+}
+body[data-style="sketch"] .app-header {
+  border-bottom: 2px dashed var(--border-ink);
+}
+
+/* --- Style D: TECHNICAL / CAD BLUEPRINT (Kỹ thuật) --- */
+body[data-style="technical"] {
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--cyan) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--cyan) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--cyan) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--cyan) 6%, transparent) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 20px 20px, 20px 20px;
+}
+body[data-style="technical"] .card {
+  border: 1px solid var(--border-strong);
+  border-top: 2px solid var(--cyan);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyan) 14%, transparent), var(--shadow-md);
+}
+body[data-style="technical"] .card-title,
+body[data-style="technical"] .brand-title,
+body[data-style="technical"] .td-section-heading,
+body[data-style="technical"] .mr-section-title {
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  font-size: 12.8px;
+}
+body[data-style="technical"] .btn,
+body[data-style="technical"] .sub-tab-btn,
+body[data-style="technical"] .main-tab-btn,
+body[data-style="technical"] .module-pill,
+body[data-style="technical"] .badge,
+body[data-style="technical"] .stage-pill,
+body[data-style="technical"] .mr-chip,
+body[data-style="technical"] .ex-type-pill,
+body[data-style="technical"] .prompt-chip {
+  border-radius: 2px;
+  font-family: var(--font-mono);
+}
+body[data-style="technical"] .ai-fab,
+body[data-style="technical"] .theory-fab {
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
+}
+body[data-style="technical"] .svg-stage-wrap {
+  border: 1px solid var(--cyan);
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--cyan) 12%, transparent);
+}
+
+/* ==========================================================================
+   4. HEADER APPEARANCE & THEME STUDIO POPOVER PANEL
+   ========================================================================== */
+.theme-studio-wrap {
+  position: relative;
+}
+.theme-studio-panel {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  width: min(410px, 94vw);
+  max-height: calc(100vh - 82px);
+  overflow-y: auto;
+  z-index: 270;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  padding: 14px 15px 16px;
+  display: none;
+}
+.theme-studio-panel.open {
+  display: block;
+  animation: fadeIn 0.16s ease;
+}
+.ts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--border);
+}
+.ts-group {
+  margin-bottom: 13px;
+}
+.ts-group:last-child {
+  margin-bottom: 0;
+}
+.ts-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ts-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ts-preset-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ts-preset-btn:hover {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+.ts-grid-styles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ts-style-card {
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ts-style-card:hover {
+  border-color: var(--cyan);
+}
+.ts-style-card.active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+.ts-style-icon {
+  font-size: 16px;
+  display: block;
+  margin-bottom: 2px;
+}
+.ts-style-name {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.ts-grid-palettes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.ts-pal-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+.ts-pal-btn:hover {
+  border-color: var(--cyan);
+}
+.ts-pal-btn.active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+}
+.ts-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.ts-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+}
+.ts-grid-fonts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.ts-font-btn {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ts-font-btn:hover {
+  border-color: var(--cyan);
+}
+.ts-font-btn.active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+.ts-font-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  display: block;
+}
+.ts-font-sub {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.ts-size-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ts-size-btn {
+  padding: 6px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ts-size-btn.active {
+  border-color: var(--emerald);
+  background: var(--emerald-dim);
+  color: var(--emerald);
+}
