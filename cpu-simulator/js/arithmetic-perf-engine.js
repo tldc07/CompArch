@@ -214,6 +214,18 @@
         { name: 'Branch', pct: 20, cpi: 1.5 },
         { name: 'ALU / Đại số', pct: 40, cpi: 2.0 }
       ]
+    },
+    handbook_d2_d3: {
+      name: '📖 Sổ tay Dạng 2 & 3: 420M lệnh (FP=3, INT=2, L/S=4, Br=2) @ 2GHz',
+      freqGHz: 2.0,
+      totalIC: 420000000,
+      targetSpeedup: 1.5,
+      classes: [
+        { name: 'Floating Point (FP)', pct: 47.6190476, count: 200000000, cpi: 3.0 },
+        { name: 'Integer (INT)', pct: 23.8095238, count: 100000000, cpi: 2.0 },
+        { name: 'Load / Store (L/S)', pct: 19.0476190, count: 80000000, cpi: 4.0 },
+        { name: 'Branch', pct: 9.5238095, count: 40000000, cpi: 2.0 }
+      ]
     }
   };
 

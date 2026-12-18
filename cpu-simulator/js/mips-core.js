@@ -605,6 +605,14 @@
     test_115: {
       name: 'Practice Test Code 115 (Câu 38)',
       IMem: 220, Regs: 25, ALU: 60, DMem: 220, Mux: 5, Add: 12, SE: 5, SL2: 0, Ctrl: 0
+    },
+    handbook_d1: {
+      name: '📖 Sổ tay Dạng 1 — Critical Path lw = 840ps (f_max = 1.19 GHz)',
+      IMem: 200, Regs: 100, ALU: 150, DMem: 250, Mux: 20, Add: 0, SE: 0, SL2: 0, Ctrl: 0
+    },
+    handbook_d2: {
+      name: '📖 Sổ tay Dạng 2 — Pipeline 5 tầng (900ps / 200ps → 4.5×)',
+      IMem: 200, Regs: 150, ALU: 200, DMem: 200, Mux: 0, Add: 0, SE: 0, SL2: 0, Ctrl: 0
     }
   };
 

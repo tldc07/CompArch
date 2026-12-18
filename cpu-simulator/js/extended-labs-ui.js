@@ -243,7 +243,9 @@
       anhtuan_q2b: { name: 'Đề Anh Tuấn (Q2b): Word-Addressed, 8 blocks × 2 words (64B)', addrBits: 32, cacheSizeBytes: 64, blockSizeBytes: 8, accessUnitBytes: 4, addrIsByteSpace: true, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '172', traceAddrs: '5, 172, 43, 4, 253, 88, 173, 14, 183, 44, 186, 252' },
       ch6_63: { name: 'Chương 6 (Bài 6.3): RAM 64KiB (16-bit), 32 lines × 8B', addrBits: 16, cacheSizeBytes: 256, blockSizeBytes: 8, accessUnitBytes: 1, addrIsByteSpace: false, mapping: 'direct', writePolicy: 'write-through', sampleAddr: '0x6D98', traceAddrs: '0x111B, 0xC334, 0xD0DD, 0xAAAA' },
       test115_q33: { name: 'Test 115 (Q28–33): 16KB, 32B, 4-way, Addr 0x00401A5C', addrBits: 32, cacheSizeBytes: 16384, blockSizeBytes: 32, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '4-way', writePolicy: 'write-through', sampleAddr: '0x00401A5C', traceAddrs: '0x00401A5C, 0x00401A40, 0x00401A60' },
-      review_q11: { name: 'Review Final (Q8–11): 8KB, 16B, 2-way (5 địa chỉ Hex)', addrBits: 32, cacheSizeBytes: 8192, blockSizeBytes: 16, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '2-way', writePolicy: 'write-through', sampleAddr: '0x00000014', traceAddrs: '0x00000000, 0x00000014, 0x00000008, 0x00000010, 0x00000020' }
+      review_q11: { name: 'Review Final (Q8–11): 8KB, 16B, 2-way (5 địa chỉ Hex)', addrBits: 32, cacheSizeBytes: 8192, blockSizeBytes: 16, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '2-way', writePolicy: 'write-through', sampleAddr: '0x00000014', traceAddrs: '0x00000000, 0x00000014, 0x00000008, 0x00000010, 0x00000020' },
+      handbook_d1: { name: '📖 Sổ tay Dạng 1 (Bài 6.2): 128KiB, 32B, 4-way, 0x003D02AF (Set 21)', addrBits: 32, cacheSizeBytes: 131072, blockSizeBytes: 32, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '4-way', writePolicy: 'write-through', sampleAddr: '0x003D02AF', traceAddrs: '0x003D02AF, 0x003D02A0, 0x003D02C0' },
+      handbook_d3: { name: '📖 Sổ tay Dạng 3: 2-way 2 Sets LRU (Blocks 0,4,0,2,4,8 → 16.7%)', addrBits: 32, cacheSizeBytes: 64, blockSizeBytes: 16, accessUnitBytes: 1, addrIsByteSpace: false, mapping: '2-way', writePolicy: 'write-through', sampleAddr: '64', traceAddrs: '0, 64, 0, 32, 64, 128' }
     };
 
     const pSel = $('cache-preset-select');
@@ -571,6 +573,27 @@
     $('ar-bits')?.addEventListener('change', renderArith);
     ['hw-m-a', 'hw-m-b', 'hw-m-mode'].forEach(id => $(id)?.addEventListener('input', renderMultDivHW));
     $('hw-m-mode')?.addEventListener('change', renderMultDivHW);
+
+    document.querySelectorAll('[data-ar-sample]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [a, b, op, bits] = btn.dataset.arSample.split(',');
+        if ($('ar-a')) $('ar-a').value = a;
+        if ($('ar-b')) $('ar-b').value = b;
+        if ($('ar-op')) $('ar-op').value = op;
+        if ($('ar-bits')) $('ar-bits').value = bits;
+        renderArith();
+      });
+    });
+
+    document.querySelectorAll('[data-hw-sample]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [a, b, mode] = btn.dataset.hwSample.split(',');
+        if ($('hw-m-a')) $('hw-m-a').value = a;
+        if ($('hw-m-b')) $('hw-m-b').value = b;
+        if ($('hw-m-mode')) $('hw-m-mode').value = mode;
+        renderMultDivHW();
+      });
+    });
 
     if (window.AppBridge) {
       window.AppBridge.providers['ieee754'] = () => ({

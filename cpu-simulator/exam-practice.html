@@ -267,11 +267,12 @@
                 <button class="btn btn-primary" id="dec-hex-btn">Giải mã</button>
               </div>
               <div class="flex flex-wrap gap-2 mt-2">
-                <button class="btn btn-sm" data-dec-sample="0x124BFFFC">Test 115: 0x124BFFFC (beq)</button>
-                <button class="btn btn-sm" data-dec-sample="0x8E28FFE0">Quiz 28: 0x8E28FFE0 (lw)</button>
-                <button class="btn btn-sm" data-dec-sample="0x02324020">Quiz 26: 0x02324020 (add)</button>
-                <button class="btn btn-sm" data-dec-sample="0x00000000">Test 115: 0x00000000 (nop)</button>
-                <button class="btn btn-sm" data-dec-sample="0x08100010">J-type: 0x08100010 (j)</button>
+                <button class="btn btn-sm" data-dec-sample="0x124BFFFC" data-dec-pc="0x00400000">📖 Dạng 2 (Test 115): 0x124BFFFC (beq)</button>
+                <button class="btn btn-sm" data-dec-sample="0x8E28FFE0" data-dec-pc="0x00400000">📖 Dạng 1 (Quiz 28): 0x8E28FFE0 (lw)</button>
+                <button class="btn btn-sm" data-dec-sample="0x02324020" data-dec-pc="0x00400000">📖 Dạng 1 (Quiz 26): 0x02324020 (add)</button>
+                <button class="btn btn-sm" data-dec-sample="0x00000000" data-dec-pc="0x00400000">📖 Dạng 3 (Test 115): 0x00000000 (nop)</button>
+                <button class="btn btn-sm" data-dec-sample="0x08090A0B" data-dec-pc="0x40000080">Ôn tập 1.1d: 0x08090A0B (j @ 0x40000080)</button>
+                <button class="btn btn-sm" data-dec-sample="0x00102880" data-dec-pc="0x00400000">Quiz 27: 0x00102880 (sll)</button>
               </div>
             </div>
             <div style="background:var(--bg-input);padding:12px;border-radius:10px;border:1px solid var(--border)">
@@ -279,6 +280,12 @@
               <div class="flex gap-2">
                 <input type="text" id="dec-asm-input" value="lw $t0, -32($s1)" style="flex:1;font-family:var(--font-mono)" placeholder="VD: add $t0, $s1, $s2">
                 <button class="btn btn-emerald" id="dec-asm-btn">Mã hóa →</button>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button class="btn btn-sm" data-dec-asm="add $t0, $s1, $s2">📖 Dạng 1a: add $t0, $s1, $s2</button>
+                <button class="btn btn-sm" data-dec-asm="lw $t0, -32($s1)">📖 Dạng 1b: lw $t0, -32($s1)</button>
+                <button class="btn btn-sm" data-dec-asm="beq $s2, $t3, -4">📖 Dạng 2: beq $s2, $t3, -4</button>
+                <button class="btn btn-sm" data-dec-asm="nop">📖 Dạng 3: nop</button>
               </div>
               <div class="text-muted text-sm mt-2">Hỗ trợ đầy đủ R-type (<code>add, sub, and, or, slt, sll, jr</code>), I-type (<code>addi, lw, sw, beq, bne, lui</code>), J-type (<code>j, jal</code>).</div>
             </div>
@@ -343,7 +350,15 @@
             <strong>Cơ chế Control Hazard (Ch4 Slide 70–71 &amp; Ôn tập CO2008):</strong> Khi lệnh <code>beq/bne</code> vào Pipeline, ta chưa biết có rẽ nhánh hay không cho tới tầng <strong>MEM</strong> (tốn <strong>3 Flush</strong> nếu đoán sai) hoặc tầng <strong>ID</strong> nếu có bộ so sánh sớm (tốn <strong>1 Flush</strong>). Để giảm số lần đoán sai ở vòng lặp, CPU hiện đại dùng <strong>Bộ dự đoán 2-bit (4 trạng thái)</strong>: phải đoán sai <em>2 lần liên tiếp</em> mới đổi hướng dự đoán!
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 mt-3 mb-3">
+          <div class="flex flex-wrap items-center gap-2 mt-3 mb-2">
+            <span class="text-sm text-muted">Ví dụ mẫu:</span>
+            <button class="btn btn-sm" data-bp-preset="T,T,T,T,N,T,T,T,T,N" data-bp-init="3">📖 Sổ tay Dạng 2 (2 đợt lặp — 80% vs 70%)</button>
+            <button class="btn btn-sm" data-bp-preset="T,N" data-bp-init="0">Đề 201 Q40 (2 vòng — Not-Taken)</button>
+            <button class="btn btn-sm" data-bp-preset="T,T,T,N,T,T,T,N,T,T,T,N" data-bp-init="3">Vòng lặp 3 đợt (T,T,T,N × 3)</button>
+            <button class="btn btn-sm" data-bp-preset="T,N,T,N,T,N,T,N" data-bp-init="2">Chuỗi xen kẽ (T,N × 4)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mb-3">
             <label class="text-sm text-muted">Chuỗi kết quả thực tế (T=Taken, N=Not-Taken):</label>
             <input type="text" id="bp-outcomes-input" style="flex:1;min-width:220px;font-family:var(--font-mono)">
             <select id="bp-init-state">
@@ -619,6 +634,9 @@
             <select id="ar-op"><option value="add">Cộng (+)</option><option value="sub">Trừ (−)</option></select>
             <label class="text-sm text-muted">Số B:</label><input type="number" id="ar-b" value="2" style="width:90px">
             <select id="ar-bits"><option value="4">4-bit (−8..7)</option><option value="8" selected>8-bit (−128..127)</option></select>
+            <button class="btn btn-sm" data-ar-sample="80,60,add,8">📖 Dạng 1a: (+80)+(+60) Overflow</button>
+            <button class="btn btn-sm" data-ar-sample="-90,-40,sub,8">📖 Dạng 1b: (−90)−(−40) OK</button>
+            <button class="btn btn-sm" data-ar-sample="7,2,add,8">📖 Dạng 2: div 7, 2 (HI=1, LO=3)</button>
           </div>
           <div id="ar-output"></div>
         </div>
@@ -632,6 +650,8 @@
             </select>
             <label class="text-sm text-muted">Số A (0..15):</label><input type="number" id="hw-m-a" value="2" min="0" max="15" style="width:74px">
             <label class="text-sm text-muted">Số B (1..15):</label><input type="number" id="hw-m-b" value="3" min="1" max="15" style="width:74px">
+            <button class="btn btn-sm" data-hw-sample="2,3,mul">📖 Dạng 2: Nhân 2 × 3</button>
+            <button class="btn btn-sm" data-hw-sample="7,2,div">📖 Dạng 2: Chia phục hồi 7 ÷ 2</button>
           </div>
           <div id="hw-mult-output"></div>
         </div>

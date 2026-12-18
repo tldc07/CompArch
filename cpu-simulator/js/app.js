@@ -125,6 +125,23 @@ exit: add $s0, $t0, $zero`
       code: `beq $1, $2, target
 addi $t0, $zero, 99
 target: addi $t1, $zero, 7`
+    },
+    handbook_d1_d2: {
+      name: '📖 Sổ tay Dạng 1 & 2 — lw, sw, add, slti, j (Reg = 2×i)',
+      regPreset: '2x',
+      code: `lw $t0, 0($t1)
+sw $s0, 100($s2)
+add $s0, $s1, $s2
+slti $t0, $s1, 10
+j 0x00100000`
+    },
+    handbook_d3_fault: {
+      name: '📖 Sổ tay Dạng 3 — Phân tích lỗi kẹt dây RegDst=0 (add, lw, sw, beq)',
+      regPreset: '2x',
+      code: `add $s0, $s1, $s2
+lw $t0, 0($s1)
+sw $t0, 4($s1)
+beq $s1, $s2, 1`
     }
   };
 
@@ -198,6 +215,59 @@ addi $t2, $t2, 2
 sw $t2, 100($t1)
 sll $t2, $t2, 1
 bne $t3, $zero, -6`
+    },
+    handbook_d1: {
+      name: '📖 Sổ tay Dạng 1 — RAW, WAR, WAW & Load-Use (3 lệnh)',
+      code: `lw $t1, 0($t0)
+add $t2, $t1, $t3
+sub $t1, $t2, $t4`
+    },
+    handbook_d2: {
+      name: '📖 Sổ tay Dạng 2 (Slide 55) — No-Fwd 12 CC vs Fwd 9 CC',
+      code: `lw $t1, 0($t0)
+lw $t2, 4($t0)
+add $t3, $t1, $t2
+sw $t3, 12($t0)`
+    },
+    handbook_d3: {
+      name: '📖 Sổ tay Dạng 3 — Double Data Hazard tại CC5 (ForwardA=10)',
+      code: `add $s0, $t0, $t1
+sub $s0, $s0, $t2
+and $t3, $s0, $t4`
+    },
+    handbook_d4_before: {
+      name: '📖 Sổ tay Dạng 4 — Trước sắp xếp mã (1 Load-Use Stall, 9 CC)',
+      code: `lw $t1, 0($t0)
+lw $t2, 4($t0)
+add $t3, $t1, $t2
+addi $t6, $t0, 8`
+    },
+    handbook_d4_after: {
+      name: '📖 Sổ tay Dạng 4 — Sau sắp xếp mã (0 Stall, 8 CC!)',
+      code: `lw $t1, 0($t0)
+lw $t2, 4($t0)
+addi $t6, $t0, 8
+add $t3, $t1, $t2`
+    },
+    slide53_orig: {
+      name: 'Slide 53 (Ch4) — 7 lệnh gốc trước Code Rescheduling',
+      code: `lw $t1, 0($t0)
+lw $t2, 4($t0)
+add $t3, $t1, $t2
+sw $t5, 12($t0)
+lw $t4, 8($t0)
+add $t5, $t1, $t4
+addi $t6, $t0, 4`
+    },
+    slide53_opt: {
+      name: 'Slide 53 (Ch4) — 7 lệnh sau Code Rescheduling (0 Stall!)',
+      code: `lw $t1, 0($t0)
+lw $t2, 4($t0)
+lw $t4, 8($t0)
+addi $t6, $t0, 4
+add $t3, $t1, $t2
+sw $t5, 12($t0)
+add $t5, $t1, $t4`
     }
   };
 
@@ -986,8 +1056,24 @@ bne $t3, $zero, -6`
 
     document.querySelectorAll('[data-dec-sample]').forEach(btn => {
       btn.addEventListener('click', () => {
+        const pcHex = btn.dataset.decPc || '0x00400000';
+        const pcVal = parseInt(pcHex, 16) || 0x00400000;
         $('dec-hex-input').value = btn.dataset.decSample;
-        runHex(btn.dataset.decSample, 0x00400000);
+        $('dec-pc-input').value = pcHex;
+        runHex(btn.dataset.decSample, pcVal);
+      });
+    });
+
+    document.querySelectorAll('[data-dec-asm]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const asm = btn.dataset.decAsm;
+        const pcVal = parseInt($('dec-pc-input').value.trim(), 16) || 0x00400000;
+        $('dec-asm-input').value = asm;
+        const res = M.assemble(asm, pcVal);
+        if (res.instructions.length > 0) {
+          $('dec-hex-input').value = res.instructions[0].hex;
+          runHex(res.instructions[0].hex, pcVal);
+        }
       });
     });
 
@@ -1129,6 +1215,18 @@ bne $t3, $zero, -6`
     $('bp-init-state')?.addEventListener('change', () => {
       state.initState = Number($('bp-init-state').value) || 0;
       render();
+    });
+
+    document.querySelectorAll('[data-bp-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.outcomes = btn.dataset.bpPreset;
+        if (btn.dataset.bpInit !== undefined) {
+          state.initState = Number(btn.dataset.bpInit);
+          if ($('bp-init-state')) $('bp-init-state').value = String(state.initState);
+        }
+        $('bp-outcomes-input').value = state.outcomes;
+        render();
+      });
     });
 
     function render() {

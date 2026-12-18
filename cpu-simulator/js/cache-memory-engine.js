@@ -273,6 +273,18 @@
       freqGHz: 2, baseCPI: 1.5, lsRatioPct: 35,
       iMissPct: 2, dMissPct: 5, mainMemNs: 37.5,
       useL2: false, l2HitNs: 0, l2GlobalMissPct: 0, l2IsLocalRate: false
+    },
+    handbook_d4: {
+      name: '📖 Sổ tay Dạng 4: 2GHz, L1 Miss 2% + L2 5ns Global 0.5% (CPI 5.0 → 2.2)',
+      freqGHz: 2, baseCPI: 1.0, lsRatioPct: 0,
+      iMissPct: 2.0, dMissPct: 0, mainMemNs: 100,
+      useL2: true, l2HitNs: 5, l2GlobalMissPct: 0.5, l2IsLocalRate: false
+    },
+    slide29_ch5: {
+      name: 'Slide 29 (Ch5): Base CPI=2, 36% L/S, I-Miss 2%, D-Miss 4%, Penalty 100 CC',
+      freqGHz: 1, baseCPI: 2.0, lsRatioPct: 36,
+      iMissPct: 2.0, dMissPct: 4.0, mainMemNs: 100,
+      useL2: false, l2HitNs: 0, l2GlobalMissPct: 0, l2IsLocalRate: false
     }
   };
 
