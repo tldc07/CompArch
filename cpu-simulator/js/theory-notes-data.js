@@ -8,8 +8,296 @@
   'use strict';
 
   const THEORY_SECTIONS = {
+    'perf': {
+      title: '1. Công nghệ, Hiệu suất CPU & Định luật Amdahl (Chương 1)',
+      shortLabel: 'Hiệu suất & Amdahl (Ch1)',
+      examTopics: ['perf'],
+      theory: `### 1. Kiến thức nền tảng Chương 1 (Slide 1–14)
+- **Mức trừu tượng giảm dần:** Ngôn ngữ cấp cao (C/Java) → Hợp ngữ (Assembly) → Ngôn ngữ máy (Binary).
+- **Lịch sử công nghệ bán dẫn (từ cũ đến mới):** Bóng đèn chân không (*Vacuum Tube*) → Bóng bán dẫn (*Transistor*) → Mạch tích hợp (*IC*) → *VLSI / ULSI*.
+- **Định luật Moore:** Số lượng bóng bán dẫn trên chip tăng gấp đôi sau mỗi ~18–24 tháng.
+- **Bức tường công suất (Power Wall — năm 2004):** Tần số xung nhịp Intel ngừng tăng/giảm từ năm 2004 vì công suất động $P = C \\cdot V^2 \\cdot f$ tăng quá nóng, không thể tản nhiệt thêm ⇒ chuyển sang kiến trúc **đa nhân (Multicore)**.
+
+### 2. Các khái niệm Đo lường Hiệu suất (Slide 17–25)
+- **Response Time (Execution Time):** Thời gian hoàn thành **1 tác vụ**.
+- **Throughput (Bandwidth):** Tổng số tác vụ hoàn thành trong **1 đơn vị thời gian**.
+  - Thay CPU nhanh hơn ⇒ giảm Response Time VÀ tăng Throughput.
+  - Thêm nhiều CPU giống nhau ⇒ **tăng Throughput**, Response Time của 1 tác vụ đơn lẻ không đổi.
+- **Elapsed Time vs CPU Time:** Elapsed Time tính cả thời gian chờ I/O, hệ điều hành (OS) và thời gian rảnh; CPU Time chỉ tính thời gian CPU thực sự xử lý chương trình.
+- **3 yếu tố quyết định CPU Time:**
+  1. **Instruction Count ($IC$):** phụ thuộc giải thuật, ngôn ngữ lập trình, trình biên dịch (*Compiler*) và tập lệnh (*ISA*).
+  2. **CPI (Cycles Per Instruction):** phụ thuộc *ISA*, *Compiler* và *Vi kiến trúc phần cứng*.
+  3. **Clock Cycle Time ($T_{\\text{clk}} = 1/f$):** phụ thuộc công nghệ phần cứng và thiết kế mạch.
+
+### 3. Định luật Amdahl & Bài toán Ngược (Cực hay ra thi!)
+- Cải tiến một thành phần chỉ chiếm tỉ lệ $F$ thời gian thực thi sẽ **bị chặn trên** bởi phần không được cải tiến $(1 - F)$: ngay cả khi phần đó chạy nhanh vô cực ($S \\to \\infty$), Speedup tối đa chỉ đạt $\\frac{1}{1 - F}$!
+- **Bẫy đề thi (Đề 201 Câu 20):** Nếu đề yêu cầu tăng tốc toàn chương trình lên $K$ lần bằng cách chỉ giảm CPI của 1 nhóm lệnh, hãy tính $\\text{CPI}_{\\text{mục tiêu}} = \\text{CPI}_{\\text{cũ}} / K$. Nếu tổng đóng góp của **các nhóm lệnh khác** đã lớn hơn hoặc bằng $\\text{CPI}_{\\text{mục tiêu}}$ ⇒ bài toán **BẤT KHẢ THI** ($\\text{newCPI} \\le 0$)!`,
+      formulas: `### Toàn bộ Công thức Đánh giá Hiệu suất (L.O.1)
+- **Hiệu suất & Tỉ lệ tăng tốc (Speedup):**
+$$\\text{Performance}_X = \\frac{1}{T_X} \\qquad \\text{Speedup} = \\frac{\\text{Performance}_X}{\\text{Performance}_Y} = \\frac{T_Y}{T_X}$$
+- **Phương trình Hiệu suất CPU cơ bản (Iron Law):**
+$$T_{\\text{CPU}} = \\text{Clock Cycles} \\times T_{\\text{clk}} = \\frac{\\text{IC} \\times \\text{CPI}}{f}$$
+- **CPI trung bình có trọng số:**
+$$\\text{CPI}_{\\text{avg}} = \\frac{\\sum (\\text{IC}_i \\times \\text{CPI}_i)}{\\text{IC}_{\\text{total}}} = \\sum_{i} (f_i \\times \\text{CPI}_i)$$
+- **Định luật Amdahl (Thuận & Giới hạn trần):**
+$$\\text{Speedup} = \\frac{1}{(1 - F) + \\frac{F}{S}} \\qquad \\text{Speedup}_{\\max} = \\frac{1}{1 - F}$$
+- **Công suất động & Năng lượng tiêu thụ:**
+$$P_{\\text{dynamic}} = C \\times V^2 \\times f \\qquad \\text{Energy} = P \\times T_{\\text{exec}}$$`,
+      exerciseTypes: [
+        {
+          name: 'Dạng 1: Phương trình Hiệu suất Cơ bản (CPU Time, Clock Cycles & Speedup 2 máy)',
+          tag: 'Rất hay thi • Slide Ch1 (20–22), Đề 201',
+          method: '1. Ghi nhớ phương trình sắt: $T_{\\text{CPU}} = \\text{Clock Cycles} \\times T_{\\text{clk}} = \\frac{\\text{IC} \\times \\text{CPI}}{f}$.\n2. Khi so sánh 2 máy chạy **cùng 1 chương trình** (cùng $IC$), lập tỉ số trực tiếp: $\\frac{T_A}{T_B} = \\frac{\\text{CPI}_A / f_A}{\\text{CPI}_B / f_B}$.\n3. Khi tìm tần số mục tiêu $f_B$ để rút ngắn thời gian: tính $\\text{Cycles}_A = T_A \\times f_A$, nhân hệ số chu kỳ ra $\\text{Cycles}_B$, rồi $f_B = \\text{Cycles}_B / T_B$.',
+          example: 'Máy A chạy ở 2 GHz mất 10s để thực thi chương trình P. Kỹ sư thiết kế Máy B muốn chạy P trong **6s**, nhưng thiết kế mới khiến số chu kỳ tăng gấp **1.2 lần**. Tìm tần số xung nhịp tối thiểu của Máy B.',
+          solution: '• $\\text{Cycles}_A = T_A \\times f_A = 10\\text{ s} \\times 2 \\times 10^9\\text{ Hz} = 20 \\times 10^9\\text{ chu kỳ}$.\n• $\\text{Cycles}_B = 1.2 \\times \\text{Cycles}_A = 24 \\times 10^9\\text{ chu kỳ}$.\n• Tần số cần đạt: $f_B = \\frac{24 \\times 10^9}{6\\text{ s}} = \\mathbf{4.0\\text{ GHz}}$.',
+          relatedExamId: 'c201-05'
+        },
+        {
+          name: 'Dạng 2: Tính CPI Trung bình có Trọng số & So sánh 2 Trình biên dịch (Compiler)',
+          tag: 'Chắc chắn có thi • Đề 201 CLC (Q3), Slide Ch1 (23)',
+          method: '1. Nếu đề cho **số lượng lệnh từng nhóm** ($IC_i$): tính tổng $IC = \\sum IC_i$, tổng chu kỳ $\\text{Cycles} = \\sum (IC_i \\times \\text{CPI}_i)$, rồi $\\text{CPI}_{\\text{avg}} = \\text{Cycles} / IC$.\n2. Nếu đề cho **tỉ lệ phần trăm** ($f_i$): $\\text{CPI}_{\\text{avg}} = \\sum (f_i \\times \\text{CPI}_i)$.\n3. **Lưu ý khi so sánh 2 Compiler trên cùng 1 CPU:** Đừng vội kết luận trình biên dịch nào ít lệnh hơn thì nhanh hơn — phải so **tổng số chu kỳ** ($\\text{Cycles} = IC \\times \\text{CPI}_{\\text{avg}}$)!',
+          example: 'Một chương trình có 200M lệnh FP (CPI=3), 100M lệnh INT (CPI=2), 80M lệnh L/S (CPI=4) và 40M lệnh Branch (CPI=2) chạy trên CPU 2 GHz. Tính $\\text{CPI}_{\\text{avg}}$ và thời gian thực thi.',
+          solution: '• Tổng số lệnh: $IC = 200 + 100 + 80 + 40 = \\mathbf{420\\text{M lệnh}}$.\n• Tổng chu kỳ: $\\text{Cycles} = 200\\times 3 + 100\\times 2 + 80\\times 4 + 40\\times 2 = 600 + 200 + 320 + 80 = \\mathbf{1200\\text{M chu kỳ}}$.\n• $\\text{CPI}_{\\text{avg}} = \\frac{1200}{420} \\approx \\mathbf{2.857}$.\n• Thời gian thực thi: $T_{\\text{CPU}} = \\frac{1200 \\times 10^6}{2 \\times 10^9} = \\mathbf{0.60\\text{ s}}$.',
+          relatedExamId: 'c201-03'
+        },
+        {
+          name: 'Dạng 3: Định luật Amdahl — Bài toán Thuận & Bài toán Nghịch (Kiểm tra Bất khả thi!)',
+          tag: 'Cực hay thi • Đề 201 CLC (Q4), Đề 201 (Q20), Review Final',
+          method: '1. **Bài toán thuận:** Tìm Speedup tổng thể khi cải tiến phần chiếm tỉ lệ thời gian $F$ nhanh lên $S$ lần:\n   $$\\text{Speedup} = \\frac{1}{(1 - F) + \\frac{F}{S}}$$\n   *(Cải tiến nhiều phần độc lập $F_1, F_2$: $\\text{Speedup} = \\frac{1}{(1 - F_1 - F_2) + F_1/S_1 + F_2/S_2}$)*.\n2. **Bài toán nghịch (Tìm CPI mới để tăng tốc $K$ lần):**\n   - Tính $\\text{Cycles}_{\\text{mục tiêu}} = \\text{Cycles}_{\\text{cũ}} / K$.\n   - Lấy $\\text{Cycles}_{\\text{mục tiêu}}$ trừ đi chu kỳ của **tất cả các nhóm không đổi**.\n   - Nếu hiệu $\\le 0$ ⇒ **BẤT KHẢ THI** (không tồn tại CPI dương thỏa mãn!).',
+          example: 'Với dữ liệu Ví dụ Dạng 2 (`200M FP × 3`, `100M INT × 2`, `80M L/S × 4`, `40M Branch × 2`, tổng `1200M CC`), cần giảm CPI của nhóm **FP** xuống bao nhiêu để chương trình chạy nhanh gấp: (a) **1.5×** và (b) **2.5×**?',
+          solution: '• Chu kỳ cố định của 3 nhóm còn lại (INT + L/S + Branch) = $200 + 320 + 80 = \\mathbf{600\\text{M CC}}$.\n• **(a) Mục tiêu 1.5×:** $\\text{Cycles}_{\\text{mục tiêu}} = 1200 / 1.5 = 800\\text{M CC}$ ⇒ phần dành cho FP = $800 - 600 = 200\\text{M CC}$ ⇒ $\\text{CPI}_{\\text{FP mới}} = 200 / 200 = \\mathbf{1.0}$ (khả thi!).\n• **(b) Mục tiêu 2.5×:** $\\text{Cycles}_{\\text{mục tiêu}} = 1200 / 2.5 = 480\\text{M CC} < 600\\text{M CC}$ ⇒ **BẤT KHẢ THI!** (Ngay cả khi FP chạy mất 0 chu kỳ, Speedup tối đa chỉ đạt $1200 / 600 = 2.0\\times$).',
+          relatedExamId: 'exam201clc-q3-5'
+        },
+        {
+          name: 'Dạng 4: Công suất Động ($P = C V^2 f$), Năng lượng & Lý thuyết Power Wall',
+          tag: 'Hay thi • Đề 201 CLC (Q1–2), Đề 201 (Q17)',
+          method: '1. Tỉ lệ công suất động giữa 2 thế hệ chip: $\\frac{P_{\\text{new}}}{P_{\\text{old}}} = \\frac{C_{\\text{new}}}{C_{\\text{old}}} \\times \\left(\\frac{V_{\\text{new}}}{V_{\\text{old}}}\\right)^2 \\times \\frac{f_{\\text{new}}}{f_{\\text{old}}}$.\n2. Nhớ phân biệt **Công suất ($P$, Watt)** vs **Năng lượng ($E = P \\times T_{\\text{exec}}$, Joule)**: 1 tác vụ tiêu thụ ít năng lượng hơn khi giảm $P$ hoặc giảm thời gian chạy $T$.\n3. Lý thuyết chắc chắn nhớ: Thêm nhiều CPU giống nhau tăng **Throughput**, không giảm **Response Time** của 1 tác vụ đơn lẻ; từ năm 2004 tần số xung nhịp chững lại do **Power Wall**.',
+          example: 'Thế hệ CPU mới giảm điện áp nguồn $V$ đi **15%** và giảm tần số $f$ đi **15%** (điện dung tải $C$ không đổi). Công suất động giảm bao nhiêu phần trăm?',
+          solution: '• $\\frac{P_{\\text{new}}}{P_{\\text{old}}} = 1 \\times (0.85)^2 \\times 0.85 = (0.85)^3 = \\mathbf{0.6141}$ (chỉ còn 61.4% công suất cũ).\n• Mức công suất tiết kiệm được: $1 - 0.6141 = \\mathbf{38.6\\%}$!',
+          relatedExamId: 'c201-02'
+        }
+      ]
+    },
+
+    'isa': {
+      title: '2. Tập lệnh MIPS, Endianness, Byte Memory & Stack (Chương 2)',
+      shortLabel: 'Endian, Bộ nhớ & Stack (Ch2)',
+      examTopics: ['isa'],
+      theory: `### 1. Quy ước Tập 32 Thanh ghi MIPS (Đề thi 201 CLC Trang 6)
+| Tên thanh ghi | Số hiệu | Công dụng chính | Bảo toàn qua lời gọi hàm? |
+| :--- | :---: | :--- | :---: |
+| \`$zero\` | \`0\` | Hằng số \`0\` (nối đất cứng, ghi vào không đổi) | N.A. |
+| \`$at\` | \`1\` | Thanh ghi tạm cho Assembler (mở rộng lệnh giả) | Không |
+| \`$v0–$v1\` | \`2–3\` | Giá trị trả về của hàm / mã syscall | Không |
+| \`$a0–$a3\` | \`4–7\` | 4 tham số truyền vào hàm | Không |
+| \`$t0–$t7, $t8–$t9\` | \`8–15, 24–25\` | Biến tạm thời (Caller-saved) | Không |
+| \`$s0–$s7\` | \`16–23\` | Biến lưu trữ cục bộ (Callee-saved) | **Có** |
+| \`$gp / $sp / $fp\` | \`28 / 29 / 30\` | Global Pointer / Stack Pointer / Frame Pointer | **Có** |
+| \`$ra\` | \`31\` | Return Address (được cập nhật bởi \`jal\`) | **Có** |
+
+### 2. Thứ tự Byte (Big-Endian vs Little-Endian) & Căn lề (Alignment)
+- **Big-Endian (MIPS chuẩn):** Byte trọng số lớn nhất (**MSB**) nằm ở **địa chỉ nhỏ nhất**. VD: \`0x12345678\` tại địa chỉ \`8..11\` ⇒ \`[8]=0x12, [9]=0x34, [10]=0x56, [11]=0x78\`.
+- **Little-Endian (x86):** Byte trọng số nhỏ nhất (**LSB**) nằm ở **địa chỉ nhỏ nhất**. VD: \`0x00CA2021\` tại \`0x10000000\` ⇒ \`[+0]=0x21, [+1]=0x20, [+2]=0xCA, [+3]=0x00\`.
+- **Quy tắc căn lề (Alignment Restrictions):**
+  - \`lw / sw\` (4 bytes): địa chỉ hiệu dụng **bắt buộc chia hết cho 4**.
+  - \`lh / lhu / sh\` (2 bytes): địa chỉ hiệu dụng **bắt buộc chia hết cho 2**.
+  - \`lb / lbu / sb\` (1 byte): mọi địa chỉ đều hợp lệ.
+- **Mở rộng dấu vs không dấu khi nạp:** \`lb / lh\` **Sign-Extend** (lặp lại bit dấu lên các bit cao); \`lbu / lhu\` **Zero-Extend** (điền \`0\` vào các bit cao).
+
+### 3. Stack (\`$sp\`) & Cơ chế Gọi hàm (\`jal\` / \`jr $ra\`)
+- Stack trong MIPS mọc từ **địa chỉ cao xuống địa chỉ thấp**:
+  - **Push 1 word:** \`addi $sp, $sp, -4\` rồi \`sw $reg, 0($sp)\`.
+  - **Pop 1 word:** \`lw $reg, 0($sp)\` rồi \`addi $sp, $sp, 4\`.
+- **Gọi hàm \`jal func\`:** Lưu \`$ra = PC + 4\` và nhảy \`PC = func\`.
+- **Trở về \`jr $ra\`:** Gán \`PC = $ra\`.
+
+### 4. Mẹo thao tác Bit & Nạp hằng số 32-bit
+- **Nạp số 32-bit \`0x12345678\`:** Bắt buộc **\`lui $t0, 0x1234\`** TRƯỚC rồi mới **\`ori $t0, $t0, 0x5678\`**!
+- **Xóa 16 bit cao (\`0xFFFFCA16 → 0x0000CA16\`):** Dùng \`andi $s0, $s0, 0xFFFF\` (vì \`andi\` mở rộng \`0\` ở 16 bit cao!).
+- **Đảo toàn bộ bit (NOT):** \`nor $s0, $s1, $zero\` hoặc \`nor $s0, $s1, $s1\`.`,
+      formulas: `### Công thức Địa chỉ & Tầm với Nhảy/Rẽ nhánh
+- **Tầm với rẽ nhánh có điều kiện (\`beq / bne\`):**
+$$\\text{Branch Range} = \\pm 2^{15}\\text{ lệnh} = \\pm 2^{17}\\text{ bytes tính từ } (\\text{PC} + 4)$$
+- **Vùng nhảy không điều kiện (\`j / jal\`):**
+$$\\text{Jump Segment} = 2^{26}\\text{ lệnh} = 2^{28}\\text{ bytes} = 256\\text{ MB (cố định 4 bit cao của PC+4)}$$
+- **Địa chỉ phần tử mảng nguyên 32-bit:**
+$$\\text{Addr}(A[i]) = \\text{Base} + 4 \\times i$$`,
+      exerciseTypes: [
+        {
+          name: 'Dạng 1: Đọc/Ghi Big-Endian vs Little-Endian (`lb/lbu/lh/lw/sw`) & Lỗi Căn biên (Alignment)',
+          tag: 'Chắc chắn có thi • Đề 201 CLC (Q9–10), Quiz 20–22',
+          method: '1. Tính địa chỉ hiệu dụng $\\text{EA} = \\text{Reg}[rs] + \\text{offset}$.\n2. **Kiểm tra căn biên TRƯỚC KHI ĐỌC:** `lw/sw` bắt buộc $\\text{EA} \\bmod 4 = 0$; `lh/lhu/sh` bắt buộc $\\text{EA} \\bmod 2 = 0$. Vi phạm ⇒ **Alignment Error (Lỗi thực thi)**!\n3. **Xếp thứ tự byte:** Big-Endian đặt MSB tại địa chỉ nhỏ nhất; Little-Endian đặt LSB tại địa chỉ nhỏ nhất.\n4. **Mở rộng lên 32 bit:** `lb/lh` **Sign-Extend** (nhìn chữ số Hex đầu tiên: `≥ 8` thì điền toàn `F`, `< 8` thì điền `0`); `lbu/lhu` luôn **Zero-Extend** (điền `0`).',
+          example: 'Bộ nhớ MIPS **Big-Endian** tại địa chỉ `8..15` chứa `0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0`, với `$s0 = 8`. Tìm kết quả: (a) `lb $t0, 6($s0)`, (b) `lh $t0, 6($s0)`, (c) `lw $t0, 6($s0)`.',
+          solution: '• Địa chỉ hiệu dụng $\\text{EA} = 8 + 6 = \\mathbf{14}$.\n• **(a) `lb $t0, 6($s0)`:** Đọc 1 byte tại `[14] = 0xDE` (`D = 1101₂`, bit dấu = `1`) ⇒ Sign-Extend thành **`0xFFFFFFDE`**.\n• **(b) `lh $t0, 6($s0)`:** $14 \\bmod 2 = 0$ (hợp lệ), Big-Endian đọc 2 byte `[14]=0xDE`, `[15]=0xF0` thành `0xDEF0` ⇒ Sign-Extend thành **`0xFFFFDEF0`**.\n• **(c) `lw $t0, 6($s0)`:** $14 \\bmod 4 = 2 \\neq 0$ ⇒ **Lỗi thực thi (Alignment Error)**!',
+          relatedExamId: 'quiz-q20-21-align'
+        },
+        {
+          name: 'Dạng 2: Dịch Mã C (Mảng, Vòng lặp, Thao tác Bit) ↔ Hợp ngữ MIPS',
+          tag: 'Rất hay thi • Đề 201 CLC (Q6–7), Slide Ch2',
+          method: '1. Truy cập mảng số nguyên 32-bit `A[i]`: dịch trái chỉ số `i` đi 2 bit (`sll $t0, $s3, 2` tương đương `× 4`), cộng vào địa chỉ nền `Base`, rồi `lw` / `sw`.\n2. Nạp hằng 32-bit bất kỳ: bắt buộc **`lui` trước, `ori` sau** (nếu làm ngược `lui` sẽ xóa sạch 16 bit thấp!).\n3. Mặt nạ bit: xóa bit dùng **`andi`** (nhớ `andi` Zero-Extend 16 bit cao nên `andi $s0, $s0, 0xFFFF` xóa sạch 16 bit cao!), bật bit dùng **`ori`**, đảo bit dùng **`nor $rd, $rs, $zero`**.',
+          example: '(a) Viết lệnh xóa 16 bit cao của `$s0 = 0xFFFFCA16` thành `0x0000CA16`.\n(b) Dịch câu lệnh C `A[i] = h + A[i]` sang MIPS biết `h` ở `$s2`, `i` ở `$s3`, địa chỉ nền mảng `A` ở `$s6`.',
+          solution: '• **(a)** Chỉ cần 1 lệnh duy nhất: **`andi $s0, $s0, 0xFFFF`** (vì `andi` mở rộng không 16 bit cao thành `0x0000FFFF`!).\n• **(b)**\n```mips\nsll  $t0, $s3, 2      # $t0 = 4 * i\nadd  $t0, $s6, $t0    # $t0 = &A[i]\nlw   $t1, 0($t0)      # $t1 = A[i]\nadd  $t1, $s2, $t1    # $t1 = h + A[i]\nsw   $t1, 0($t0)      # A[i] = $t1\n```',
+          relatedExamId: 'c201-07'
+        },
+        {
+          name: 'Dạng 3: Truy vết Gọi Thủ tục (`jal`, `jr $ra`) & Thao tác Ngăn xếp (`$sp`)',
+          tag: 'Rất hay thi • Đề 201 (Q28–30), Đề 201 CLC (Q8)',
+          method: '1. Khi gặp `jal func` tại địa chỉ `PC`: CPU đồng thời gán **`$ra = PC + 4`** và nhảy **`PC = func`**.\n2. Quy ước Stack mọc từ cao xuống thấp:\n   - **Mở khung Stack (Push $k$ words):** `addi $sp, $sp, -4k` rồi `sw` lần lượt vào `0($sp), 4($sp)...`.\n   - **Trả khung Stack (Pop $k$ words):** `lw` khôi phục các thanh ghi callee-saved (`$s0..$s7`, `$ra`) rồi `addi $sp, $sp, 4k`.\n3. Khi gặp `jr $ra`: gán `PC = $ra` quay về ngay lệnh đứng sau `jal`.',
+          example: 'Cho đoạn mã:\n`0x40000000: jal funcX`\n`0x40000004: addi $v0, $zero, 10`\n`0x4000000C: funcX: addi $sp, $sp, -4`\n`0x40000010: sw $s0, 0($sp)`\n`0x40000014: addi $a0, $a0, 1`\n`0x40000018: lw $s0, 0($sp)`\n`0x4000001C: addi $sp, $sp, 4`\n`0x40000020: jr $ra`\nTìm `$ra` và `PC` sau lệnh đầu tiên (`jal`) và `PC` sau lệnh cuối (`jr $ra`).',
+          solution: '• Sau lệnh `0x40000000: jal funcX`: **`$ra = 0x40000004`**, **`PC = 0x4000000C`**.\n• Cặp `addi $sp, -4 / sw` cất thanh ghi `$s0` vào Stack trước khi dùng và cặp `lw / addi $sp, +4` khôi phục lại `$s0` + `$sp`.\n• Sau lệnh `jr $ra`: CPU nhảy về **`PC = 0x40000004`** (`addi $v0, $zero, 10`).',
+          relatedExamId: 'exam201-q28-30-jal'
+        },
+        {
+          name: 'Dạng 4: Kiểm tra Tầm với Nhảy / Rẽ nhánh (`beq` vs `j`) & Xử lý Nhảy xa',
+          tag: 'Hay ra câu phân loại • Slide Ch2',
+          method: '1. `beq / bne` dùng offset 16-bit có dấu tính theo **word** ⇒ chỉ nhảy được trong phạm vi $\\pm 2^{15}\\text{ lệnh} = \\pm 128\\text{ KB}$ quanh `PC + 4`.\n2. `j / jal` dùng 26-bit word ⇒ nhảy được trong vùng **256 MB** có cùng **4 bit cao** với `PC + 4`.\n3. Nếu đích của `beq $s0, $s1, far` vượt quá $\\pm 128\\text{ KB}$, trình biên dịch tự đảo điều kiện thành:\n   `bne $s0, $s1, next` theo sau bởi `j far`.',
+          example: 'Lệnh `beq $t0, $t1, target` tại `PC = 0x00400000` có thể nhảy trực tiếp đến `target = 0x00440000` không? Nếu không, khắc phục thế nào?',
+          solution: '• Khoảng cách: `0x00440000 - 0x00400004 = 0x3FFFC ≈ 256 KB` (> giới hạn `+128 KB` của `beq`) ⇒ **KHÔNG thể** nhảy trực tiếp bằng 1 lệnh `beq`!\n• Cách khắc phục: đảo thành 2 lệnh:\n```mips\nbne $t0, $t1, skip\nj   target         # Cùng 4 bit cao 0x0 nên j nhảy tới được!\nskip:\n```',
+          relatedExamId: 'c201-06'
+        }
+      ]
+    },
+
+    'decoder': {
+      title: '3. Giải mã & Mã hóa Lệnh MIPS 32-bit (Chương 2 & 4)',
+      shortLabel: 'Giải mã lệnh 32-bit',
+      examTopics: ['decoder'],
+      theory: `### 1. Ba khuôn dạng lệnh chuẩn 32-bit của MIPS
+Mọi lệnh MIPS đều có chiều dài cố định đúng **32 bit (4 byte)** nhằm đơn giản hóa phần cứng nạp và giải mã:
+| Khuôn dạng | \`opcode\` \`[31:26]\` | Các trường bit còn lại \`[25:0]\` | Lệnh tiêu biểu |
+| :--- | :---: | :--- | :--- |
+| **R-type** | \`0x00\` (6b) | \`rs\` (5b) · \`rt\` (5b) · \`rd\` (5b) · \`shamt\` (5b) · \`funct\` (6b) | \`add, sub, and, or, slt, sll, srl, jr, mult, div\` |
+| **I-type** | 6 bit ≠ 0 | \`rs\` (5b) · \`rt\` (5b) · \`immediate\` (16 bit) | \`addi, andi, ori, lui, lw, sw, lb, lh, beq, bne\` |
+| **J-type** | \`0x02 / 0x03\` | \`address\` (26 bit) | \`j\` (\`0x02\`), \`jal\` (\`0x03\`) |
+
+### 2. Bảng mã Opcode / Funct hay ra thi nhất
+- **R-type (\`opcode = 0x00\`):** \`sll=0x00\`, \`srl=0x02\`, \`jr=0x08\`, \`mfhi=0x10\`, \`mflo=0x12\`, \`mult=0x18\`, \`div=0x1A\`, \`add=0x20\`, \`addu=0x21\`, \`sub=0x22\`, \`and=0x24\`, \`or=0x25\`, \`xor=0x26\`, \`nor=0x27\`, \`slt=0x2A\`.
+- **I-type:** \`beq=0x04\`, \`bne=0x05\`, \`addi=0x08\`, \`addiu=0x09\`, \`slti=0x0A\`, \`andi=0x0C\`, \`ori=0x0D\`, \`xori=0x0E\`, \`lui=0x0F\`, \`lb=0x20\`, \`lh=0x21\`, \`lw=0x23\`, \`sb=0x28\`, \`sh=0x29\`, \`sw=0x2B\`.
+- **J-type:** \`j=0x02\`, \`jal=0x03\`.
+
+### 3. Quy tắc mở rộng Immediate 16-bit & Lệnh giả (Pseudo-instructions)
+- **Sign-Extend (Mở rộng dấu):** \`addi, addiu, slti, lw, sw, lb, lh, beq, bne\`.
+- **Zero-Extend (Mở rộng không):** \`andi, ori, xori\` (16 bit cao luôn điền \`0\`).
+- **\`nop\` (\`0x00000000\`):** Chính là lệnh \`sll $zero, $zero, 0\` (KHÔNG phải \`add $zero, $zero, $zero\` vì \`add\` có \`funct = 0x20\`!).
+- **Lệnh giả phổ biến:**
+  - \`li $t0, 10\` $\\rightarrow$ \`addi $t0, $zero, 10\` hoặc \`ori $t0, $zero, 10\`.
+  - \`move $t0, $t1\` $\\rightarrow$ \`add $t0, $t1, $zero\`.
+  - \`blt $t0, $s1, loop\` $\\rightarrow$ \`slt $at, $t0, $s1\` + \`bne $at, $zero, loop\`.
+  - \`la $s0, label\` $\\rightarrow$ \`lui $at, upper\` + \`ori $s0, $at, lower\` (chiếm **2 từ lệnh = 8 byte**!).`,
+      formulas: `### Công thức Mã hóa & Giải mã
+- **Ghép từ máy 32-bit R-type:**
+$$\\text{Word}_R = (\\text{op} \\ll 26) \\mid (rs \\ll 21) \\mid (rt \\ll 16) \\mid (rd \\ll 11) \\mid (\\text{shamt} \\ll 6) \\mid \\text{funct}$$
+- **Immediate cho lệnh rẽ nhánh (\`beq / bne\`):**
+$$\\text{imm}_{16} = \\frac{\\text{TargetAddr} - (\\text{PC} + 4)}{4} \\quad \\in [-32768,\\; +32767]$$
+- **Trường 26-bit cho lệnh nhảy (\`j / jal\`):**
+$$\\text{addr}_{26} = (\\text{TargetAddr} \\gg 2) \\;\\&\\; \\texttt{0x03FFFFFF}$$`,
+      exerciseTypes: [
+        {
+          name: 'Dạng 1: Mã hóa Lệnh Hợp ngữ MIPS → Mã máy 32-bit (R-type, I-type, J-type)',
+          tag: 'Rất hay thi • Quiz 26–28, Ôn tập Ch2',
+          method: '1. Xác định khuôn dạng lệnh (`R`, `I`, hay `J`) và tra mã `opcode` (6 bit) + `funct` (6 bit nếu R-type).\n2. **Cẩn thận thứ tự thanh ghi trong mã máy khác cú pháp hợp ngữ:**\n   - R-type `add $rd, $rs, $rt` ⇒ mã máy sắp: `opcode | rs | rt | rd | shamt | funct`.\n   - I-type `lw $rt, imm($rs)` hoặc `addi $rt, $rs, imm` ⇒ mã máy sắp: `opcode | rs | rt | imm16`.\n   - Riêng `beq $rs, $rt, offset` giữ đúng thứ tự `rs` trước `rt`.\n3. Nếu `imm` là **số âm** (VD `-32`), đổi sang **bù 2 16-bit** rồi nhóm 4 bit một thành 8 chữ số Hex.',
+          example: 'Chuyển hai lệnh sau sang mã máy Hex 32-bit: (a) `add $t0, $s1, $s2` và (b) `lw $t0, -32($s1)`.',
+          solution: '• **(a) `add $t0, $s1, $s2` (R-type):** `op=0 (000000)`, `rs=$s1=17 (10001)`, `rt=$s2=18 (10010)`, `rd=$t0=8 (01000)`, `shamt=0 (00000)`, `funct=32 (100000)`.\n  Ghép 32-bit: `0000_0010_0011_0010_0100_0000_0010_0000₂` = **`0x02324020`**.\n• **(b) `lw $t0, -32($s1)` (I-type):** `op=35 (100011)`, `rs=$s1=17 (10001)`, `rt=$t0=8 (01000)`, `imm = -32 = 0xFFE0` (`1111_1111_1110_0000₂`).\n  Ghép 32-bit: `1000_1110_0010_1000_1111_1111_1110_0000₂` = **`0x8E28FFE0`**.',
+          relatedExamId: 'quiz-q28-lw'
+        },
+        {
+          name: 'Dạng 2: Giải mã ngược từ Hex 32-bit → Hợp ngữ & Tính địa chỉ đích `beq` / `j`',
+          tag: 'Cực hay thi • Test 115 (Q13–16), Ôn tập 1.1',
+          method: '1. Đổi 8 ký tự Hex → 32 bit nhị phân.\n2. Đọc **6 bit đầu `[31:26]`** để nhận diện khuôn dạng:\n   - `000000` (0) → **R-type**: đọc 6 bit cuối `funct` để biết tên lệnh (`0x20=add, 0x22=sub, 0x18=mult, 0x00=sll...`).\n   - `000010` (`0x02`) → `j`; `000011` (`0x03`) → `jal` (**J-type**).\n   - Các mã khác → **I-type** (`0x04=beq, 0x05=bne, 0x08=addi, 0x23=lw, 0x2B=sw...`).\n3. Tính địa chỉ nhảy:\n   - `beq / bne`: $\\text{Target} = (\\text{PC} + 4) + (\\text{SignExt}(\\text{imm}_{16}) \\times 4)$.\n   - `j / jal`: lấy **4 bit cao của `PC + 4`** ghép `addr26` ghép `00₂`.',
+          example: 'Giải mã lệnh `0x124BFFFC` nằm tại `PC = 0x00400000` và tính địa chỉ đích nếu rẽ nhánh thành công.',
+          solution: '• Nhị phân: `000100 | 10010 | 01011 | 1111_1111_1111_1100₂`.\n• `opcode = 000100₂ = 4` ⇒ lệnh **`beq`** (I-type).\n• `rs = 18 ($s2)`, `rt = 11 ($t3)`, `imm16 = 0xFFFC = -4` (số bù 2 âm!).\n• Lệnh hợp ngữ: **`beq $s2, $t3, -4`**.\n• Địa chỉ đích: $\\text{Target} = (\\texttt{0x00400000} + 4) + (-4 \\times 4) = \\texttt{0x00400004} - 16 = \\texttt{0x003FFFF4}$!',
+          relatedExamId: 'test115-q13-16'
+        },
+        {
+          name: 'Dạng 3: Phân biệt Lệnh thật vs Lệnh giả (Pseudo-instructions) & Bản chất `nop`',
+          tag: 'Hay ra câu bẫy lý thuyết • Test 115, Đề 201',
+          method: '1. Ghi nhớ các lệnh giả KHÔNG có trong phần cứng MIPS (Assembler sẽ tự dịch thành 1 hoặc 2 lệnh thật dùng thanh ghi `$at`):\n   - 1 lệnh thật: `move $t0, $t1` → `add $t0, $t1, $zero`; `li $t0, 10` → `addi/ori $t0, $zero, 10`; `nop` (`0x00000000`) → **`sll $zero, $zero, 0`**.\n   - 2 lệnh thật (8 byte): `la $s0, label` → `lui $at, upper` + `ori $s0, $at, lower`; `blt $t0, $t1, L` → `slt $at, $t0, $t1` + `bne $at, $zero, L`.\n2. Khi đếm số lệnh hoặc tính địa chỉ nhãn, luôn bung hết lệnh giả thành lệnh thật trước khi cộng `4 byte / lệnh`!',
+          example: 'Tại sao mã máy `0x00000000` tương ứng với `nop`, và đoạn code gồm `la $s0, arr` theo sau bởi `blt $t0, $t1, loop` chiếm bao nhiêu byte bộ nhớ?',
+          solution: '• Với `0x00000000`: `opcode = 0` (R-type), `rs=rt=rd=shamt=0`, **`funct = 0`** ⇒ tra bảng R-type đó là lệnh **`sll $zero, $zero, 0`** (dịch `$zero` đi 0 bit rồi ghi lại vào `$zero`, không làm đổi bất kỳ trạng thái CPU nào!).\n• `la $s0, arr` bung thành **2 lệnh** (`lui` + `ori`), `blt` bung thành **2 lệnh** (`slt` + `bne`) ⇒ tổng cộng **4 lệnh thật = 16 byte**!',
+          relatedExamId: 'test115-q37-nop'
+        }
+      ]
+    },
+
+    'ieee754': {
+      title: '4. Số học Máy tính & Chuẩn Số thực IEEE 754 (Chương 3)',
+      shortLabel: 'IEEE 754 & Số học (Ch3)',
+      examTopics: ['ieee754'],
+      theory: `### 1. Số nguyên Bù 2 & Quy tắc Tràn số (Overflow — Ch3 Slide 4–6)
+| Phép toán | Toán hạng A | Toán hạng B | Điều kiện xảy ra **Overflow** |
+| :--- | :---: | :---: | :--- |
+| \`A + B\` | Dương (+) | Dương (+) | Kết quả có bit dấu = \`1\` (Âm) |
+| \`A + B\` | Âm (−) | Âm (−) | Kết quả có bit dấu = \`0\` (Dương) |
+| \`A + B\` | Khác dấu | Khác dấu | **Không bao giờ tràn số** |
+| \`A − B\` | Dương (+) | Âm (−) | Kết quả có bit dấu = \`1\` (Âm) |
+| \`A − B\` | Âm (−) | Dương (+) | Kết quả có bit dấu = \`0\` (Dương) |
+| \`A − B\` | Cùng dấu | Cùng dấu | **Không bao giờ tràn số** |
+
+- **Xử lý tràn số trong MIPS:** \`add, addi, sub\` phát sinh **Overflow Exception** (lưu PC vào thanh ghi \`EPC\`, lấy bằng \`mfc0\`); còn \`addu, addiu, subu\` **bỏ qua tràn số** (ngôn ngữ C dùng nhóm lệnh này).
+
+### 2. Phép Nhân, Chia Phần cứng & Thanh ghi \`HI / LO\` (Slide 7–19)
+- **Dấu tích:** $\\text{Sign}(A \\times B) = \\text{Sign}(A) \\oplus \\text{Sign}(B)$ (**XOR**).
+- **Nhân dịch bit (Shift-Add Multiplier):** Nhân 2 số $n$-bit cho tích $2n$-bit sau đúng $n$ vòng lặp: nếu bit LSB \`m0 = 1\` thì \`Product += Multiplicand\`, rồi dịch trái \`Multiplicand\` 1 bit và dịch phải \`Multiplier\` 1 bit.
+- **Chia phục hồi (Restoring Division):** Lấy \`Remainder − Divisor\`; nếu \`≥ 0\` dịch trái \`Quotient\` chèn \`1\`, ngược lại cộng lại \`Divisor\` (phục hồi \`Remainder\`) và dịch trái \`Quotient\` chèn \`0\`, sau đó dịch phải \`Divisor\`.
+- **Lệnh MIPS:** \`mult / multu\` lưu 64-bit vào \`{HI, LO}\`; \`div / divu\` lưu **Thương vào \`LO\`** và **Số dư vào \`HI\`**. Dùng \`mfhi\` / \`mflo\` để đọc ra.
+
+### 3. Chuẩn Số thực IEEE 754 (Single 32-bit & Double 64-bit)
+| Chuẩn | Sign ($S$) | Exponent ($E$) | Fraction ($F$) | **Bias** |
+| :--- | :---: | :---: | :---: | :---: |
+| **Single Precision (32-bit)** | 1 bit \`[31]\` | 8 bit \`[30:23]\` | 23 bit \`[22:0]\` | **127** |
+| **Double Precision (64-bit)** | 1 bit \`[63]\` | 11 bit \`[62:52]\` | 52 bit \`[51:0]\` | **1023** |
+
+- **Các trường hợp đặc biệt của trường Exponent:**
+  - $E = 0$ và $F = 0$ $\\Rightarrow$ **Zero** ($\\pm 0.0$).
+  - $E = 0$ và $F \\neq 0$ $\\Rightarrow$ **Denormalized** (số siêu nhỏ dưới chuẩn).
+  - $E = \\text{all } 1$ (\`255\` hoặc \`2047\`) và $F = 0$ $\\Rightarrow$ **Vô cực ($\\pm\\infty$)**.
+  - $E = \\text{all } 1$ và $F \\neq 0$ $\\Rightarrow$ **NaN (Not a Number)** — ví dụ 64-bit \`0x7FFF7FFF7FFF7FFF\`.
+- **Quy ước MIPS Coprocessor 1 (Số thực):** Có 32 thanh ghi 32-bit \`$f0..$f31\`. Số thực chính xác kép (\`.d\`) **bắt buộc dùng cặp thanh ghi bắt đầu bằng số CHẴN** (\`$f0, $f2, $f4...\`). Lệnh nạp/lưu số thực là \`lwc1 / swc1 / ldc1 / sdc1\` (KHÔNG dùng \`lw\` với \`$f0\`!).`,
+      formulas: `### Công thức Số học & IEEE 754
+- **Miền giá trị số nguyên bù 2 ($n$-bit):**
+$$[-2^{n-1},\\; 2^{n-1} - 1]$$
+- **Giá trị số thực chuẩn hóa IEEE 754:**
+$$\\text{Value} = (-1)^S \\times (1 + \\text{Fraction}) \\times 2^{(\\text{Exponent} - \\text{Bias})}$$
+- **Đổi dấu số thực 32-bit IEEE 754 (chỉ lật bit dấu MSB 31):**
+$$X_{\\text{neg}} = X \\oplus \\texttt{0x80000000}$$`,
+      exerciseTypes: [
+        {
+          name: 'Dạng 1: Cộng/Trừ Số nguyên Bù 2 & Kiểm tra Tràn số (Overflow)',
+          tag: 'Hay thi • Slide Ch3 (4–6), Quiz Ch3',
+          method: '1. Kiểm tra miền biểu diễn số bù 2 $n$-bit: $[-2^{n-1},\\; 2^{n-1} - 1]$ (8-bit: `[-128, +127]`).\n2. **Mẹo kiểm tra nhanh Overflow không cần nhớ bảng:**\n   - Cộng 2 số **cùng dấu** mà ra kết quả **ngược dấu** ⇒ **Overflow** (cộng 2 số khác dấu KHÔNG BAO GIỜ tràn).\n   - Trừ `A - B`: viết thành `A + (-B)` rồi áp dụng quy tắc cộng (trừ 2 số cùng dấu KHÔNG BAO GIỜ tràn).\n   - Quy tắc phần cứng: $\\text{Overflow} = C_{\\text{in, MSB}} \\oplus C_{\\text{out, MSB}}$.\n3. Nhớ: `add/sub/addi` báo ngoại lệ Overflow; `addu/subu/addiu` bỏ qua tràn số.',
+          example: 'Với số nguyên bù 2 **8-bit**, kiểm tra phép tính nào gây tràn số: (a) `(+80) + (+60)` và (b) `(-90) - (-40)`.',
+          solution: '• **(a) `(+80) + (+60)`:** `0101_0000₂ + 0011_1100₂ = 1000_1100₂` (`-116`!). Cộng 2 số dương ra kết quả bit dấu `1` (âm), tổng thật `+140 > 127` ⇒ **CÓ OVERFLOW**!\n• **(b) `(-90) - (-40) = -50`:** Trừ 2 số cùng dấu (nằm gọn trong `[-128, 127]`) ⇒ **KHÔNG tràn số**.',
+          relatedExamId: 'exam201clc-q11-12-div'
+        },
+        {
+          name: 'Dạng 2: Nhân Shift-Add, Chia Phục hồi (Restoring Division) & Thanh ghi `HI / LO`',
+          tag: 'Rất hay thi • Đề 201 CLC (Q11–12), Slide Ch3',
+          method: '1. **Lệnh MIPS:**\n   - `mult $s1, $s2`: tích 64-bit lưu vào `{HI, LO}` (`HI` = 32 bit cao, `LO` = 32 bit thấp).\n   - `div $s1, $s2`: **Thương (Quotient) → `LO`** (`mflo`), **Số dư (Remainder) → `HI`** (`mfhi`). *Mẹo nhớ: L**O** = Qu**o**tient, H**I** = Rema**i**nder!*\n2. **Thuật toán Shift-Add $n$-bit:** lặp $n$ bước — nếu `Multiplier[0] == 1` thì `Product += Multiplicand`; sau đó dịch trái `Multiplicand` 1 bit, dịch phải `Multiplier` 1 bit.\n3. **Chia phục hồi $n$-bit:** lặp $n+1$ bước — thử `Rem = Rem - Div`; nếu `Rem ≥ 0` thì dịch trái `Q` nhét `1`, nếu `Rem < 0` thì cộng trả `Div` và dịch trái `Q` nhét `0`; cuối bước dịch phải `Div` 1 bit.',
+          example: 'Sau đoạn lệnh:\n`addi $t0, $zero, 7`\n`addi $t1, $zero, 2`\n`div $t0, $t1`\n`mfhi $s0`\n`mflo $s1`\nTìm giá trị `$s0`, `$s1` và kết quả chạy tay phép nhân 4-bit `2 × 3` (`0010 × 0011`).',
+          solution: '• Với `div 7, 2`: thương $7 \\div 2 = 3$ (lưu ở `LO`), dư $1$ (lưu ở `HI`) ⇒ **`$s0 = 1`** (`mfhi`), **`$s1 = 3`** (`mflo`).\n• Nhân 4-bit `0010 × 0011`:\n  - Vòng 1 (`m0=1`): `P = 0000_0010` (`2`), `Mcand → 0100`, `Mplier → 0001`.\n  - Vòng 2 (`m0=1`): `P = 0000_0010 + 0000_0100 = 0000_0110` (`6`), `Mcand → 1000`, `Mplier → 0000`.\n  - Vòng 3–4 (`m0=0`): giữ nguyên ⇒ **`P = 0000_0110₂ = 6`**.',
+          relatedExamId: 'c201-11'
+        },
+        {
+          name: 'Dạng 3: Chuyển đổi Số thực ↔ Chuẩn IEEE 754 (32/64-bit) & Trường hợp Đặc biệt',
+          tag: 'Chắc chắn có thi • Đề 201 CLC (Q13–14), Đề 201 (Q23–25), Test 115',
+          method: '1. **Thập phân → IEEE 754 (32-bit, Bias = 127):**\n   - Xác định bit dấu $S$ (`0` dương, `1` âm).\n   - Đổi trị tuyệt đối sang nhị phân (phần nguyên chia 2, phần thập phân nhân 2).\n   - Chuẩn hóa dạng $1.\\text{Fraction} \\times 2^e$ ⇒ tính $E = e + 127$ (8 bit) và lấy 23 bit sau dấu chấm làm `Fraction`.\n2. **IEEE 754 → Thập phân:** Tách `S (1b) | E (8b) | F (23b)` (hoặc `1 | 11 | 52` cho 64-bit). Kiểm tra ngoại lệ trước: `E = all 1` + `F = 0` → `±∞`; `E = all 1` + `F ≠ 0` → **`NaN`**; ngược lại áp dụng $(-1)^S (1 + F) \\times 2^{E - \\text{Bias}}$.\n3. **Đổi dấu nhanh số thực 32-bit:** Chỉ cần XOR bit dấu với `0x80000000`!',
+          example: '(a) Biểu diễn `12.625` sang IEEE 754 Single Precision (Hex).\n(b) Giải mã `0x40C80000` sang thập phân và nhận diện số 64-bit `0x7FFF7FFF7FFF7FFF`.',
+          solution: '• **(a) `12.625`:** $12 = 1100_2$, $0.625 = 0.5 + 0.125 = 0.101_2$ ⇒ $1100.101_2 = 1.100101_2 \\times 2^3$.\n  - $S = 0$, $E = 3 + 127 = 130 = 10000010_2$, $F = 100101000..._2$.\n  - Ghép 32-bit: `0100_0001_0100_1010_0000_0000_0000_0000₂` = **`0x414A0000`**.\n• **(b) `0x40C80000`:** `0 | 10000001 (129) | 100100...` ⇒ $e = 129 - 127 = 2$, $1 + F = 1 + 0.5 + 0.0625 = 1.5625$ ⇒ $1.5625 \\times 2^2 = \\mathbf{6.25}$.\n• **`0x7FFF7FFF7FFF7FFF` (64-bit):** `S = 0`, 11 bit `E = 111_1111_1111₂ (0x7FF)` và `F ≠ 0` ⇒ **`NaN` (Not a Number)**!',
+          relatedExamId: 'exam201clc-q13-14'
+        },
+        {
+          name: 'Dạng 4: Cộng / Nhân Số thực IEEE 754 bằng tay & Quy ước Coprocessor 1',
+          tag: 'Hay thi • Slide Ch3 (29–35), Đề 201 CLC (Q15)',
+          method: '1. **4 bước Cộng số thực IEEE 754:**\n   - Bước 1 (*Align*): Đưa số có mũ nhỏ hơn về cùng mũ với số lớn hơn bằng cách dịch phải phần định trị (*significand*).\n   - Bước 2 (*Add*): Cộng/trừ 2 phần định trị.\n   - Bước 3 (*Normalize*): Dịch trái/phải và chỉnh lại số mũ để trở về dạng $1.xxx \\times 2^e$, kiểm tra Overflow/Underflow.\n   - Bước 4 (*Round*): Làm tròn (dùng Guard/Round/Sticky bit nếu cần).\n2. **Quy ước MIPS Coprocessor 1:** Thanh ghi `$f0..$f31`; độ chính xác kép (`.d`) **chỉ dùng cặp thanh ghi chẵn** (`$f0, $f2...`); lệnh số thực **không có dạng immediate** (như `addi.s` không tồn tại vì không đủ chỗ biểu diễn hằng thực 32-bit trong lệnh 32-bit!).',
+          example: 'Thực hiện phép cộng nhị phân chuẩn IEEE 754 cho `0.5 + (-0.4375)` theo đủ 4 bước.',
+          solution: '• Đổi nhị phân chuẩn hóa: $0.5 = 1.000_2 \\times 2^{-1}$; $-0.4375 = -7/16 = -1.110_2 \\times 2^{-2}$.\n• **Bước 1 (Căn mũ về $2^{-1}$):** $-1.110_2 \\times 2^{-2} = -0.111_2 \\times 2^{-1}$.\n• **Bước 2 (Cộng định trị):** $(1.000_2 - 0.111_2) \\times 2^{-1} = 0.001_2 \\times 2^{-1}$.\n• **Bước 3 (Chuẩn hóa):** Dịch trái 3 bit ⇒ $1.000_2 \\times 2^{-4} = +0.0625$ (chính xác, không cần làm tròn)!',
+          relatedExamId: 'c201-15'
+        }
+      ]
+    },
+
     'single-cycle': {
-      title: '1. Chu kỳ CPU & Single-Cycle Datapath (Chương 4)',
+      title: '5. Chu kỳ CPU & Single-Cycle Datapath (Chương 4)',
       shortLabel: 'Single-Cycle CPU (Ch4)',
       examTopics: ['single-cycle'],
       theory: `### 1. Tổng quan Kiến trúc Đơn chu kỳ (Single-Cycle)
@@ -100,8 +388,64 @@ $$T_R = T_{\\text{IMem}} + T_{\\text{Regs}} + T_{\\text{Mux}} + T_{\\text{ALU}} 
       ]
     },
 
+    'timing': {
+      title: '6. Critical Path & So sánh Hiệu suất Kiến trúc (Chương 4)',
+      shortLabel: 'Critical Path & Timing',
+      examTopics: ['timing'],
+      theory: `### 1. So sánh 3 Kiến trúc Bộ xử lý MIPS (Ôn tập CO2008 Trang 12)
+| Tiêu chí | **Single-Cycle** | **Multi-Cycle** | **5-Stage Pipeline** |
+| :--- | :--- | :--- | :--- |
+| **Chu kỳ xung nhịp ($T_c$)** | Rất dài ($= T_{lw}$) | Ngắn ($= \\max$ 5 tầng) | Ngắn ($= \\max$ 5 tầng) |
+| **CPI lý tưởng** | Đúng bằng \`1\` | Biến thiên (\`3.5 – 4.5\`) | Tiệm cận \`1\` (khi $N \\to \\infty$) |
+| **Số chu kỳ mỗi loại lệnh** | Mọi lệnh = 1 ck dài | Load=5, Store=4, ALU=4, Branch=3, Jump=2 | 1 lệnh hoàn thành / 1 ck (lệnh đầu 5 ck) |
+| **Ưu / Nhược điểm** | Đơn giản nhưng lãng phí thời gian cho lệnh nhanh | Tiết kiệm phần cứng, dùng chung 1 RAM & 1 ALU | Thông lượng cao nhất, nhưng sinh Hazards & cần Pipeline Registers |
+
+### 2. Tại sao Pipeline thực tế không đạt Speedup bằng đúng 5×?
+1. **Các công đoạn không cân bằng (Unbalanced stages):** Xung nhịp bị kìm bởi tầng chậm nhất (VD: IF=200, ID=100, EX=200, MEM=200, WB=100 ⇒ $T_{single} = 800\\text{ ps}$, $T_{pipe} = 200\\text{ ps}$ ⇒ tối đa chỉ đạt $800/200 = \\mathbf{4\\times}$ thay vì $5\\times$).
+2. **Chi phí nạp đầy & xả cạn đường ống (Fill & Drain):** Chương trình ít lệnh $N$ nhỏ chịu ảnh hưởng bởi $(k - 1) = 4$ chu kỳ đầu.
+3. **Hazards (Stall & Flush)** và **độ trễ thanh ghi đường ống (Pipeline Register Overhead)**.
+
+> ⚠ **Ghi nhớ vàng (Slide 30):** Cải tiến 1 khối phần cứng trong Single-Cycle **chỉ** làm chương trình chạy nhanh hơn nếu khối đó nằm trên **Critical Path của lệnh dài nhất** (\`lw\`) — ví dụ giảm độ trễ Data Memory từ 240ps xuống 220ps sẽ rút ngắn $T_{clock}$ cho TOÀN BỘ chương trình kể cả khi đoạn code không có lệnh \`lw\` (Đề 201 Câu 16)!`,
+      formulas: `### Bộ công thức Thời gian & Speedup
+- **Chu kỳ & Tần số cực đại:**
+$$T_{\\text{single}} = \\max(T_{lw},\\; T_{sw},\\; T_R,\\; T_{beq},\\; T_j) \\qquad T_{\\text{pipe}} = T_{\\text{multi}} = \\max(T_{\\text{IF}}, T_{\\text{ID}}, T_{\\text{EX}}, T_{\\text{MEM}}, T_{\\text{WB}})$$
+$$f_{\\max}\\;(\\text{GHz}) = \\frac{1000}{T_{\\text{clock}}\\;(\\text{ps})}$$
+- **Thời gian thực thi $N$ lệnh (không stall):**
+$$T_{\\text{exec, single}} = N \\times T_{\\text{single}} \\qquad T_{\\text{exec, multi}} = N \\times \\text{CPI}_{\\text{multi}} \\times T_{\\text{multi}}$$
+$$T_{\\text{exec, pipe}} = (k + N - 1) \\times T_{\\text{pipe}}$$
+- **Hệ số tăng tốc (Speedup):**
+$$\\text{Speedup}_{\\text{pipe / single}} = \\frac{N \\times T_{\\text{single}}}{(k + N - 1) \\times T_{\\text{pipe}}} \\xrightarrow{N \\to \\infty} \\frac{T_{\\text{single}}}{T_{\\text{pipe}}}$$
+$$\\text{CPI}_{\\text{multi}} = 5\\cdot f_{\\text{load}} + 4\\cdot f_{\\text{store}} + 4\\cdot f_{\\text{ALU}} + 3\\cdot f_{\\text{branch}} + 2\\cdot f_{\\text{jump}}$$`,
+      exerciseTypes: [
+        {
+          name: 'Dạng 1: Tính Critical Path, Chu kỳ Single-Cycle ($T_{\\text{single}}$) & Tần số cực đại ($f_{\\max}$)',
+          tag: 'Cực hay thi • Đề 151, Đề 201, Slide 25',
+          method: '1. Đọc bảng độ trễ từng khối (`IMem, Regs, Mux, ALU, DMem, Add, SE, SL2`). Các khối không được liệt kê (như dây nối, PC, cổng AND) mặc định độ trễ = `0`.\n2. Cộng độ trễ nối tiếp dọc đường đi dài nhất của từng lệnh; **lưu ý lệnh `lw` đi qua `Regs` 2 lần** (đọc ở ID + ghi ở WB) và thường là lệnh dài nhất quyết định $T_{\\text{single}}$.\n3. Đổi sang tần số cực đại: $f_{\\max}\\;(\\text{GHz}) = \\frac{1000}{T_c\\;(\\text{ps})}$ hoặc $\\frac{1}{T_c\\;(\\text{ns})}$.\n4. **Bẫy hay gặp:** Giảm độ trễ 1 khối nằm trên Critical Path của `lw` (như `DMem`) sẽ **tăng tốc toàn bộ CPU** ngay cả khi đoạn code không có `lw`!',
+          example: 'Cho độ trễ: `IMem = 200ps`, `Regs = 100ps`, `ALU = 150ps`, `DMem = 250ps`, `Mux = 20ps` (các khối khác = 0). Tính $T_{lw}$, $T_{add}$, $T_{\\text{single}}$ và $f_{\\max}$.',
+          solution: '• $T_{lw} = T_{\\text{IMem}} + T_{\\text{Regs}} + T_{\\text{Mux}} + T_{\\text{ALU}} + T_{\\text{DMem}} + T_{\\text{Mux}} + T_{\\text{Regs}} = 200 + 100 + 20 + 150 + 250 + 20 + 100 = \\mathbf{840\\text{ ps}}$.\n• $T_{add} = 200 + 100 + 20 + 150 + 20 + 100 = 590\\text{ ps}$.\n• Vì chu kỳ Single-Cycle phải đáp ứng lệnh chậm nhất: $T_{\\text{single}} = \\mathbf{840\\text{ ps}}$ ⇒ $f_{\\max} = \\frac{1000}{840} \\approx \\mathbf{1.19\\text{ GHz}}$.',
+          relatedExamId: 'exam151-q4-6'
+        },
+        {
+          name: 'Dạng 2: Chu kỳ Pipeline ($T_{\\text{pipe}}$), Thời gian thực thi $N$ lệnh & Speedup',
+          tag: 'Rất hay thi • Đề 201 CLC (Q17), Test 115 (Q38)',
+          method: '1. Chu kỳ Pipeline bị chặn bởi **công đoạn chậm nhất**: $T_{\\text{pipe}} = \\max(T_{\\text{IF}}, T_{\\text{ID}}, T_{\\text{EX}}, T_{\\text{MEM}}, T_{\\text{WB}})$ (cộng thêm trễ thanh ghi đường ống nếu đề cho).\n2. Tính thời gian chạy $N$ lệnh (không stall): Single-Cycle = $N \\times T_{\\text{single}}$; Pipeline = $(5 + N - 1) \\times T_{\\text{pipe}}$.\n3. Khi $N \\to \\infty$, Speedup lý tưởng $= T_{\\text{single}} / T_{\\text{pipe}}$ (chỉ bằng đúng $5\\times$ khi cả 5 tầng cân bằng hoàn hảo!).',
+          example: 'Cho 5 công đoạn: `IF = 200ps`, `ID = 150ps`, `EX = 200ps`, `MEM = 200ps`, `WB = 150ps`. Tính tần số Pipeline, Latency của 1 lệnh và Speedup so với Single-Cycle khi chạy $N = 100$ lệnh và $N \\to \\infty$.',
+          solution: '• $T_{\\text{single}} = 200+150+200+200+150 = 900\\text{ ps}$.\n• $T_{\\text{pipe}} = \\max(200, 150, 200, 200, 150) = \\mathbf{200\\text{ ps}}$ ⇒ $f_{\\text{pipe}} = 1000/200 = \\mathbf{5\\text{ GHz}}$.\n• **Latency 1 lệnh trên Pipeline** = $5 \\times 200 = \\mathbf{1000\\text{ ps}}$ (chậm hơn Single-Cycle `900ps`, nhưng Throughput cao hơn!).\n• Với $N = 100$: $\\text{Speedup} = \\frac{100 \\times 900}{(5 + 100 - 1) \\times 200} = \\frac{90000}{20800} \\approx \\mathbf{4.33\\times}$.\n• Khi $N \\to \\infty$: $\\text{Speedup}_{\\max} = \\frac{900}{200} = \\mathbf{4.5\\times}$.',
+          relatedExamId: 'exam201clc-q17'
+        },
+        {
+          name: 'Dạng 3: So sánh Single-Cycle vs Multi-Cycle vs Pipeline theo tỉ lệ nhóm lệnh',
+          tag: 'Hay thi tổng hợp • Ôn tập CO2008 (Bài 2.6–3.3)',
+          method: '1. Nhớ số chu kỳ chuẩn của kiến trúc **Multi-Cycle**: `lw = 5`, `sw = 4`, `R-type/ALU = 4`, `beq = 3`, `j = 2`.\n2. Tính $\\text{CPI}_{\\text{multi}} = \\sum (f_i \\times \\text{Cycles}_i)$.\n3. So sánh bằng tổng thời gian: $T_{\\text{exec}} = N \\times \\text{CPI} \\times T_{\\text{clock}}$ (với Multi-Cycle và Pipeline có cùng $T_{\\text{clock}} = \\max$ độ trễ 5 tầng).',
+          example: 'Một chương trình có 150 lệnh gồm: 50% ALU, 25% `beq`, 15% `lw`, 10% `sw`. Độ trễ mỗi tầng đều 200ps (riêng ALU 150ps). So sánh tốc độ Pipeline (không stall) so với Multi-Cycle.',
+          solution: '• $\\text{CPI}_{\\text{multi}} = 0.50 \\times 4 + 0.25 \\times 3 + 0.15 \\times 5 + 0.10 \\times 4 = 2.0 + 0.75 + 0.75 + 0.40 = \\mathbf{3.9}$.\n• Cả 2 kiến trúc cùng có $T_{\\text{clk}} = \\max = 200\\text{ ps}$.\n• Multi-Cycle cần: $150 \\times 3.9 = 585\\text{ chu kỳ}$. Pipeline cần: $5 + 150 - 1 = 154\\text{ chu kỳ}$.\n• $\\text{Speedup} = \\frac{585}{154} \\approx \\mathbf{3.80\\times}$!',
+          relatedExamId: 'e201-11'
+        }
+      ]
+    },
+
     'pipeline': {
-      title: '2. Pipeline 5 tầng, Hazards & Forwarding (Chương 4)',
+      title: '7. Pipeline 5 tầng, Hazards & Forwarding (Chương 4)',
       shortLabel: 'Pipeline & Forwarding (Ch4)',
       examTopics: ['pipeline', 'forwarding'],
       theory: `### 1. Nguyên lý Đường ống (Pipelining — Slide 26–38)
@@ -183,125 +527,8 @@ $$\\text{CPI}_{\\text{pipe}} = \\frac{\\text{Total Cycles}}{N} \\qquad \\text{Sp
       ]
     },
 
-    'decoder': {
-      title: '3. Giải mã & Mã hóa Lệnh MIPS 32-bit (Chương 2 & 4)',
-      shortLabel: 'Giải mã lệnh 32-bit',
-      examTopics: ['decoder'],
-      theory: `### 1. Ba khuôn dạng lệnh chuẩn 32-bit của MIPS
-Mọi lệnh MIPS đều có chiều dài cố định đúng **32 bit (4 byte)** nhằm đơn giản hóa phần cứng nạp và giải mã:
-| Khuôn dạng | \`opcode\` \`[31:26]\` | Các trường bit còn lại \`[25:0]\` | Lệnh tiêu biểu |
-| :--- | :---: | :--- | :--- |
-| **R-type** | \`0x00\` (6b) | \`rs\` (5b) · \`rt\` (5b) · \`rd\` (5b) · \`shamt\` (5b) · \`funct\` (6b) | \`add, sub, and, or, slt, sll, srl, jr, mult, div\` |
-| **I-type** | 6 bit ≠ 0 | \`rs\` (5b) · \`rt\` (5b) · \`immediate\` (16 bit) | \`addi, andi, ori, lui, lw, sw, lb, lh, beq, bne\` |
-| **J-type** | \`0x02 / 0x03\` | \`address\` (26 bit) | \`j\` (\`0x02\`), \`jal\` (\`0x03\`) |
-
-### 2. Bảng mã Opcode / Funct hay ra thi nhất
-- **R-type (\`opcode = 0x00\`):** \`sll=0x00\`, \`srl=0x02\`, \`jr=0x08\`, \`mfhi=0x10\`, \`mflo=0x12\`, \`mult=0x18\`, \`div=0x1A\`, \`add=0x20\`, \`addu=0x21\`, \`sub=0x22\`, \`and=0x24\`, \`or=0x25\`, \`xor=0x26\`, \`nor=0x27\`, \`slt=0x2A\`.
-- **I-type:** \`beq=0x04\`, \`bne=0x05\`, \`addi=0x08\`, \`addiu=0x09\`, \`slti=0x0A\`, \`andi=0x0C\`, \`ori=0x0D\`, \`xori=0x0E\`, \`lui=0x0F\`, \`lb=0x20\`, \`lh=0x21\`, \`lw=0x23\`, \`sb=0x28\`, \`sh=0x29\`, \`sw=0x2B\`.
-- **J-type:** \`j=0x02\`, \`jal=0x03\`.
-
-### 3. Quy tắc mở rộng Immediate 16-bit & Lệnh giả (Pseudo-instructions)
-- **Sign-Extend (Mở rộng dấu):** \`addi, addiu, slti, lw, sw, lb, lh, beq, bne\`.
-- **Zero-Extend (Mở rộng không):** \`andi, ori, xori\` (16 bit cao luôn điền \`0\`).
-- **\`nop\` (\`0x00000000\`):** Chính là lệnh \`sll $zero, $zero, 0\` (KHÔNG phải \`add $zero, $zero, $zero\` vì \`add\` có \`funct = 0x20\`!).
-- **Lệnh giả phổ biến:**
-  - \`li $t0, 10\` $\\rightarrow$ \`addi $t0, $zero, 10\` hoặc \`ori $t0, $zero, 10\`.
-  - \`move $t0, $t1\` $\\rightarrow$ \`add $t0, $t1, $zero\`.
-  - \`blt $t0, $s1, loop\` $\\rightarrow$ \`slt $at, $t0, $s1\` + \`bne $at, $zero, loop\`.
-  - \`la $s0, label\` $\\rightarrow$ \`lui $at, upper\` + \`ori $s0, $at, lower\` (chiếm **2 từ lệnh = 8 byte**!).`,
-      formulas: `### Công thức Mã hóa & Giải mã
-- **Ghép từ máy 32-bit R-type:**
-$$\\text{Word}_R = (\\text{op} \\ll 26) \\mid (rs \\ll 21) \\mid (rt \\ll 16) \\mid (rd \\ll 11) \\mid (\\text{shamt} \\ll 6) \\mid \\text{funct}$$
-- **Immediate cho lệnh rẽ nhánh (\`beq / bne\`):**
-$$\\text{imm}_{16} = \\frac{\\text{TargetAddr} - (\\text{PC} + 4)}{4} \\quad \\in [-32768,\\; +32767]$$
-- **Trường 26-bit cho lệnh nhảy (\`j / jal\`):**
-$$\\text{addr}_{26} = (\\text{TargetAddr} \\gg 2) \\;\\&\\; \\texttt{0x03FFFFFF}$$`,
-      exerciseTypes: [
-        {
-          name: 'Dạng 1: Mã hóa Lệnh Hợp ngữ MIPS → Mã máy 32-bit (R-type, I-type, J-type)',
-          tag: 'Rất hay thi • Quiz 26–28, Ôn tập Ch2',
-          method: '1. Xác định khuôn dạng lệnh (`R`, `I`, hay `J`) và tra mã `opcode` (6 bit) + `funct` (6 bit nếu R-type).\n2. **Cẩn thận thứ tự thanh ghi trong mã máy khác cú pháp hợp ngữ:**\n   - R-type `add $rd, $rs, $rt` ⇒ mã máy sắp: `opcode | rs | rt | rd | shamt | funct`.\n   - I-type `lw $rt, imm($rs)` hoặc `addi $rt, $rs, imm` ⇒ mã máy sắp: `opcode | rs | rt | imm16`.\n   - Riêng `beq $rs, $rt, offset` giữ đúng thứ tự `rs` trước `rt`.\n3. Nếu `imm` là **số âm** (VD `-32`), đổi sang **bù 2 16-bit** rồi nhóm 4 bit một thành 8 chữ số Hex.',
-          example: 'Chuyển hai lệnh sau sang mã máy Hex 32-bit: (a) `add $t0, $s1, $s2` và (b) `lw $t0, -32($s1)`.',
-          solution: '• **(a) `add $t0, $s1, $s2` (R-type):** `op=0 (000000)`, `rs=$s1=17 (10001)`, `rt=$s2=18 (10010)`, `rd=$t0=8 (01000)`, `shamt=0 (00000)`, `funct=32 (100000)`.\n  Ghép 32-bit: `0000_0010_0011_0010_0100_0000_0010_0000₂` = **`0x02324020`**.\n• **(b) `lw $t0, -32($s1)` (I-type):** `op=35 (100011)`, `rs=$s1=17 (10001)`, `rt=$t0=8 (01000)`, `imm = -32 = 0xFFE0` (`1111_1111_1110_0000₂`).\n  Ghép 32-bit: `1000_1110_0010_1000_1111_1111_1110_0000₂` = **`0x8E28FFE0`**.',
-          relatedExamId: 'quiz-q28-lw'
-        },
-        {
-          name: 'Dạng 2: Giải mã ngược từ Hex 32-bit → Hợp ngữ & Tính địa chỉ đích `beq` / `j`',
-          tag: 'Cực hay thi • Test 115 (Q13–16), Ôn tập 1.1',
-          method: '1. Đổi 8 ký tự Hex → 32 bit nhị phân.\n2. Đọc **6 bit đầu `[31:26]`** để nhận diện khuôn dạng:\n   - `000000` (0) → **R-type**: đọc 6 bit cuối `funct` để biết tên lệnh (`0x20=add, 0x22=sub, 0x18=mult, 0x00=sll...`).\n   - `000010` (`0x02`) → `j`; `000011` (`0x03`) → `jal` (**J-type**).\n   - Các mã khác → **I-type** (`0x04=beq, 0x05=bne, 0x08=addi, 0x23=lw, 0x2B=sw...`).\n3. Tính địa chỉ nhảy:\n   - `beq / bne`: $\\text{Target} = (\\text{PC} + 4) + (\\text{SignExt}(\\text{imm}_{16}) \\times 4)$.\n   - `j / jal`: lấy **4 bit cao của `PC + 4`** ghép `addr26` ghép `00₂`.',
-          example: 'Giải mã lệnh `0x124BFFFC` nằm tại `PC = 0x00400000` và tính địa chỉ đích nếu rẽ nhánh thành công.',
-          solution: '• Nhị phân: `000100 | 10010 | 01011 | 1111_1111_1111_1100₂`.\n• `opcode = 000100₂ = 4` ⇒ lệnh **`beq`** (I-type).\n• `rs = 18 ($s2)`, `rt = 11 ($t3)`, `imm16 = 0xFFFC = -4` (số bù 2 âm!).\n• Lệnh hợp ngữ: **`beq $s2, $t3, -4`**.\n• Địa chỉ đích: $\\text{Target} = (\\texttt{0x00400000} + 4) + (-4 \\times 4) = \\texttt{0x00400004} - 16 = \\texttt{0x003FFFF4}$!',
-          relatedExamId: 'test115-q13-16'
-        },
-        {
-          name: 'Dạng 3: Phân biệt Lệnh thật vs Lệnh giả (Pseudo-instructions) & Bản chất `nop`',
-          tag: 'Hay ra câu bẫy lý thuyết • Test 115, Đề 201',
-          method: '1. Ghi nhớ các lệnh giả KHÔNG có trong phần cứng MIPS (Assembler sẽ tự dịch thành 1 hoặc 2 lệnh thật dùng thanh ghi `$at`):\n   - 1 lệnh thật: `move $t0, $t1` → `add $t0, $t1, $zero`; `li $t0, 10` → `addi/ori $t0, $zero, 10`; `nop` (`0x00000000`) → **`sll $zero, $zero, 0`**.\n   - 2 lệnh thật (8 byte): `la $s0, label` → `lui $at, upper` + `ori $s0, $at, lower`; `blt $t0, $t1, L` → `slt $at, $t0, $t1` + `bne $at, $zero, L`.\n2. Khi đếm số lệnh hoặc tính địa chỉ nhãn, luôn bung hết lệnh giả thành lệnh thật trước khi cộng `4 byte / lệnh`!',
-          example: 'Tại sao mã máy `0x00000000` tương ứng với `nop`, và đoạn code gồm `la $s0, arr` theo sau bởi `blt $t0, $t1, loop` chiếm bao nhiêu byte bộ nhớ?',
-          solution: '• Với `0x00000000`: `opcode = 0` (R-type), `rs=rt=rd=shamt=0`, **`funct = 0`** ⇒ tra bảng R-type đó là lệnh **`sll $zero, $zero, 0`** (dịch `$zero` đi 0 bit rồi ghi lại vào `$zero`, không làm đổi bất kỳ trạng thái CPU nào!).\n• `la $s0, arr` bung thành **2 lệnh** (`lui` + `ori`), `blt` bung thành **2 lệnh** (`slt` + `bne`) ⇒ tổng cộng **4 lệnh thật = 16 byte**!',
-          relatedExamId: 'test115-q37-nop'
-        }
-      ]
-    },
-
-    'timing': {
-      title: '4. Critical Path & So sánh Hiệu suất Kiến trúc (Chương 4)',
-      shortLabel: 'Critical Path & Timing',
-      examTopics: ['timing'],
-      theory: `### 1. So sánh 3 Kiến trúc Bộ xử lý MIPS (Ôn tập CO2008 Trang 12)
-| Tiêu chí | **Single-Cycle** | **Multi-Cycle** | **5-Stage Pipeline** |
-| :--- | :--- | :--- | :--- |
-| **Chu kỳ xung nhịp ($T_c$)** | Rất dài ($= T_{lw}$) | Ngắn ($= \\max$ 5 tầng) | Ngắn ($= \\max$ 5 tầng) |
-| **CPI lý tưởng** | Đúng bằng \`1\` | Biến thiên (\`3.5 – 4.5\`) | Tiệm cận \`1\` (khi $N \\to \\infty$) |
-| **Số chu kỳ mỗi loại lệnh** | Mọi lệnh = 1 ck dài | Load=5, Store=4, ALU=4, Branch=3, Jump=2 | 1 lệnh hoàn thành / 1 ck (lệnh đầu 5 ck) |
-| **Ưu / Nhược điểm** | Đơn giản nhưng lãng phí thời gian cho lệnh nhanh | Tiết kiệm phần cứng, dùng chung 1 RAM & 1 ALU | Thông lượng cao nhất, nhưng sinh Hazards & cần Pipeline Registers |
-
-### 2. Tại sao Pipeline thực tế không đạt Speedup bằng đúng 5×?
-1. **Các công đoạn không cân bằng (Unbalanced stages):** Xung nhịp bị kìm bởi tầng chậm nhất (VD: IF=200, ID=100, EX=200, MEM=200, WB=100 ⇒ $T_{single} = 800\\text{ ps}$, $T_{pipe} = 200\\text{ ps}$ ⇒ tối đa chỉ đạt $800/200 = \\mathbf{4\\times}$ thay vì $5\\times$).
-2. **Chi phí nạp đầy & xả cạn đường ống (Fill & Drain):** Chương trình ít lệnh $N$ nhỏ chịu ảnh hưởng bởi $(k - 1) = 4$ chu kỳ đầu.
-3. **Hazards (Stall & Flush)** và **độ trễ thanh ghi đường ống (Pipeline Register Overhead)**.
-
-> ⚠ **Ghi nhớ vàng (Slide 30):** Cải tiến 1 khối phần cứng trong Single-Cycle **chỉ** làm chương trình chạy nhanh hơn nếu khối đó nằm trên **Critical Path của lệnh dài nhất** (\`lw\`) — ví dụ giảm độ trễ Data Memory từ 240ps xuống 220ps sẽ rút ngắn $T_{clock}$ cho TOÀN BỘ chương trình kể cả khi đoạn code không có lệnh \`lw\` (Đề 201 Câu 16)!`,
-      formulas: `### Bộ công thức Thời gian & Speedup
-- **Chu kỳ & Tần số cực đại:**
-$$T_{\\text{single}} = \\max(T_{lw},\\; T_{sw},\\; T_R,\\; T_{beq},\\; T_j) \\qquad T_{\\text{pipe}} = T_{\\text{multi}} = \\max(T_{\\text{IF}}, T_{\\text{ID}}, T_{\\text{EX}}, T_{\\text{MEM}}, T_{\\text{WB}})$$
-$$f_{\\max}\\;(\\text{GHz}) = \\frac{1000}{T_{\\text{clock}}\\;(\\text{ps})}$$
-- **Thời gian thực thi $N$ lệnh (không stall):**
-$$T_{\\text{exec, single}} = N \\times T_{\\text{single}} \\qquad T_{\\text{exec, multi}} = N \\times \\text{CPI}_{\\text{multi}} \\times T_{\\text{multi}}$$
-$$T_{\\text{exec, pipe}} = (k + N - 1) \\times T_{\\text{pipe}}$$
-- **Hệ số tăng tốc (Speedup):**
-$$\\text{Speedup}_{\\text{pipe / single}} = \\frac{N \\times T_{\\text{single}}}{(k + N - 1) \\times T_{\\text{pipe}}} \\xrightarrow{N \\to \\infty} \\frac{T_{\\text{single}}}{T_{\\text{pipe}}}$$
-$$\\text{CPI}_{\\text{multi}} = 5\\cdot f_{\\text{load}} + 4\\cdot f_{\\text{store}} + 4\\cdot f_{\\text{ALU}} + 3\\cdot f_{\\text{branch}} + 2\\cdot f_{\\text{jump}}$$`,
-      exerciseTypes: [
-        {
-          name: 'Dạng 1: Tính Critical Path, Chu kỳ Single-Cycle ($T_{\\text{single}}$) & Tần số cực đại ($f_{\\max}$)',
-          tag: 'Cực hay thi • Đề 151, Đề 201, Slide 25',
-          method: '1. Đọc bảng độ trễ từng khối (`IMem, Regs, Mux, ALU, DMem, Add, SE, SL2`). Các khối không được liệt kê (như dây nối, PC, cổng AND) mặc định độ trễ = `0`.\n2. Cộng độ trễ nối tiếp dọc đường đi dài nhất của từng lệnh; **lưu ý lệnh `lw` đi qua `Regs` 2 lần** (đọc ở ID + ghi ở WB) và thường là lệnh dài nhất quyết định $T_{\\text{single}}$.\n3. Đổi sang tần số cực đại: $f_{\\max}\\;(\\text{GHz}) = \\frac{1000}{T_c\\;(\\text{ps})}$ hoặc $\\frac{1}{T_c\\;(\\text{ns})}$.\n4. **Bẫy hay gặp:** Giảm độ trễ 1 khối nằm trên Critical Path của `lw` (như `DMem`) sẽ **tăng tốc toàn bộ CPU** ngay cả khi đoạn code không có `lw`!',
-          example: 'Cho độ trễ: `IMem = 200ps`, `Regs = 100ps`, `ALU = 150ps`, `DMem = 250ps`, `Mux = 20ps` (các khối khác = 0). Tính $T_{lw}$, $T_{add}$, $T_{\\text{single}}$ và $f_{\\max}$.',
-          solution: '• $T_{lw} = T_{\\text{IMem}} + T_{\\text{Regs}} + T_{\\text{Mux}} + T_{\\text{ALU}} + T_{\\text{DMem}} + T_{\\text{Mux}} + T_{\\text{Regs}} = 200 + 100 + 20 + 150 + 250 + 20 + 100 = \\mathbf{840\\text{ ps}}$.\n• $T_{add} = 200 + 100 + 20 + 150 + 20 + 100 = 590\\text{ ps}$.\n• Vì chu kỳ Single-Cycle phải đáp ứng lệnh chậm nhất: $T_{\\text{single}} = \\mathbf{840\\text{ ps}}$ ⇒ $f_{\\max} = \\frac{1000}{840} \\approx \\mathbf{1.19\\text{ GHz}}$.',
-          relatedExamId: 'exam151-q4-6'
-        },
-        {
-          name: 'Dạng 2: Chu kỳ Pipeline ($T_{\\text{pipe}}$), Thời gian thực thi $N$ lệnh & Speedup',
-          tag: 'Rất hay thi • Đề 201 CLC (Q17), Test 115 (Q38)',
-          method: '1. Chu kỳ Pipeline bị chặn bởi **công đoạn chậm nhất**: $T_{\\text{pipe}} = \\max(T_{\\text{IF}}, T_{\\text{ID}}, T_{\\text{EX}}, T_{\\text{MEM}}, T_{\\text{WB}})$ (cộng thêm trễ thanh ghi đường ống nếu đề cho).\n2. Tính thời gian chạy $N$ lệnh (không stall): Single-Cycle = $N \\times T_{\\text{single}}$; Pipeline = $(5 + N - 1) \\times T_{\\text{pipe}}$.\n3. Khi $N \\to \\infty$, Speedup lý tưởng $= T_{\\text{single}} / T_{\\text{pipe}}$ (chỉ bằng đúng $5\\times$ khi cả 5 tầng cân bằng hoàn hảo!).',
-          example: 'Cho 5 công đoạn: `IF = 200ps`, `ID = 150ps`, `EX = 200ps`, `MEM = 200ps`, `WB = 150ps`. Tính tần số Pipeline, Latency của 1 lệnh và Speedup so với Single-Cycle khi chạy $N = 100$ lệnh và $N \\to \\infty$.',
-          solution: '• $T_{\\text{single}} = 200+150+200+200+150 = 900\\text{ ps}$.\n• $T_{\\text{pipe}} = \\max(200, 150, 200, 200, 150) = \\mathbf{200\\text{ ps}}$ ⇒ $f_{\\text{pipe}} = 1000/200 = \\mathbf{5\\text{ GHz}}$.\n• **Latency 1 lệnh trên Pipeline** = $5 \\times 200 = \\mathbf{1000\\text{ ps}}$ (chậm hơn Single-Cycle `900ps`, nhưng Throughput cao hơn!).\n• Với $N = 100$: $\\text{Speedup} = \\frac{100 \\times 900}{(5 + 100 - 1) \\times 200} = \\frac{90000}{20800} \\approx \\mathbf{4.33\\times}$.\n• Khi $N \\to \\infty$: $\\text{Speedup}_{\\max} = \\frac{900}{200} = \\mathbf{4.5\\times}$.',
-          relatedExamId: 'exam201clc-q17'
-        },
-        {
-          name: 'Dạng 3: So sánh Single-Cycle vs Multi-Cycle vs Pipeline theo tỉ lệ nhóm lệnh',
-          tag: 'Hay thi tổng hợp • Ôn tập CO2008 (Bài 2.6–3.3)',
-          method: '1. Nhớ số chu kỳ chuẩn của kiến trúc **Multi-Cycle**: `lw = 5`, `sw = 4`, `R-type/ALU = 4`, `beq = 3`, `j = 2`.\n2. Tính $\\text{CPI}_{\\text{multi}} = \\sum (f_i \\times \\text{Cycles}_i)$.\n3. So sánh bằng tổng thời gian: $T_{\\text{exec}} = N \\times \\text{CPI} \\times T_{\\text{clock}}$ (với Multi-Cycle và Pipeline có cùng $T_{\\text{clock}} = \\max$ độ trễ 5 tầng).',
-          example: 'Một chương trình có 150 lệnh gồm: 50% ALU, 25% `beq`, 15% `lw`, 10% `sw`. Độ trễ mỗi tầng đều 200ps (riêng ALU 150ps). So sánh tốc độ Pipeline (không stall) so với Multi-Cycle.',
-          solution: '• $\\text{CPI}_{\\text{multi}} = 0.50 \\times 4 + 0.25 \\times 3 + 0.15 \\times 5 + 0.10 \\times 4 = 2.0 + 0.75 + 0.75 + 0.40 = \\mathbf{3.9}$.\n• Cả 2 kiến trúc cùng có $T_{\\text{clk}} = \\max = 200\\text{ ps}$.\n• Multi-Cycle cần: $150 \\times 3.9 = 585\\text{ chu kỳ}$. Pipeline cần: $5 + 150 - 1 = 154\\text{ chu kỳ}$.\n• $\\text{Speedup} = \\frac{585}{154} \\approx \\mathbf{3.80\\times}$!',
-          relatedExamId: 'e201-11'
-        }
-      ]
-    },
-
     'branch': {
-      title: '5. Control Hazards & Branch Prediction (Chương 4)',
+      title: '8. Control Hazards & Branch Prediction (Chương 4)',
       shortLabel: 'Branch Prediction (Ch4)',
       examTopics: ['branch'],
       theory: `### 1. Bản chất Control Hazard (Slide 50 & 70)
@@ -356,7 +583,7 @@ $$\\text{Accuracy} = \\frac{\\text{Số lần đoán đúng}}{\\text{Tổng số
     },
 
     'cache': {
-      title: '6. Hệ thống Bộ nhớ, Cache, AMAT, VM & Chương 6',
+      title: '9. Hệ thống Bộ nhớ, Cache, AMAT, VM & Chương 6',
       shortLabel: 'Cache, Banks, CS & VM (Ch5–6)',
       examTopics: ['cache'],
       theory: `### 1. Phân cấp Bộ nhớ & Nguyên lý Cục bộ (Ch5 Slide 4–7)
@@ -451,233 +678,6 @@ $$\\text{Bank} = \\text{Addr} \\bmod \\frac{\\text{BusWidth}}{8} \\qquad \\text{
           example: '(a) RAM 64 KiB (địa chỉ 16-bit), Direct-Mapped Cache 32 lines × 8 B/line. Biết Line 19 chứa `Tag = 0x6D`, tìm địa chỉ bắt đầu của Block này.\n(b) Hệ thống dùng chip RAM 4 KB quản lý `CS1: 0x0000–0x0FFF`, `CS2: 0x1000–0x1FFF`, `CS3: 0x3000–0x3FFF`. Địa chỉ `15128` kích hoạt chip nào?',
           solution: '• **(a)** $\\text{Offset} = \\log_2 8 = 3\\text{ b}$, $\\text{Index} = \\log_2 32 = 5\\text{ b}$, $\\text{Tag} = 16 - 5 - 3 = 8\\text{ b}$.\n  Ghép: `Tag = 0x6D (0110_1101)` | `Line = 19 (10011)` | `Offset = 000` ⇒ `0110_1101_1001_1000₂` = **`0x6D98`** (dải `0x6D98..0x6D9F`).\n• **(b)** Đổi $15128_{10} = \\texttt{0x3B18}$ ⇒ nằm trong `[0x3000..0x3FFF]` ⇒ kích hoạt **`CS3`**!',
           relatedExamId: 's6-03'
-        }
-      ]
-    },
-
-    'isa': {
-      title: '7. Tập lệnh MIPS, Endianness, Byte Memory & Stack (Chương 2)',
-      shortLabel: 'Endian, Bộ nhớ & Stack (Ch2)',
-      examTopics: ['isa'],
-      theory: `### 1. Quy ước Tập 32 Thanh ghi MIPS (Đề thi 201 CLC Trang 6)
-| Tên thanh ghi | Số hiệu | Công dụng chính | Bảo toàn qua lời gọi hàm? |
-| :--- | :---: | :--- | :---: |
-| \`$zero\` | \`0\` | Hằng số \`0\` (nối đất cứng, ghi vào không đổi) | N.A. |
-| \`$at\` | \`1\` | Thanh ghi tạm cho Assembler (mở rộng lệnh giả) | Không |
-| \`$v0–$v1\` | \`2–3\` | Giá trị trả về của hàm / mã syscall | Không |
-| \`$a0–$a3\` | \`4–7\` | 4 tham số truyền vào hàm | Không |
-| \`$t0–$t7, $t8–$t9\` | \`8–15, 24–25\` | Biến tạm thời (Caller-saved) | Không |
-| \`$s0–$s7\` | \`16–23\` | Biến lưu trữ cục bộ (Callee-saved) | **Có** |
-| \`$gp / $sp / $fp\` | \`28 / 29 / 30\` | Global Pointer / Stack Pointer / Frame Pointer | **Có** |
-| \`$ra\` | \`31\` | Return Address (được cập nhật bởi \`jal\`) | **Có** |
-
-### 2. Thứ tự Byte (Big-Endian vs Little-Endian) & Căn lề (Alignment)
-- **Big-Endian (MIPS chuẩn):** Byte trọng số lớn nhất (**MSB**) nằm ở **địa chỉ nhỏ nhất**. VD: \`0x12345678\` tại địa chỉ \`8..11\` ⇒ \`[8]=0x12, [9]=0x34, [10]=0x56, [11]=0x78\`.
-- **Little-Endian (x86):** Byte trọng số nhỏ nhất (**LSB**) nằm ở **địa chỉ nhỏ nhất**. VD: \`0x00CA2021\` tại \`0x10000000\` ⇒ \`[+0]=0x21, [+1]=0x20, [+2]=0xCA, [+3]=0x00\`.
-- **Quy tắc căn lề (Alignment Restrictions):**
-  - \`lw / sw\` (4 bytes): địa chỉ hiệu dụng **bắt buộc chia hết cho 4**.
-  - \`lh / lhu / sh\` (2 bytes): địa chỉ hiệu dụng **bắt buộc chia hết cho 2**.
-  - \`lb / lbu / sb\` (1 byte): mọi địa chỉ đều hợp lệ.
-- **Mở rộng dấu vs không dấu khi nạp:** \`lb / lh\` **Sign-Extend** (lặp lại bit dấu lên các bit cao); \`lbu / lhu\` **Zero-Extend** (điền \`0\` vào các bit cao).
-
-### 3. Stack (\`$sp\`) & Cơ chế Gọi hàm (\`jal\` / \`jr $ra\`)
-- Stack trong MIPS mọc từ **địa chỉ cao xuống địa chỉ thấp**:
-  - **Push 1 word:** \`addi $sp, $sp, -4\` rồi \`sw $reg, 0($sp)\`.
-  - **Pop 1 word:** \`lw $reg, 0($sp)\` rồi \`addi $sp, $sp, 4\`.
-- **Gọi hàm \`jal func\`:** Lưu \`$ra = PC + 4\` và nhảy \`PC = func\`.
-- **Trở về \`jr $ra\`:** Gán \`PC = $ra\`.
-
-### 4. Mẹo thao tác Bit & Nạp hằng số 32-bit
-- **Nạp số 32-bit \`0x12345678\`:** Bắt buộc **\`lui $t0, 0x1234\`** TRƯỚC rồi mới **\`ori $t0, $t0, 0x5678\`**!
-- **Xóa 16 bit cao (\`0xFFFFCA16 → 0x0000CA16\`):** Dùng \`andi $s0, $s0, 0xFFFF\` (vì \`andi\` mở rộng \`0\` ở 16 bit cao!).
-- **Đảo toàn bộ bit (NOT):** \`nor $s0, $s1, $zero\` hoặc \`nor $s0, $s1, $s1\`.`,
-      formulas: `### Công thức Địa chỉ & Tầm với Nhảy/Rẽ nhánh
-- **Tầm với rẽ nhánh có điều kiện (\`beq / bne\`):**
-$$\\text{Branch Range} = \\pm 2^{15}\\text{ lệnh} = \\pm 2^{17}\\text{ bytes tính từ } (\\text{PC} + 4)$$
-- **Vùng nhảy không điều kiện (\`j / jal\`):**
-$$\\text{Jump Segment} = 2^{26}\\text{ lệnh} = 2^{28}\\text{ bytes} = 256\\text{ MB (cố định 4 bit cao của PC+4)}$$
-- **Địa chỉ phần tử mảng nguyên 32-bit:**
-$$\\text{Addr}(A[i]) = \\text{Base} + 4 \\times i$$`,
-      exerciseTypes: [
-        {
-          name: 'Dạng 1: Đọc/Ghi Big-Endian vs Little-Endian (`lb/lbu/lh/lw/sw`) & Lỗi Căn biên (Alignment)',
-          tag: 'Chắc chắn có thi • Đề 201 CLC (Q9–10), Quiz 20–22',
-          method: '1. Tính địa chỉ hiệu dụng $\\text{EA} = \\text{Reg}[rs] + \\text{offset}$.\n2. **Kiểm tra căn biên TRƯỚC KHI ĐỌC:** `lw/sw` bắt buộc $\\text{EA} \\bmod 4 = 0$; `lh/lhu/sh` bắt buộc $\\text{EA} \\bmod 2 = 0$. Vi phạm ⇒ **Alignment Error (Lỗi thực thi)**!\n3. **Xếp thứ tự byte:** Big-Endian đặt MSB tại địa chỉ nhỏ nhất; Little-Endian đặt LSB tại địa chỉ nhỏ nhất.\n4. **Mở rộng lên 32 bit:** `lb/lh` **Sign-Extend** (nhìn chữ số Hex đầu tiên: `≥ 8` thì điền toàn `F`, `< 8` thì điền `0`); `lbu/lhu` luôn **Zero-Extend** (điền `0`).',
-          example: 'Bộ nhớ MIPS **Big-Endian** tại địa chỉ `8..15` chứa `0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0`, với `$s0 = 8`. Tìm kết quả: (a) `lb $t0, 6($s0)`, (b) `lh $t0, 6($s0)`, (c) `lw $t0, 6($s0)`.',
-          solution: '• Địa chỉ hiệu dụng $\\text{EA} = 8 + 6 = \\mathbf{14}$.\n• **(a) `lb $t0, 6($s0)`:** Đọc 1 byte tại `[14] = 0xDE` (`D = 1101₂`, bit dấu = `1`) ⇒ Sign-Extend thành **`0xFFFFFFDE`**.\n• **(b) `lh $t0, 6($s0)`:** $14 \\bmod 2 = 0$ (hợp lệ), Big-Endian đọc 2 byte `[14]=0xDE`, `[15]=0xF0` thành `0xDEF0` ⇒ Sign-Extend thành **`0xFFFFDEF0`**.\n• **(c) `lw $t0, 6($s0)`:** $14 \\bmod 4 = 2 \\neq 0$ ⇒ **Lỗi thực thi (Alignment Error)**!',
-          relatedExamId: 'quiz-q20-21-align'
-        },
-        {
-          name: 'Dạng 2: Dịch Mã C (Mảng, Vòng lặp, Thao tác Bit) ↔ Hợp ngữ MIPS',
-          tag: 'Rất hay thi • Đề 201 CLC (Q6–7), Slide Ch2',
-          method: '1. Truy cập mảng số nguyên 32-bit `A[i]`: dịch trái chỉ số `i` đi 2 bit (`sll $t0, $s3, 2` tương đương `× 4`), cộng vào địa chỉ nền `Base`, rồi `lw` / `sw`.\n2. Nạp hằng 32-bit bất kỳ: bắt buộc **`lui` trước, `ori` sau** (nếu làm ngược `lui` sẽ xóa sạch 16 bit thấp!).\n3. Mặt nạ bit: xóa bit dùng **`andi`** (nhớ `andi` Zero-Extend 16 bit cao nên `andi $s0, $s0, 0xFFFF` xóa sạch 16 bit cao!), bật bit dùng **`ori`**, đảo bit dùng **`nor $rd, $rs, $zero`**.',
-          example: '(a) Viết lệnh xóa 16 bit cao của `$s0 = 0xFFFFCA16` thành `0x0000CA16`.\n(b) Dịch câu lệnh C `A[i] = h + A[i]` sang MIPS biết `h` ở `$s2`, `i` ở `$s3`, địa chỉ nền mảng `A` ở `$s6`.',
-          solution: '• **(a)** Chỉ cần 1 lệnh duy nhất: **`andi $s0, $s0, 0xFFFF`** (vì `andi` mở rộng không 16 bit cao thành `0x0000FFFF`!).\n• **(b)**\n```mips\nsll  $t0, $s3, 2      # $t0 = 4 * i\nadd  $t0, $s6, $t0    # $t0 = &A[i]\nlw   $t1, 0($t0)      # $t1 = A[i]\nadd  $t1, $s2, $t1    # $t1 = h + A[i]\nsw   $t1, 0($t0)      # A[i] = $t1\n```',
-          relatedExamId: 'c201-07'
-        },
-        {
-          name: 'Dạng 3: Truy vết Gọi Thủ tục (`jal`, `jr $ra`) & Thao tác Ngăn xếp (`$sp`)',
-          tag: 'Rất hay thi • Đề 201 (Q28–30), Đề 201 CLC (Q8)',
-          method: '1. Khi gặp `jal func` tại địa chỉ `PC`: CPU đồng thời gán **`$ra = PC + 4`** và nhảy **`PC = func`**.\n2. Quy ước Stack mọc từ cao xuống thấp:\n   - **Mở khung Stack (Push $k$ words):** `addi $sp, $sp, -4k` rồi `sw` lần lượt vào `0($sp), 4($sp)...`.\n   - **Trả khung Stack (Pop $k$ words):** `lw` khôi phục các thanh ghi callee-saved (`$s0..$s7`, `$ra`) rồi `addi $sp, $sp, 4k`.\n3. Khi gặp `jr $ra`: gán `PC = $ra` quay về ngay lệnh đứng sau `jal`.',
-          example: 'Cho đoạn mã:\n`0x40000000: jal funcX`\n`0x40000004: addi $v0, $zero, 10`\n`0x4000000C: funcX: addi $sp, $sp, -4`\n`0x40000010: sw $s0, 0($sp)`\n`0x40000014: addi $a0, $a0, 1`\n`0x40000018: lw $s0, 0($sp)`\n`0x4000001C: addi $sp, $sp, 4`\n`0x40000020: jr $ra`\nTìm `$ra` và `PC` sau lệnh đầu tiên (`jal`) và `PC` sau lệnh cuối (`jr $ra`).',
-          solution: '• Sau lệnh `0x40000000: jal funcX`: **`$ra = 0x40000004`**, **`PC = 0x4000000C`**.\n• Cặp `addi $sp, -4 / sw` cất thanh ghi `$s0` vào Stack trước khi dùng và cặp `lw / addi $sp, +4` khôi phục lại `$s0` + `$sp`.\n• Sau lệnh `jr $ra`: CPU nhảy về **`PC = 0x40000004`** (`addi $v0, $zero, 10`).',
-          relatedExamId: 'exam201-q28-30-jal'
-        },
-        {
-          name: 'Dạng 4: Kiểm tra Tầm với Nhảy / Rẽ nhánh (`beq` vs `j`) & Xử lý Nhảy xa',
-          tag: 'Hay ra câu phân loại • Slide Ch2',
-          method: '1. `beq / bne` dùng offset 16-bit có dấu tính theo **word** ⇒ chỉ nhảy được trong phạm vi $\\pm 2^{15}\\text{ lệnh} = \\pm 128\\text{ KB}$ quanh `PC + 4`.\n2. `j / jal` dùng 26-bit word ⇒ nhảy được trong vùng **256 MB** có cùng **4 bit cao** với `PC + 4`.\n3. Nếu đích của `beq $s0, $s1, far` vượt quá $\\pm 128\\text{ KB}$, trình biên dịch tự đảo điều kiện thành:\n   `bne $s0, $s1, next` theo sau bởi `j far`.',
-          example: 'Lệnh `beq $t0, $t1, target` tại `PC = 0x00400000` có thể nhảy trực tiếp đến `target = 0x00440000` không? Nếu không, khắc phục thế nào?',
-          solution: '• Khoảng cách: `0x00440000 - 0x00400004 = 0x3FFFC ≈ 256 KB` (> giới hạn `+128 KB` của `beq`) ⇒ **KHÔNG thể** nhảy trực tiếp bằng 1 lệnh `beq`!\n• Cách khắc phục: đảo thành 2 lệnh:\n```mips\nbne $t0, $t1, skip\nj   target         # Cùng 4 bit cao 0x0 nên j nhảy tới được!\nskip:\n```',
-          relatedExamId: 'c201-06'
-        }
-      ]
-    },
-
-    'ieee754': {
-      title: '8. Số học Máy tính & Chuẩn Số thực IEEE 754 (Chương 3)',
-      shortLabel: 'IEEE 754 & Số học (Ch3)',
-      examTopics: ['ieee754'],
-      theory: `### 1. Số nguyên Bù 2 & Quy tắc Tràn số (Overflow — Ch3 Slide 4–6)
-| Phép toán | Toán hạng A | Toán hạng B | Điều kiện xảy ra **Overflow** |
-| :--- | :---: | :---: | :--- |
-| \`A + B\` | Dương (+) | Dương (+) | Kết quả có bit dấu = \`1\` (Âm) |
-| \`A + B\` | Âm (−) | Âm (−) | Kết quả có bit dấu = \`0\` (Dương) |
-| \`A + B\` | Khác dấu | Khác dấu | **Không bao giờ tràn số** |
-| \`A − B\` | Dương (+) | Âm (−) | Kết quả có bit dấu = \`1\` (Âm) |
-| \`A − B\` | Âm (−) | Dương (+) | Kết quả có bit dấu = \`0\` (Dương) |
-| \`A − B\` | Cùng dấu | Cùng dấu | **Không bao giờ tràn số** |
-
-- **Xử lý tràn số trong MIPS:** \`add, addi, sub\` phát sinh **Overflow Exception** (lưu PC vào thanh ghi \`EPC\`, lấy bằng \`mfc0\`); còn \`addu, addiu, subu\` **bỏ qua tràn số** (ngôn ngữ C dùng nhóm lệnh này).
-
-### 2. Phép Nhân, Chia Phần cứng & Thanh ghi \`HI / LO\` (Slide 7–19)
-- **Dấu tích:** $\\text{Sign}(A \\times B) = \\text{Sign}(A) \\oplus \\text{Sign}(B)$ (**XOR**).
-- **Nhân dịch bit (Shift-Add Multiplier):** Nhân 2 số $n$-bit cho tích $2n$-bit sau đúng $n$ vòng lặp: nếu bit LSB \`m0 = 1\` thì \`Product += Multiplicand\`, rồi dịch trái \`Multiplicand\` 1 bit và dịch phải \`Multiplier\` 1 bit.
-- **Chia phục hồi (Restoring Division):** Lấy \`Remainder − Divisor\`; nếu \`≥ 0\` dịch trái \`Quotient\` chèn \`1\`, ngược lại cộng lại \`Divisor\` (phục hồi \`Remainder\`) và dịch trái \`Quotient\` chèn \`0\`, sau đó dịch phải \`Divisor\`.
-- **Lệnh MIPS:** \`mult / multu\` lưu 64-bit vào \`{HI, LO}\`; \`div / divu\` lưu **Thương vào \`LO\`** và **Số dư vào \`HI\`**. Dùng \`mfhi\` / \`mflo\` để đọc ra.
-
-### 3. Chuẩn Số thực IEEE 754 (Single 32-bit & Double 64-bit)
-| Chuẩn | Sign ($S$) | Exponent ($E$) | Fraction ($F$) | **Bias** |
-| :--- | :---: | :---: | :---: | :---: |
-| **Single Precision (32-bit)** | 1 bit \`[31]\` | 8 bit \`[30:23]\` | 23 bit \`[22:0]\` | **127** |
-| **Double Precision (64-bit)** | 1 bit \`[63]\` | 11 bit \`[62:52]\` | 52 bit \`[51:0]\` | **1023** |
-
-- **Các trường hợp đặc biệt của trường Exponent:**
-  - $E = 0$ và $F = 0$ $\\Rightarrow$ **Zero** ($\\pm 0.0$).
-  - $E = 0$ và $F \\neq 0$ $\\Rightarrow$ **Denormalized** (số siêu nhỏ dưới chuẩn).
-  - $E = \\text{all } 1$ (\`255\` hoặc \`2047\`) và $F = 0$ $\\Rightarrow$ **Vô cực ($\\pm\\infty$)**.
-  - $E = \\text{all } 1$ và $F \\neq 0$ $\\Rightarrow$ **NaN (Not a Number)** — ví dụ 64-bit \`0x7FFF7FFF7FFF7FFF\`.
-- **Quy ước MIPS Coprocessor 1 (Số thực):** Có 32 thanh ghi 32-bit \`$f0..$f31\`. Số thực chính xác kép (\`.d\`) **bắt buộc dùng cặp thanh ghi bắt đầu bằng số CHẴN** (\`$f0, $f2, $f4...\`). Lệnh nạp/lưu số thực là \`lwc1 / swc1 / ldc1 / sdc1\` (KHÔNG dùng \`lw\` với \`$f0\`!).`,
-      formulas: `### Công thức Số học & IEEE 754
-- **Miền giá trị số nguyên bù 2 ($n$-bit):**
-$$[-2^{n-1},\\; 2^{n-1} - 1]$$
-- **Giá trị số thực chuẩn hóa IEEE 754:**
-$$\\text{Value} = (-1)^S \\times (1 + \\text{Fraction}) \\times 2^{(\\text{Exponent} - \\text{Bias})}$$
-- **Đổi dấu số thực 32-bit IEEE 754 (chỉ lật bit dấu MSB 31):**
-$$X_{\\text{neg}} = X \\oplus \\texttt{0x80000000}$$`,
-      exerciseTypes: [
-        {
-          name: 'Dạng 1: Cộng/Trừ Số nguyên Bù 2 & Kiểm tra Tràn số (Overflow)',
-          tag: 'Hay thi • Slide Ch3 (4–6), Quiz Ch3',
-          method: '1. Kiểm tra miền biểu diễn số bù 2 $n$-bit: $[-2^{n-1},\\; 2^{n-1} - 1]$ (8-bit: `[-128, +127]`).\n2. **Mẹo kiểm tra nhanh Overflow không cần nhớ bảng:**\n   - Cộng 2 số **cùng dấu** mà ra kết quả **ngược dấu** ⇒ **Overflow** (cộng 2 số khác dấu KHÔNG BAO GIỜ tràn).\n   - Trừ `A - B`: viết thành `A + (-B)` rồi áp dụng quy tắc cộng (trừ 2 số cùng dấu KHÔNG BAO GIỜ tràn).\n   - Quy tắc phần cứng: $\\text{Overflow} = C_{\\text{in, MSB}} \\oplus C_{\\text{out, MSB}}$.\n3. Nhớ: `add/sub/addi` báo ngoại lệ Overflow; `addu/subu/addiu` bỏ qua tràn số.',
-          example: 'Với số nguyên bù 2 **8-bit**, kiểm tra phép tính nào gây tràn số: (a) `(+80) + (+60)` và (b) `(-90) - (-40)`.',
-          solution: '• **(a) `(+80) + (+60)`:** `0101_0000₂ + 0011_1100₂ = 1000_1100₂` (`-116`!). Cộng 2 số dương ra kết quả bit dấu `1` (âm), tổng thật `+140 > 127` ⇒ **CÓ OVERFLOW**!\n• **(b) `(-90) - (-40) = -50`:** Trừ 2 số cùng dấu (nằm gọn trong `[-128, 127]`) ⇒ **KHÔNG tràn số**.',
-          relatedExamId: 'exam201clc-q11-12-div'
-        },
-        {
-          name: 'Dạng 2: Nhân Shift-Add, Chia Phục hồi (Restoring Division) & Thanh ghi `HI / LO`',
-          tag: 'Rất hay thi • Đề 201 CLC (Q11–12), Slide Ch3',
-          method: '1. **Lệnh MIPS:**\n   - `mult $s1, $s2`: tích 64-bit lưu vào `{HI, LO}` (`HI` = 32 bit cao, `LO` = 32 bit thấp).\n   - `div $s1, $s2`: **Thương (Quotient) → `LO`** (`mflo`), **Số dư (Remainder) → `HI`** (`mfhi`). *Mẹo nhớ: L**O** = Qu**o**tient, H**I** = Rema**i**nder!*\n2. **Thuật toán Shift-Add $n$-bit:** lặp $n$ bước — nếu `Multiplier[0] == 1` thì `Product += Multiplicand`; sau đó dịch trái `Multiplicand` 1 bit, dịch phải `Multiplier` 1 bit.\n3. **Chia phục hồi $n$-bit:** lặp $n+1$ bước — thử `Rem = Rem - Div`; nếu `Rem ≥ 0` thì dịch trái `Q` nhét `1`, nếu `Rem < 0` thì cộng trả `Div` và dịch trái `Q` nhét `0`; cuối bước dịch phải `Div` 1 bit.',
-          example: 'Sau đoạn lệnh:\n`addi $t0, $zero, 7`\n`addi $t1, $zero, 2`\n`div $t0, $t1`\n`mfhi $s0`\n`mflo $s1`\nTìm giá trị `$s0`, `$s1` và kết quả chạy tay phép nhân 4-bit `2 × 3` (`0010 × 0011`).',
-          solution: '• Với `div 7, 2`: thương $7 \\div 2 = 3$ (lưu ở `LO`), dư $1$ (lưu ở `HI`) ⇒ **`$s0 = 1`** (`mfhi`), **`$s1 = 3`** (`mflo`).\n• Nhân 4-bit `0010 × 0011`:\n  - Vòng 1 (`m0=1`): `P = 0000_0010` (`2`), `Mcand → 0100`, `Mplier → 0001`.\n  - Vòng 2 (`m0=1`): `P = 0000_0010 + 0000_0100 = 0000_0110` (`6`), `Mcand → 1000`, `Mplier → 0000`.\n  - Vòng 3–4 (`m0=0`): giữ nguyên ⇒ **`P = 0000_0110₂ = 6`**.',
-          relatedExamId: 'c201-11'
-        },
-        {
-          name: 'Dạng 3: Chuyển đổi Số thực ↔ Chuẩn IEEE 754 (32/64-bit) & Trường hợp Đặc biệt',
-          tag: 'Chắc chắn có thi • Đề 201 CLC (Q13–14), Đề 201 (Q23–25), Test 115',
-          method: '1. **Thập phân → IEEE 754 (32-bit, Bias = 127):**\n   - Xác định bit dấu $S$ (`0` dương, `1` âm).\n   - Đổi trị tuyệt đối sang nhị phân (phần nguyên chia 2, phần thập phân nhân 2).\n   - Chuẩn hóa dạng $1.\\text{Fraction} \\times 2^e$ ⇒ tính $E = e + 127$ (8 bit) và lấy 23 bit sau dấu chấm làm `Fraction`.\n2. **IEEE 754 → Thập phân:** Tách `S (1b) | E (8b) | F (23b)` (hoặc `1 | 11 | 52` cho 64-bit). Kiểm tra ngoại lệ trước: `E = all 1` + `F = 0` → `±∞`; `E = all 1` + `F ≠ 0` → **`NaN`**; ngược lại áp dụng $(-1)^S (1 + F) \\times 2^{E - \\text{Bias}}$.\n3. **Đổi dấu nhanh số thực 32-bit:** Chỉ cần XOR bit dấu với `0x80000000`!',
-          example: '(a) Biểu diễn `12.625` sang IEEE 754 Single Precision (Hex).\n(b) Giải mã `0x40C80000` sang thập phân và nhận diện số 64-bit `0x7FFF7FFF7FFF7FFF`.',
-          solution: '• **(a) `12.625`:** $12 = 1100_2$, $0.625 = 0.5 + 0.125 = 0.101_2$ ⇒ $1100.101_2 = 1.100101_2 \\times 2^3$.\n  - $S = 0$, $E = 3 + 127 = 130 = 10000010_2$, $F = 100101000..._2$.\n  - Ghép 32-bit: `0100_0001_0100_1010_0000_0000_0000_0000₂` = **`0x414A0000`**.\n• **(b) `0x40C80000`:** `0 | 10000001 (129) | 100100...` ⇒ $e = 129 - 127 = 2$, $1 + F = 1 + 0.5 + 0.0625 = 1.5625$ ⇒ $1.5625 \\times 2^2 = \\mathbf{6.25}$.\n• **`0x7FFF7FFF7FFF7FFF` (64-bit):** `S = 0`, 11 bit `E = 111_1111_1111₂ (0x7FF)` và `F ≠ 0` ⇒ **`NaN` (Not a Number)**!',
-          relatedExamId: 'exam201clc-q13-14'
-        },
-        {
-          name: 'Dạng 4: Cộng / Nhân Số thực IEEE 754 bằng tay & Quy ước Coprocessor 1',
-          tag: 'Hay thi • Slide Ch3 (29–35), Đề 201 CLC (Q15)',
-          method: '1. **4 bước Cộng số thực IEEE 754:**\n   - Bước 1 (*Align*): Đưa số có mũ nhỏ hơn về cùng mũ với số lớn hơn bằng cách dịch phải phần định trị (*significand*).\n   - Bước 2 (*Add*): Cộng/trừ 2 phần định trị.\n   - Bước 3 (*Normalize*): Dịch trái/phải và chỉnh lại số mũ để trở về dạng $1.xxx \\times 2^e$, kiểm tra Overflow/Underflow.\n   - Bước 4 (*Round*): Làm tròn (dùng Guard/Round/Sticky bit nếu cần).\n2. **Quy ước MIPS Coprocessor 1:** Thanh ghi `$f0..$f31`; độ chính xác kép (`.d`) **chỉ dùng cặp thanh ghi chẵn** (`$f0, $f2...`); lệnh số thực **không có dạng immediate** (như `addi.s` không tồn tại vì không đủ chỗ biểu diễn hằng thực 32-bit trong lệnh 32-bit!).',
-          example: 'Thực hiện phép cộng nhị phân chuẩn IEEE 754 cho `0.5 + (-0.4375)` theo đủ 4 bước.',
-          solution: '• Đổi nhị phân chuẩn hóa: $0.5 = 1.000_2 \\times 2^{-1}$; $-0.4375 = -7/16 = -1.110_2 \\times 2^{-2}$.\n• **Bước 1 (Căn mũ về $2^{-1}$):** $-1.110_2 \\times 2^{-2} = -0.111_2 \\times 2^{-1}$.\n• **Bước 2 (Cộng định trị):** $(1.000_2 - 0.111_2) \\times 2^{-1} = 0.001_2 \\times 2^{-1}$.\n• **Bước 3 (Chuẩn hóa):** Dịch trái 3 bit ⇒ $1.000_2 \\times 2^{-4} = +0.0625$ (chính xác, không cần làm tròn)!',
-          relatedExamId: 'c201-15'
-        }
-      ]
-    },
-
-    'perf': {
-      title: '9. Công nghệ, Hiệu suất CPU & Định luật Amdahl (Chương 1)',
-      shortLabel: 'Hiệu suất & Amdahl (Ch1)',
-      examTopics: ['perf'],
-      theory: `### 1. Kiến thức nền tảng Chương 1 (Slide 1–14)
-- **Mức trừu tượng giảm dần:** Ngôn ngữ cấp cao (C/Java) → Hợp ngữ (Assembly) → Ngôn ngữ máy (Binary).
-- **Lịch sử công nghệ bán dẫn (từ cũ đến mới):** Bóng đèn chân không (*Vacuum Tube*) → Bóng bán dẫn (*Transistor*) → Mạch tích hợp (*IC*) → *VLSI / ULSI*.
-- **Định luật Moore:** Số lượng bóng bán dẫn trên chip tăng gấp đôi sau mỗi ~18–24 tháng.
-- **Bức tường công suất (Power Wall — năm 2004):** Tần số xung nhịp Intel ngừng tăng/giảm từ năm 2004 vì công suất động $P = C \\cdot V^2 \\cdot f$ tăng quá nóng, không thể tản nhiệt thêm ⇒ chuyển sang kiến trúc **đa nhân (Multicore)**.
-
-### 2. Các khái niệm Đo lường Hiệu suất (Slide 17–25)
-- **Response Time (Execution Time):** Thời gian hoàn thành **1 tác vụ**.
-- **Throughput (Bandwidth):** Tổng số tác vụ hoàn thành trong **1 đơn vị thời gian**.
-  - Thay CPU nhanh hơn ⇒ giảm Response Time VÀ tăng Throughput.
-  - Thêm nhiều CPU giống nhau ⇒ **tăng Throughput**, Response Time của 1 tác vụ đơn lẻ không đổi.
-- **Elapsed Time vs CPU Time:** Elapsed Time tính cả thời gian chờ I/O, hệ điều hành (OS) và thời gian rảnh; CPU Time chỉ tính thời gian CPU thực sự xử lý chương trình.
-- **3 yếu tố quyết định CPU Time:**
-  1. **Instruction Count ($IC$):** phụ thuộc giải thuật, ngôn ngữ lập trình, trình biên dịch (*Compiler*) và tập lệnh (*ISA*).
-  2. **CPI (Cycles Per Instruction):** phụ thuộc *ISA*, *Compiler* và *Vi kiến trúc phần cứng*.
-  3. **Clock Cycle Time ($T_{\\text{clk}} = 1/f$):** phụ thuộc công nghệ phần cứng và thiết kế mạch.
-
-### 3. Định luật Amdahl & Bài toán Ngược (Cực hay ra thi!)
-- Cải tiến một thành phần chỉ chiếm tỉ lệ $F$ thời gian thực thi sẽ **bị chặn trên** bởi phần không được cải tiến $(1 - F)$: ngay cả khi phần đó chạy nhanh vô cực ($S \\to \\infty$), Speedup tối đa chỉ đạt $\\frac{1}{1 - F}$!
-- **Bẫy đề thi (Đề 201 Câu 20):** Nếu đề yêu cầu tăng tốc toàn chương trình lên $K$ lần bằng cách chỉ giảm CPI của 1 nhóm lệnh, hãy tính $\\text{CPI}_{\\text{mục tiêu}} = \\text{CPI}_{\\text{cũ}} / K$. Nếu tổng đóng góp của **các nhóm lệnh khác** đã lớn hơn hoặc bằng $\\text{CPI}_{\\text{mục tiêu}}$ ⇒ bài toán **BẤT KHẢ THI** ($\\text{newCPI} \\le 0$)!`,
-      formulas: `### Toàn bộ Công thức Đánh giá Hiệu suất (L.O.1)
-- **Hiệu suất & Tỉ lệ tăng tốc (Speedup):**
-$$\\text{Performance}_X = \\frac{1}{T_X} \\qquad \\text{Speedup} = \\frac{\\text{Performance}_X}{\\text{Performance}_Y} = \\frac{T_Y}{T_X}$$
-- **Phương trình Hiệu suất CPU cơ bản (Iron Law):**
-$$T_{\\text{CPU}} = \\text{Clock Cycles} \\times T_{\\text{clk}} = \\frac{\\text{IC} \\times \\text{CPI}}{f}$$
-- **CPI trung bình có trọng số:**
-$$\\text{CPI}_{\\text{avg}} = \\frac{\\sum (\\text{IC}_i \\times \\text{CPI}_i)}{\\text{IC}_{\\text{total}}} = \\sum_{i} (f_i \\times \\text{CPI}_i)$$
-- **Định luật Amdahl (Thuận & Giới hạn trần):**
-$$\\text{Speedup} = \\frac{1}{(1 - F) + \\frac{F}{S}} \\qquad \\text{Speedup}_{\\max} = \\frac{1}{1 - F}$$
-- **Công suất động & Năng lượng tiêu thụ:**
-$$P_{\\text{dynamic}} = C \\times V^2 \\times f \\qquad \\text{Energy} = P \\times T_{\\text{exec}}$$`,
-      exerciseTypes: [
-        {
-          name: 'Dạng 1: Phương trình Hiệu suất Cơ bản (CPU Time, Clock Cycles & Speedup 2 máy)',
-          tag: 'Rất hay thi • Slide Ch1 (20–22), Đề 201',
-          method: '1. Ghi nhớ phương trình sắt: $T_{\\text{CPU}} = \\text{Clock Cycles} \\times T_{\\text{clk}} = \\frac{\\text{IC} \\times \\text{CPI}}{f}$.\n2. Khi so sánh 2 máy chạy **cùng 1 chương trình** (cùng $IC$), lập tỉ số trực tiếp: $\\frac{T_A}{T_B} = \\frac{\\text{CPI}_A / f_A}{\\text{CPI}_B / f_B}$.\n3. Khi tìm tần số mục tiêu $f_B$ để rút ngắn thời gian: tính $\\text{Cycles}_A = T_A \\times f_A$, nhân hệ số chu kỳ ra $\\text{Cycles}_B$, rồi $f_B = \\text{Cycles}_B / T_B$.',
-          example: 'Máy A chạy ở 2 GHz mất 10s để thực thi chương trình P. Kỹ sư thiết kế Máy B muốn chạy P trong **6s**, nhưng thiết kế mới khiến số chu kỳ tăng gấp **1.2 lần**. Tìm tần số xung nhịp tối thiểu của Máy B.',
-          solution: '• $\\text{Cycles}_A = T_A \\times f_A = 10\\text{ s} \\times 2 \\times 10^9\\text{ Hz} = 20 \\times 10^9\\text{ chu kỳ}$.\n• $\\text{Cycles}_B = 1.2 \\times \\text{Cycles}_A = 24 \\times 10^9\\text{ chu kỳ}$.\n• Tần số cần đạt: $f_B = \\frac{24 \\times 10^9}{6\\text{ s}} = \\mathbf{4.0\\text{ GHz}}$.',
-          relatedExamId: 'c201-05'
-        },
-        {
-          name: 'Dạng 2: Tính CPI Trung bình có Trọng số & So sánh 2 Trình biên dịch (Compiler)',
-          tag: 'Chắc chắn có thi • Đề 201 CLC (Q3), Slide Ch1 (23)',
-          method: '1. Nếu đề cho **số lượng lệnh từng nhóm** ($IC_i$): tính tổng $IC = \\sum IC_i$, tổng chu kỳ $\\text{Cycles} = \\sum (IC_i \\times \\text{CPI}_i)$, rồi $\\text{CPI}_{\\text{avg}} = \\text{Cycles} / IC$.\n2. Nếu đề cho **tỉ lệ phần trăm** ($f_i$): $\\text{CPI}_{\\text{avg}} = \\sum (f_i \\times \\text{CPI}_i)$.\n3. **Lưu ý khi so sánh 2 Compiler trên cùng 1 CPU:** Đừng vội kết luận trình biên dịch nào ít lệnh hơn thì nhanh hơn — phải so **tổng số chu kỳ** ($\\text{Cycles} = IC \\times \\text{CPI}_{\\text{avg}}$)!',
-          example: 'Một chương trình có 200M lệnh FP (CPI=3), 100M lệnh INT (CPI=2), 80M lệnh L/S (CPI=4) và 40M lệnh Branch (CPI=2) chạy trên CPU 2 GHz. Tính $\\text{CPI}_{\\text{avg}}$ và thời gian thực thi.',
-          solution: '• Tổng số lệnh: $IC = 200 + 100 + 80 + 40 = \\mathbf{420\\text{M lệnh}}$.\n• Tổng chu kỳ: $\\text{Cycles} = 200\\times 3 + 100\\times 2 + 80\\times 4 + 40\\times 2 = 600 + 200 + 320 + 80 = \\mathbf{1200\\text{M chu kỳ}}$.\n• $\\text{CPI}_{\\text{avg}} = \\frac{1200}{420} \\approx \\mathbf{2.857}$.\n• Thời gian thực thi: $T_{\\text{CPU}} = \\frac{1200 \\times 10^6}{2 \\times 10^9} = \\mathbf{0.60\\text{ s}}$.',
-          relatedExamId: 'c201-03'
-        },
-        {
-          name: 'Dạng 3: Định luật Amdahl — Bài toán Thuận & Bài toán Nghịch (Kiểm tra Bất khả thi!)',
-          tag: 'Cực hay thi • Đề 201 CLC (Q4), Đề 201 (Q20), Review Final',
-          method: '1. **Bài toán thuận:** Tìm Speedup tổng thể khi cải tiến phần chiếm tỉ lệ thời gian $F$ nhanh lên $S$ lần:\n   $$\\text{Speedup} = \\frac{1}{(1 - F) + \\frac{F}{S}}$$\n   *(Cải tiến nhiều phần độc lập $F_1, F_2$: $\\text{Speedup} = \\frac{1}{(1 - F_1 - F_2) + F_1/S_1 + F_2/S_2}$)*.\n2. **Bài toán nghịch (Tìm CPI mới để tăng tốc $K$ lần):**\n   - Tính $\\text{Cycles}_{\\text{mục tiêu}} = \\text{Cycles}_{\\text{cũ}} / K$.\n   - Lấy $\\text{Cycles}_{\\text{mục tiêu}}$ trừ đi chu kỳ của **tất cả các nhóm không đổi**.\n   - Nếu hiệu $\\le 0$ ⇒ **BẤT KHẢ THI** (không tồn tại CPI dương thỏa mãn!).',
-          example: 'Với dữ liệu Ví dụ Dạng 2 (`200M FP × 3`, `100M INT × 2`, `80M L/S × 4`, `40M Branch × 2`, tổng `1200M CC`), cần giảm CPI của nhóm **FP** xuống bao nhiêu để chương trình chạy nhanh gấp: (a) **1.5×** và (b) **2.5×**?',
-          solution: '• Chu kỳ cố định của 3 nhóm còn lại (INT + L/S + Branch) = $200 + 320 + 80 = \\mathbf{600\\text{M CC}}$.\n• **(a) Mục tiêu 1.5×:** $\\text{Cycles}_{\\text{mục tiêu}} = 1200 / 1.5 = 800\\text{M CC}$ ⇒ phần dành cho FP = $800 - 600 = 200\\text{M CC}$ ⇒ $\\text{CPI}_{\\text{FP mới}} = 200 / 200 = \\mathbf{1.0}$ (khả thi!).\n• **(b) Mục tiêu 2.5×:** $\\text{Cycles}_{\\text{mục tiêu}} = 1200 / 2.5 = 480\\text{M CC} < 600\\text{M CC}$ ⇒ **BẤT KHẢ THI!** (Ngay cả khi FP chạy mất 0 chu kỳ, Speedup tối đa chỉ đạt $1200 / 600 = 2.0\\times$).',
-          relatedExamId: 'exam201clc-q3-5'
-        },
-        {
-          name: 'Dạng 4: Công suất Động ($P = C V^2 f$), Năng lượng & Lý thuyết Power Wall',
-          tag: 'Hay thi • Đề 201 CLC (Q1–2), Đề 201 (Q17)',
-          method: '1. Tỉ lệ công suất động giữa 2 thế hệ chip: $\\frac{P_{\\text{new}}}{P_{\\text{old}}} = \\frac{C_{\\text{new}}}{C_{\\text{old}}} \\times \\left(\\frac{V_{\\text{new}}}{V_{\\text{old}}}\\right)^2 \\times \\frac{f_{\\text{new}}}{f_{\\text{old}}}$.\n2. Nhớ phân biệt **Công suất ($P$, Watt)** vs **Năng lượng ($E = P \\times T_{\\text{exec}}$, Joule)**: 1 tác vụ tiêu thụ ít năng lượng hơn khi giảm $P$ hoặc giảm thời gian chạy $T$.\n3. Lý thuyết chắc chắn nhớ: Thêm nhiều CPU giống nhau tăng **Throughput**, không giảm **Response Time** của 1 tác vụ đơn lẻ; từ năm 2004 tần số xung nhịp chững lại do **Power Wall**.',
-          example: 'Thế hệ CPU mới giảm điện áp nguồn $V$ đi **15%** và giảm tần số $f$ đi **15%** (điện dung tải $C$ không đổi). Công suất động giảm bao nhiêu phần trăm?',
-          solution: '• $\\frac{P_{\\text{new}}}{P_{\\text{old}}} = 1 \\times (0.85)^2 \\times 0.85 = (0.85)^3 = \\mathbf{0.6141}$ (chỉ còn 61.4% công suất cũ).\n• Mức công suất tiết kiệm được: $1 - 0.6141 = \\mathbf{38.6\\%}$!',
-          relatedExamId: 'c201-02'
         }
       ]
     }

@@ -17,6 +17,7 @@
    - [3.4. Bộ dựng Markdown + LaTeX Offline không cần CDN](#34-bộ-dựng-markdown--latex-offline)
    - [3.5. Sổ tay Lý thuyết, Công thức & Dạng bài (Handbook Architecture)](#35-sổ-tay-lý-thuyết-công-thức--dạng-bài)
    - [3.6. Khối Giải thích Từng Bước Đặt Song song Có Thanh Cuộn (`Walkthrough Block`)](#36-khối-giải-thích-từng-bước-đặt-song-song-có-thanh-cuộn-side-by-side-walkthrough)
+   - [3.6b. Giảng đường Tương tác Toàn màn hình (`Fullscreen Lecture Studio`) & Drawer Gemini Góc dưới Phải](#36b-giảng-đường-tương-tác-toàn-màn-hình-fullscreen-lecture-studio)
    - [3.7. Appearance & Theme Studio 4 Trục Độc Lập](#37-appearance--theme-studio-4-trục-độc-lập)
    - [3.8. Hệ thống CSS Phòng thủ Chống Tràn Viền (Anti-Overflow Rules)](#38-hệ-thống-css-phòng-thủ-chống-tràn-viền)
    - [3.9. Lưu trữ Cục bộ (`localStorage`) & Quy tắc Bảo mật Git](#39-lưu-trữ-cục-bộ-localstorage--quy-tắc-bảo-mật-git)
@@ -25,7 +26,7 @@
    - [4.2. Chi tiết 6 Pure Simulation Engines](#42-chi-tiết-6-pure-simulation-engines)
    - [4.3. Chi tiết Dữ liệu Đề thi, Sổ tay & Bảng Tra cứu MIPS-32](#43-dữ-liệu-đề-thi-sổ-tay--bảng-tra-cứu-mips-32)
    - [4.4. Tối ưu Sư phạm Đặc thù cho Kiến trúc Máy tính](#44-tối-ưu-sư-phạm-đặc-thù)
-5. [PHẦN III — Nhật ký 13 Lỗi & Bài học Thực chiến (Bugs, Root Causes & Fixes)](#5-phần-iii--nhật-ký-13-lỗi--bài-học-thực-chiến)
+5. [PHẦN III — Nhật ký 14 Lỗi & Bài học Thực chiến (Bugs, Root Causes & Fixes)](#5-phần-iii--nhật-ký-14-lỗi--bài-học-thực-chiến)
 6. [PHẦN IV — Agentic Coding Playbook: Nhân bản sang Môn học Khác](#6-phần-iv--agentic-coding-playbook-nhân-bản-sang-môn-học-khác)
    - [6.1. Quy trình 7 Giai đoạn (Phase 0 → Phase 6)](#61-quy-trình-7-giai-đoạn)
    - [6.2. Bảng Quy đổi Mẫu cho 3 Môn học Khác (OS, CN, DSA)](#62-bảng-quy-đổi-mẫu-cho-3-môn-học-khác)
@@ -82,20 +83,21 @@ flowchart TB
 
 ## 2. Bản đồ Mã nguồn & Phân rã Core vs Domain
 
-Hệ thống tham chiếu gồm **25 tệp mã nguồn (~21.636 dòng)** cùng kho tài liệu môn học gốc (PDF slide, giáo trình, đề thi).
+Hệ thống tham chiếu gồm **28 tệp mã nguồn & tài liệu (~25.696 dòng)** cùng kho tài liệu môn học gốc (PDF slide, giáo trình, đề thi).
 
 ### 2.1. Bảng Kiểm kê Toàn bộ Tệp Mã nguồn
 
 | Tệp | Số dòng | Global Export | Phân loại | Vai trò & Mức độ tái sử dụng |
 |---|---:|---|---|---|
 | `CPU_Simulator.html` | 30 | — | `[CORE]` | File launcher ở thư mục gốc, tự chuyển hướng vào `cpu-simulator/index.html`. |
-| `cpu-simulator/index.html` | 977 | — | `[HYBRID]` | Khung DOM chính chứa Header, 3 Tab, 3 Drawer và 13 thẻ `<script>`. Khung Shell là `[CORE]`, các `<div id="sub-*">` là `[DOMAIN]`. |
-| `cpu-simulator/*.html` (7 tệp) | 977 × 7 | — | `[CORE]` | 7 điểm vào chuyên biệt (`single-cycle`, `pipeline`, `cache-memory`, `isa-memory`, `arithmetic-perf`, `exam-practice`, `gemini-tutor`). Khác duy nhất thuộc tính `data-default-tab` / `data-default-subtab` trên `<body>`. |
-| `cpu-simulator/css/style.css` | 1.936 | — | `[CORE]` | Toàn bộ layout, Grid, Cards, Drawers, Chat, Markdown/LaTeX, Walkthrough, Study Links, Anti-Overflow. Tái sử dụng ~95%. |
-| `cpu-simulator/css/themes.css` | 678 | — | `[CORE]` | Hệ thống Theme Studio 4 trục độc lập (5 Style, 8 Palette, 6 Font Việt, 3 cỡ chữ). Tái sử dụng **100% nguyên vẹn**. |
+| `cpu-simulator/index.html` | 1.059 | — | `[HYBRID]` | Khung DOM chính chứa Header, 3 Tab, 3 Drawer, Fullscreen `#lecture-overlay` và 15 thẻ `<script>`. Khung Shell là `[CORE]`, các `<div id="sub-*">` là `[DOMAIN]`. |
+| `cpu-simulator/*.html` (7 tệp) | 1.059 × 7 | — | `[CORE]` | 7 điểm vào chuyên biệt (`single-cycle`, `pipeline`, `cache-memory`, `isa-memory`, `arithmetic-perf`, `exam-practice`, `gemini-tutor`). Khác duy nhất thuộc tính `data-default-tab` / `data-default-subtab` trên `<body>`. |
+| `cpu-simulator/css/style.css` | 2.446 | — | `[CORE]` | Toàn bộ layout, Grid, Cards, Drawers, Fullscreen Lecture Studio, Chat, Markdown/LaTeX, Side-by-Side Walkthrough, Study Links, Anti-Overflow. Tái sử dụng ~95%. |
+| `cpu-simulator/css/themes.css` | 682 | — | `[CORE]` | Hệ thống Theme Studio 4 trục độc lập (5 Style, 8 Palette, 6 Font Việt, 3 cỡ chữ). Tái sử dụng **100% nguyên vẹn**. |
 | `cpu-simulator/js/gemini-tutor.js` | 873 | `window.GeminiTutor` | `[CORE+CFG]` | Client gọi Gemini API, retry/fallback model, parser Markdown+LaTeX, lưu lịch sử `localStorage`, parse `[SIM_ACTION]` & `[STUDY_LINKS]`. Khi đổi môn chỉ thay `SYSTEM_INSTRUCTION`, `inferStudyLinks()` và `getDemoResponse()`. |
-| `cpu-simulator/js/app.js` | 3.131 | `window.AppBridge` | `[HYBRID]` | Controller chính: `AppBridge`, 3 Drawers, Theme Studio, Exam Tab, Gemini Tab là `[CORE]`; phần khởi tạo Lab 1–5 và `sideViz` là `[DOMAIN]`. |
-| `cpu-simulator/js/extended-labs-ui.js` | 1.248 | `window.ExtendedLabsUI` | `[DOMAIN]` | UI + Walkthrough + `sideViz` handler cho các lab mở rộng (Lab 6–9: Cache/VM/CS/Banks, ISA/Endian/Stack, IEEE 754/Arith, Performance/Amdahl). |
+| `cpu-simulator/js/lecture-studio.js` | 427 | `window.LectureStudio` | `[CORE]` | Controller Giảng đường Toàn màn hình: điều hướng 9 bài × 5 bước, thanh tiến độ `localStorage`, nối `createSideVisualizer('lec')`, đăng ký ngữ cảnh sống cho Drawer Gemini góc dưới phải. Tái sử dụng **100%**. |
+| `cpu-simulator/js/app.js` | 3.196 | `window.AppBridge` | `[HYBRID]` | Controller chính: `AppBridge`, 3 Drawers, Theme Studio, Exam Tab, Gemini Tab là `[CORE]`; phần khởi tạo Lab và `sideViz` là `[DOMAIN]`. |
+| `cpu-simulator/js/extended-labs-ui.js` | 1.248 | `window.ExtendedLabsUI` | `[DOMAIN]` | UI + Walkthrough + `sideViz` handler cho các lab mở rộng (Cache/VM/CS/Banks, ISA/Endian/Stack, IEEE 754/Arith, Performance/Amdahl). |
 | `cpu-simulator/js/mips-core.js` | 1.032 | `window.MIPSCore` | `[DOMAIN]` | Bộ lắp ráp/giải mã MIPS 32-bit, mô phỏng Single-Cycle, Pipeline 5 tầng (Hazard/Forwarding/Stall/Flush), Timing & Branch Predictor. |
 | `cpu-simulator/js/datapath-renderer.js` | 431 | `window.DatapathRenderer` | `[DOMAIN]` | Bộ dựng SVG Datapath MIPS đơn chu kỳ tương tác (highlight wire/stage/Critical Path, click inspect từng khối phần cứng). |
 | `cpu-simulator/js/pipeline-renderer.js` | 270 | `window.PipelineRenderer` | `[DOMAIN]` | Bộ dựng bảng Gantt Pipeline theo chu kỳ CC1..CCn và sơ đồ mũi tên Forwarding EX-EX / MEM-EX. |
@@ -104,8 +106,9 @@ Hệ thống tham chiếu gồm **25 tệp mã nguồn (~21.636 dòng)** cùng k
 | `cpu-simulator/js/arithmetic-perf-engine.js` | 407 | `window.ArithmeticPerfEngine` | `[DOMAIN]` | Engine IEEE 754 (32/64-bit, NaN, `±∞`), tràn số bù 2, `mult/div` HI/LO, nhân dịch bit / chia phục hồi 4-bit, CPU Time & Amdahl. |
 | `cpu-simulator/js/exam-bank.js` | 835 | `window.ExamBank` | `[DOMAIN]` | Schema bộ đề + nhóm câu hỏi cốt lõi (Slide + Test 115 + Ôn tập) gắn `vizConfig` trực quan hóa tự động. |
 | `cpu-simulator/js/full-exams-data.js` | 477 | *(nối vào `ExamBank`)* | `[DOMAIN]` | Nối thêm các đề thi cuối kỳ đầy đủ (Đề 201 CLC, Đề 201 Mã 2002, Đề 151, Đề L03, Đề Chương 6) nâng tổng lên **93 câu / 8 bộ đề**. |
-| `cpu-simulator/js/theory-notes-data.js` | 689 | `window.TheoryNotesData` | `[DOMAIN]` | Nội dung Sổ tay cho 9 phân hệ: Lý thuyết hệ thống, Công thức tổng hợp, **35 dạng bài tập** (phương pháp + ví dụ + lời giải). |
+| `cpu-simulator/js/theory-notes-data.js` | 689 | `window.TheoryNotesData` | `[DOMAIN]` | Nội dung Sổ tay cho 9 phân hệ (xếp đúng thứ tự 1 → 9 từ Ch1 → Ch6): Lý thuyết trọng tâm, Công thức, **35 dạng bài tập**. |
 | `cpu-simulator/js/mips-reference-data.js` | 1.021 | `window.MIPSReferenceData` | `[DOMAIN]` | Dữ liệu Bảng tra cứu nhanh: **71 lệnh MIPS-32** (8 nhóm), 12 nhóm thanh ghi (đủ `$0–$31` & `$f0–$f31`), 10 Syscall. |
+| `cpu-simulator/js/lecture-data.js` | 1.688 | `window.LectureData` | `[DOMAIN]` | Giáo trình giảng dạy từ gốc tới ngọn cho Giảng đường Toàn màn hình: **9 bài × 5 bước = 45 bước** kèm code chú thích, `simConfig` sống & câu kiểm tra nhanh. |
 
 ### 2.2. Thứ tự Nạp Script Bắt buộc (Dependency Order)
 Để chạy không lỗi trên `file://`, thẻ `<script>` ở cuối `<body>` **phải tuân theo đúng 4 tầng thứ tự**:
@@ -119,17 +122,19 @@ Hệ thống tham chiếu gồm **25 tệp mã nguồn (~21.636 dòng)** cùng k
 <script src="js/isa-memory-engine.js"></script>
 <script src="js/arithmetic-perf-engine.js"></script>
 
-<!-- Tầng 2: Datasets (Exam Bank -> Full Exams -> Theory Handbook -> Reference Sheet) -->
+<!-- Tầng 2: Datasets (Exam Bank -> Full Exams -> Theory Handbook -> Reference Sheet -> Lecture Curriculum) -->
 <script src="js/exam-bank.js"></script>
 <script src="js/full-exams-data.js"></script>
 <script src="js/theory-notes-data.js"></script>
 <script src="js/mips-reference-data.js"></script>
+<script src="js/lecture-data.js"></script>
 
 <!-- Tầng 3: AI Client & Markdown/LaTeX Engine -->
 <script src="js/gemini-tutor.js"></script>
 
-<!-- Tầng 4: UI Controllers (Extended Labs -> Main App Controller) -->
+<!-- Tầng 4: UI Controllers (Extended Labs -> Lecture Studio -> Main App Controller) -->
 <script src="js/extended-labs-ui.js"></script>
+<script src="js/lecture-studio.js"></script>
 <script src="js/app.js"></script>
 ```
 
@@ -340,6 +345,19 @@ window.AppBridge.renderWalkthroughBox(el, {
 
 ---
 
+### 3.6b. Giảng đường Tương tác Toàn màn hình (Fullscreen Lecture Studio)
+
+Khác với **Sổ tay Lý thuyết** (rút gọn trọng tâm ôn thi), **Giảng đường Toàn màn hình (`#lecture-overlay`, `lecture-data.js` + `lecture-studio.js`)** giảng dạy bài bản từ khái niệm nền tảng đến xây dựng cơ chế, luồng chạy, thuật toán và code chi tiết:
+
+- **Schema chuẩn cho mọi môn học (`window.LectureData.MODULES`):**
+  - Danh sách chuyên đề xếp đúng **trình tự kiến thức phụ thuộc (`Bài 1 → Bài N`)**, khớp 1-1 với thứ tự `sub-nav` của Phòng Lab và Sổ tay Lý thuyết.
+  - Mỗi chuyên đề gồm 5 bước tuần tự theo 5 pha tư duy (`foundation` → `build` → `mechanism` → `code` → `connect`), mỗi bước có: `connection` (cầu nối nhân quả từ bước trước), `narrative` (Markdown+LaTeX sâu), `codeBlock` (code/RTL chú thích từng dòng + nút Copy + nút `✨ Hỏi Gemini về code này`), `simSpotlight` (chỉ dẫn điểm cần quan sát trên mô phỏng), `simConfig` (nạp trực tiếp vào `AppBridge.createSideVisualizer('lec')`), và `checkpoint` (câu tự kiểm tra nhanh có đáp án gập mở).
+- **Drawer Hỏi Gemini Góc Dưới Bên Phải ngay trong Chế độ Toàn màn hình:**
+  - Khi `body.lecture-open` bật, `AppBridge.getActiveContext()` tự chuyển sang `providers['lecture']` (gửi trọn tên bài, bước giảng, đoạn code và trạng thái mô phỏng bên phải), `#ai-drawer-fab` giữ nguyên ở góc dưới phải (`z-index: 265`), và `#ai-drawer` (`z-index: 270`) chuyển sang giao diện **bottom-right collapsible panel** kèm 4 chip hỏi nhanh chuyên biệt cho bài giảng mà không làm mờ màn hình chiếu.
+  - Trên màn hình hẹp (`≤ 940px`) hoặc khi mở Drawer bên phải (`≤ 1480px`), `.lec-stage` chuyển từ Grid 2 cột sang **`display: flex; flex-direction: column; overflow-y: auto`** với `flex-shrink: 0` để 2 thẻ xếp dọc mượt mà, tuyệt đối không đè lên nhau.
+
+---
+
 ### 3.7. Appearance & Theme Studio 4 Trục Độc Lập
 
 Kiến trúc tách biệt hoàn toàn 4 trục trên thuộc tính `data-*` của `<body>` (`css/themes.css` + `initThemeStudio()` trong `app.js`):
@@ -408,6 +426,7 @@ input[type="text"], input[type="password"], input[type="number"], select, textar
 | `hcmut_cpu_sim_gemini_key` | `string` | `js/gemini-tutor.js` | API Key Gemini của riêng người dùng (không bao giờ rời khỏi trình duyệt trừ khi gọi Google API). |
 | `hcmut_cpu_sim_gemini_model` | `string` | `js/gemini-tutor.js` | Tên model Gemini người dùng chọn (mặc định `gemini-3.5-flash-lite`). |
 | `hcmut_cpu_sim_chat_tab3` / `..._drawer` | `JSON Array` (tối đa `80` tin) | `js/gemini-tutor.js` | Lịch sử hội thoại riêng cho Tab 3 và Drawer AI nổi (lưu cả `role`, `text`, `action`, `studyLinks`). |
+| `hcmut_cpu_sim_lecture_progress_v1` | `JSON Object` | `js/lecture-studio.js` | Tiến độ các bước đã học trong Giảng đường Toàn màn hình (`{ [moduleId]: number[] }`). |
 | `ca_studio_appearance_v1` | `JSON Object` | `js/app.js` | Cấu hình `{ style, palette, font, fontsize }` của Theme Studio. |
 
 **Quy tắc bảo mật bắt buộc trước khi push GitHub:**
@@ -425,15 +444,15 @@ input[type="text"], input[type="password"], input[type="number"], select, textar
 
 | Chương & Chuẩn đầu ra | Sub-tab Mô phỏng (`Tab 1`) | Pure Engine | Chế độ `sideViz` AI (`SIM_ACTION`) | Dạng bài Sổ tay | Chủ đề Tab 2 (`examTopic`) |
 |---|---|---|---|---:|---|
-| **Ch1 (L.O.1):** Hiệu suất CPU & Amdahl | `9. Hiệu suất & Amdahl` (`perf`) | `ArithmeticPerfEngine` | `amdahl` | 3 | `perf` |
-| **Ch2 (L.O.2):** Tập lệnh MIPS, Endian, Stack, Branch/Jump | `7. Endian, Bộ nhớ & Stack` (`isa`) | `ISAMemoryEngine` | `endian`, `stack` | 4 | `isa` |
+| **Ch1 (L.O.1):** Hiệu suất CPU & Amdahl | `1. Hiệu suất & Amdahl` (`perf`) | `ArithmeticPerfEngine` | `amdahl` | 4 | `perf` |
+| **Ch2 (L.O.2):** Tập lệnh MIPS, Endian, Stack, Branch/Jump | `2. ISA, Endian & Stack` (`isa`) | `ISAMemoryEngine` | `endian`, `stack` | 4 | `isa` |
 | **Ch2 & Ch4:** Khuôn dạng mã máy 32-bit | `3. Giải mã 32-bit` (`decoder`) | `MIPSCore` | `decoder` | 3 | `decoder` |
-| **Ch3 (L.O.2/3):** IEEE 754, Bù 2, `mult/div`, Shift-Add/Div | `8. IEEE 754 & Số học` (`ieee754`) | `ArithmeticPerfEngine` | `ieee754`, `arith`, `mult-hw` | 4 | `ieee754` |
-| **Ch4 (L.O.3):** Single-Cycle Datapath & Control Signals | `1. Single-Cycle CPU` (`single-cycle`) | `MIPSCore` + `DatapathRenderer` | `single-cycle` | 4 | `single-cycle` |
-| **Ch4 (L.O.3):** Pipeline 5 tầng, Hazard, Forwarding, Stall | `2. Pipeline & Forwarding` (`pipeline`) | `MIPSCore` + `PipelineRenderer` | `pipeline` | 5 | `pipeline`, `forwarding` |
-| **Ch4 (L.O.3):** Critical Path & So sánh Multi/Pipeline | `4. Critical Path` (`timing`) | `MIPSCore` | `timing` | 3 | `timing` |
-| **Ch4 (L.O.3):** Branch Prediction 1-bit / 2-bit FSM | `5. Branch Predictor` (`branch`) | `MIPSCore` | `branch` | 3 | `branch` |
-| **Ch5 & Ch6 (L.O.4):** Cache, AMAT L1+L2, VM, CS, Banks | `6. Cache, AMAT & VM` (`cache`) | `CacheMemoryEngine` | `cache`, `cache-perf`, `vm`, `cs-decoder`, `banks` | 6 | `cache` |
+| **Ch3 (L.O.2/3):** IEEE 754, Bù 2, `mult/div`, Shift-Add/Div | `4. IEEE 754 & Số học` (`ieee754`) | `ArithmeticPerfEngine` | `ieee754`, `arith`, `mult-hw` | 4 | `ieee754` |
+| **Ch4 (L.O.3):** Single-Cycle Datapath & Control Signals | `5. Single-Cycle CPU` (`single-cycle`) | `MIPSCore` + `DatapathRenderer` | `single-cycle` | 4 | `single-cycle` |
+| **Ch4 (L.O.3):** Critical Path & So sánh Multi/Pipeline | `6. Critical Path` (`timing`) | `MIPSCore` | `timing` | 3 | `timing` |
+| **Ch4 (L.O.3):** Pipeline 5 tầng, Hazard, Forwarding, Stall | `7. Pipeline & Forwarding` (`pipeline`) | `MIPSCore` + `PipelineRenderer` | `pipeline` | 5 | `pipeline`, `forwarding` |
+| **Ch4 (L.O.3):** Branch Prediction 1-bit / 2-bit FSM | `8. Branch Predictor` (`branch`) | `MIPSCore` | `branch` | 3 | `branch` |
+| **Ch5 & Ch6 (L.O.4):** Cache, AMAT L1+L2, VM, CS, Banks | `9. Cache, AMAT & VM` (`cache`) | `CacheMemoryEngine` | `cache`, `cache-perf`, `vm`, `cs-decoder`, `banks` | 5 | `cache` |
 | **Tổng cộng** | **9 Sub-tabs** | **6 Engines/Renderers** | **16 `sideViz` modes** | **35 dạng bài** | **93 câu / 8 bộ đề** |
 
 ### 4.2. Chi tiết 6 Pure Simulation Engines
@@ -459,9 +478,9 @@ Toàn bộ các engine đều được thiết kế theo nguyên tắc **Pure Fu
 
 ---
 
-## 5. PHẦN III — Nhật ký 13 Lỗi & Bài học Thực chiến
+## 5. PHẦN III — Nhật ký 14 Lỗi & Bài học Thực chiến
 
-> **Chỉ dẫn cho AI Agent:** Đọc kỹ toàn bộ 13 mục dưới đây **trước khi viết code** cho dự án mới để không bao giờ lặp lại bất kỳ lỗi nào đã từng xảy ra.
+> **Chỉ dẫn cho AI Agent:** Đọc kỹ toàn bộ 14 mục dưới đây **trước khi viết code** cho dự án mới để không bao giờ lặp lại bất kỳ lỗi nào đã từng xảy ra.
 
 | # | Hạng mục | Triệu chứng thực tế | Nguyên nhân gốc (Root Cause) | Giải pháp đã áp dụng | Quy tắc phòng tránh cho môn mới |
 |---|---|---|---|---|---|
@@ -478,6 +497,7 @@ Toàn bộ các engine đều được thiết kế theo nguyên tắc **Pure Fu
 | **11** | **Drawer Tra cứu làm mờ & chặn màn hình chính** | Khi mở Bảng lệnh MIPS, nền bị tối mờ không bấm hay đọc lý thuyết/đề thi cùng lúc được. | Thiết kế ban đầu dùng modal backdrop (`.mips-ref-backdrop`) che phủ toàn màn hình. | Tắt hẳn backdrop, đổi sang Docked Side-by-Side (`body.mips-ref-open`, rộng `500px`, đẩy `.app-main` sang trái `518px`, giữ drawer mở khi bấm `🔢 Giải mã`). | Mọi công cụ tra cứu phục vụ làm bài/học tập phải là **non-blocking side-by-side**, không dùng modal che mờ nội dung chính. |
 | **12** | **Walkthrough đặt cuối thẻ xa khung mô phỏng** | Phải cuộn qua hết sơ đồ, bảng tín hiệu & bảng phụ mới đọc được khối giải thích từng bước. | Ban đầu chèn `#*-walkthrough` ở cuối mỗi `.card` thay vì đặt song song với phần hình ảnh. | Tạo lưới `.wt-split` / `.wt-split-svg` đặt khối giải thích (sticky, cuộn được) nằm ngay bên phải khung trực quan trên cả 9 tab, tự gập về ngay dưới khung trực quan khi mở Drawer hoặc màn hình `≤ 1180px`. | Luôn thiết kế vùng giải thích từng bước **song song ngay cạnh** khung trực quan ngay từ bản phác thảo DOM đầu tiên. |
 | **13** | **Header dư nút trùng lặp & lỗi `git push` 403 trên macOS** | Header thừa hàng `.module-links` trùng với `.sub-nav`; `git push` báo 403 do macOS `osxkeychain` nhớ tài khoản GitHub cũ. | Giữ lại thanh link cũ sau khi gộp SPA; git ưu tiên credential cũ trong keychain trước `gh`. | Xóa hẳn `.module-links` thừa trên header; khi push dùng `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`. | Kiểm tra `gh auth status` trước khi push và dọn sạch UI dư thừa ngay khi cấu trúc điều hướng thay đổi. |
+| **14** | **Xếp dọc Grid Toàn màn hình bị đè thẻ & Thứ tự Lab lệch mạch học** | Khi `.lec-stage` đổi từ 2 cột sang `grid-template-columns: 1fr` có `overflow: visible`, 2 thẻ đè lên nhau; các Lab ban đầu xếp theo lịch sử code (Ch4 → Ch2 → Ch5 → Ch1). | CSS Grid trong flex container cao cố định tự chia đều chiều cao hàng (`1fr`) khiến nội dung dài tràn xuống thẻ dưới; chưa đồng bộ thứ tự chương học ngay từ đầu. | Chuyển breakpoint xếp dọc sang `display: flex; flex-direction: column; overflow-y: auto` với `flex-shrink: 0`; đồng bộ thứ tự `1 → 9` (Ch1 → Ch6) xuyên suốt Lab, Sổ tay, Bộ lọc Đề thi và Giảng đường. | Dùng `flex-direction: column` (không dùng Grid `1fr`) khi xếp dọc khung full-height có cuộn; luôn khóa thứ tự chương trình học từ Phase 0. |
 
 ---
 
@@ -553,17 +573,18 @@ Khi muốn tạo một hệ thống tương tự cho môn học mới (ví dụ:
 
 ```text
 Hãy đọc kỹ file reverseEngineeringGuide.md trong thư mục hiện tại để nắm toàn bộ kiến trúc
-Core Platform (Zero-Build file://, 3 Tab chính, 3 Drawer song song không làm mờ nền, AppBridge
-Live Context Sync, Gia sư Gemini BYOK có Auto-Fallback + [SIM_ACTION] + [STUDY_LINKS], Sổ tay
-Lý thuyết/Công thức/Dạng bài, Khối Walkthrough có thanh cuộn, Theme Studio 4 trục, hệ thống CSS
-chống tràn viền và 4 Verification Gates).
+Core Platform (Zero-Build file://, 3 Tab chính, 3 Drawer song song không làm mờ nền, Giảng đường
+Tương tác Toàn màn hình kèm Drawer Gemini góc dưới phải, AppBridge Live Context Sync, Gia sư
+Gemini BYOK có Auto-Fallback + [SIM_ACTION] + [STUDY_LINKS], Sổ tay Lý thuyết/Công thức/Dạng bài,
+Khối Walkthrough song song có thanh cuộn, Theme Studio 4 trục, hệ thống CSS chống tràn viền và
+4 Verification Gates).
 
 Dựa vào toàn bộ file slide PDF và đề thi môn [TÊN MÔN HỌC] trong thư mục này, hãy thực hiện
 đúng quy trình Phase 0 -> Phase 6 trong reverseEngineeringGuide.md:
-1. Lập ma trận bao phủ 100% đề thi & slide (Phase 0) và đề xuất danh sách các Lab mô phỏng +
-   Bảng tra cứu nhanh trước khi code.
+1. Lập ma trận bao phủ 100% đề thi & slide theo đúng trình tự kiến thức phụ thuộc từ gốc tới ngọn
+   (Phase 0) và đề xuất danh sách các Lab mô phỏng + Giáo trình Giảng đường + Bảng tra cứu nhanh.
 2. Tái sử dụng trọn vẹn kiến trúc Core Platform (Phần I) và triển khai toàn bộ Domain Plugin
    đặc thù cho môn [TÊN MÔN HỌC] (Phần II).
-3. Tránh lặp lại toàn bộ 13 lỗi đã ghi nhận ở Phần III và chạy đủ 4 Verification Gates ở §6.3
+3. Tránh lặp lại toàn bộ 14 lỗi đã ghi nhận ở Phần III và chạy đủ 4 Verification Gates ở §6.3
    (bao gồm quét tràn viền DOM tự động ở 1280×900 & 640×900 trên theme sketch/cartoon/lg).
 ```

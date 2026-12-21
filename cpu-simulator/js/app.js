@@ -21,7 +21,8 @@
      ------------------------------------------------------------------------ */
   const appBridge = {
     activeMainTab: 'theory',
-    activeSubTab: 'single-cycle',
+    activeSubTab: 'perf',
+    lectureActive: false,
     providers: {},
     onContextChanged: [],
     onKeyChanged: [],
@@ -37,6 +38,10 @@
     openDecoderWithAsm: null,
     openTheoryHandbook: null,
     openMipsRef: null,
+    openLecture: null,
+    closeLecture: null,
+    openAiDrawerWithPrompt: null,
+    createSideVisualizer: null,
     getTheoryDrawerState: null,
     getMipsRefDrawerState: null,
     tab3SideViz: null,
@@ -47,6 +52,7 @@
         if (this.openMipsRef) this.openMipsRef(link.query || '');
         return;
       }
+      if (this.lectureActive && this.closeLecture) this.closeLecture();
       if (link.type === 'exam') {
         if (this.closeAiDrawer && window.innerWidth < 1280) this.closeAiDrawer();
         if (this.openExamTopic) this.openExamTopic(link.examTopic || 'all');
@@ -118,7 +124,9 @@
       };
     },
     getActiveContext() {
-      const key = this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab;
+      const key = this.lectureActive
+        ? 'lecture'
+        : (this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab);
       const fn = this.providers[key];
       const base = fn
         ? fn()
@@ -434,6 +442,7 @@ add $t5, $t1, $t4`
               &nbsp;|&nbsp; ALU=${cur.aluResult}, Zero=${cur.zeroFlag}, PCSrc=${cur.pcSrc}
             </div>` : ''}
           <div class="svg-stage-wrap" id="${prefix}-sc-svg"></div>
+          <div class="callout mt-2" id="${prefix}-sc-block-tip" style="display:none;padding:8px 11px"></div>
           ${cur ? renderControlSignalsStrip(cur.inst.ctrl, cur.zeroFlag, cur.pcSrc) : ''}
           <details class="mt-2">
             <summary class="text-muted" style="cursor:pointer;font-weight:600">✎ Sửa nhanh lệnh MIPS mô phỏng</summary>
@@ -446,7 +455,15 @@ add $t5, $t1, $t4`
 
         DP.renderSingleCycleSVG($(prefix + '-sc-svg'), cur, {
           stage: state.scStage,
-          showCritPath: state.scShowCrit
+          showCritPath: state.scShowCrit,
+          onBlockClick: (blockId) => {
+            const tip = $(prefix + '-sc-block-tip');
+            const doc = DP.BLOCK_DOCS && DP.BLOCK_DOCS[blockId];
+            if (!tip || !doc) return;
+            const isAct = cur?.activeBlocks && cur.activeBlocks[blockId];
+            tip.style.display = 'block';
+            tip.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 mb-1"><strong>🔍 ${esc(doc.title)}</strong><span class="badge ${isAct ? 'badge-emerald' : 'badge-rose'}">${isAct ? 'ĐANG THAM GIA' : 'KHÔNG DÙNG'} · ${doc.stage}</span></div><div class="text-muted">${esc(doc.desc)}</div>`;
+          }
         });
 
         body.querySelectorAll('[data-sc-stage]').forEach(b => b.addEventListener('click', () => {
@@ -578,8 +595,10 @@ add $t5, $t1, $t4`
       state.scShowCrit = !!cfg.showCritPath;
       state.scStepIdx = cfg.stepIndex ?? 0;
       if (cfg.forwarding !== undefined) state.forwarding = !!cfg.forwarding;
+      if (cfg.sameCycleRegWB !== undefined) state.sameCycleRegWB = !!cfg.sameCycleRegWB;
       if (cfg.targetCycle) state.pipeCC = cfg.targetCycle;
-      if (cfg.hex) state.hex = cfg.hex;
+      if (cfg.hex !== undefined) state.hex = cfg.hex;
+      else if (cfg.decimal !== undefined) state.hex = null;
       if (cfg.pc !== undefined) state.pc = cfg.pc;
       if (cfg.delayPreset && M.DELAY_PRESETS[cfg.delayPreset]) {
         state.delays = { ...M.DELAY_PRESETS[cfg.delayPreset] };
@@ -648,6 +667,7 @@ add $t5, $t1, $t4`
     render();
     return { state, render, loadConfig, getContextInfo, getContextSummary };
   }
+  appBridge.createSideVisualizer = createSideVisualizer;
 
   /* ------------------------------------------------------------------------
      Shared HTML Fragment Builders
@@ -2045,6 +2065,41 @@ add $t5, $t1, $t4`
       }
     }
 
+    const chipsWrap = drawer.querySelector('.ai-drawer-chips');
+    const fabLabelEl = fab.querySelector('span:last-child');
+    const LAB_CHIPS = [
+      { label: '🔍 Giải thích bước này', prompt: 'Hãy giải thích ngắn gọn, dễ hiểu trạng thái CPU / sơ đồ mình đang xem trên màn hình hiện tại!' },
+      { label: '⚡ Tại sao tín hiệu lại vậy?', prompt: 'Giải thích tại sao các tín hiệu điều khiển / Forwarding trên màn hình hiện tại lại có giá trị như vậy?' },
+      { label: '💡 Gợi ý không lộ đáp án', prompt: 'Cho mình 1 gợi ý tư duy ngắn (chưa lộ đáp án) để tự suy luận tiếp từ màn hình hiện tại.' },
+      { label: '❓ Hỏi nhanh kiểm tra', prompt: 'Hãy đặt 1 câu hỏi nhanh kiểm tra xem mình đã hiểu đúng màn hình hiện tại chưa!' }
+    ];
+    const LECTURE_CHIPS = [
+      { label: '🔍 Giảng kỹ hơn bước này', prompt: 'Hãy giảng giải lại thật dễ hiểu và chi tiết hơn bước bài giảng mình đang xem, kèm ví dụ đời sống/phần cứng!' },
+      { label: '💻 Phân tích đoạn code', prompt: 'Hãy phân tích từng dòng đoạn code / RTL đang chiếu trong bước bài giảng hiện tại và giải thích ý nghĩa từng dòng!' },
+      { label: '👀 Liên hệ mô phỏng bên phải', prompt: 'Hãy chỉ rõ từng con số/đường dây trên cửa sổ mô phỏng bên phải khớp với bài giảng bên trái như thế nào!' },
+      { label: '❓ Kiểm tra hiểu bài', prompt: 'Hãy đặt 1 câu hỏi nhỏ (kèm 4 lựa chọn A/B/C/D, chưa lộ đáp án) để kiểm tra xem mình đã nắm chắc bước bài giảng này chưa!' }
+    ];
+    let lastChipMode = null;
+    function syncDrawerModeUI() {
+      const inLecture = !!appBridge.lectureActive;
+      if (fabLabelEl) {
+        fabLabelEl.textContent = inLecture ? '✨ Hỏi Gemini về bài giảng này' : '✨ Hỏi Gemini về màn hình này';
+      }
+      if (inputEl) {
+        inputEl.placeholder = inLecture
+          ? 'Hỏi Gemini về bài giảng, đoạn code hoặc mô phỏng đang chiếu... (Enter để gửi)'
+          : 'Hỏi nhanh về sơ đồ bên trái... (Enter để gửi)';
+      }
+      if (chipsWrap && lastChipMode !== inLecture) {
+        lastChipMode = inLecture;
+        const list = inLecture ? LECTURE_CHIPS : LAB_CHIPS;
+        chipsWrap.innerHTML = list.map(c => `<button class="prompt-chip" data-drawer-chip="${esc(c.prompt)}">${esc(c.label)}</button>`).join('');
+        chipsWrap.querySelectorAll('[data-drawer-chip]').forEach(chip => {
+          chip.addEventListener('click', () => sendDrawerPrompt(chip.dataset.drawerChip));
+        });
+      }
+    }
+
     function setOpen(open) {
       isOpen = open;
       if (isOpen && appBridge.closeMipsRefDrawer) {
@@ -2057,16 +2112,23 @@ add $t5, $t1, $t4`
       document.body.classList.toggle('drawer-open', isOpen);
       updateFabVisibility();
       if (isOpen) {
+        syncDrawerModeUI();
         updateContextBadge(appBridge.getActiveContext());
         setTimeout(() => inputEl?.focus(), 200);
       }
     }
     appBridge.closeAiDrawer = () => { if (isOpen) setOpen(false); };
+    appBridge.openAiDrawerWithPrompt = (promptText) => {
+      setOpen(true);
+      if (promptText) sendDrawerPrompt(promptText);
+    };
 
     function updateFabVisibility() {
-      const hide = appBridge.activeMainTab === 'gemini' || isOpen;
+      const inLecture = !!appBridge.lectureActive;
+      const hide = (!inLecture && appBridge.activeMainTab === 'gemini') || isOpen;
       fab.classList.toggle('hidden', hide);
-      if (appBridge.activeMainTab === 'gemini' && isOpen) {
+      syncDrawerModeUI();
+      if (!inLecture && appBridge.activeMainTab === 'gemini' && isOpen) {
         isOpen = false;
         drawer.classList.remove('open');
         document.body.classList.remove('drawer-open');
@@ -2094,6 +2156,7 @@ add $t5, $t1, $t4`
 
     $('drawer-goto-tab3-btn')?.addEventListener('click', () => {
       setOpen(false);
+      if (appBridge.lectureActive && appBridge.closeLecture) appBridge.closeLecture();
       if (appBridge.switchMainTab) appBridge.switchMainTab('gemini');
     });
 
@@ -2171,7 +2234,8 @@ add $t5, $t1, $t4`
         let reply;
         if (!apiKey) {
           await new Promise(r => setTimeout(r, 380));
-          const demoText = `**[Chế độ Demo — Đang theo dõi: \`${ctx.badge}\`]**\n\nTrạng thái hiện tại mình đọc được từ màn hình bên trái:\n\`\`\`\n${ctx.summary}\n\`\`\`\nHãy bấm nút **🔑 Cài Key** ở trên (hoặc dán API Key ở Tab 3) để Gemini giải đáp chi tiết câu hỏi *"${text}"* theo đúng trạng thái này!`;
+          const summaryPreview = ctx.summary.length > 520 ? (ctx.summary.slice(0, 520) + '\n...') : ctx.summary;
+          const demoText = `**[Chế độ Demo — Đang theo dõi: \`${ctx.badge}\`]**\n\nTrạng thái hiện tại mình đọc được từ màn hình:\n\`\`\`\n${summaryPreview}\n\`\`\`\nHãy bấm nút **🔑 Cài Key** ở trên (hoặc dán API Key ở Tab 3) để Gemini giải đáp chi tiết câu hỏi *"${text}"* theo đúng ngữ cảnh này!`;
           reply = {
             cleanText: demoText,
             rawText: '',
@@ -3126,6 +3190,7 @@ add $t5, $t1, $t4`
     initTheoryDrawer();
     initMipsRefDrawer();
     initFloatingDrawer();
+    if (window.LectureStudio) window.LectureStudio.init();
     appBridge.notifyContext();
   });
 })();

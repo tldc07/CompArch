@@ -3,7 +3,7 @@
 > **Phòng thí nghiệm mô phỏng trực quan tương tác + Ngân hàng đề thi + Gia sư Gemini AI** cho môn **Kiến trúc Máy tính (Computer Architecture — ĐH Bách Khoa TP.HCM / HCMUT CO2007 & CO2008)**, đi kèm trọn bộ slide bài giảng, giáo trình, bài ôn tập và đề thi cuối kỳ.
 
 - **Zero-Build & Zero-Backend:** 100% HTML5 / CSS3 / JavaScript thuần — mở trực tiếp bằng trình duyệt qua `file://` hoặc GitHub Pages, không cần cài đặt thư viện hay chạy server.
-- **Bao phủ toàn diện L.O.1 → L.O.4 (Chương 1 → Chương 6):** 9 phân hệ mô phỏng tương tác, **93 câu hỏi thi thật (8 bộ đề)**, **35 dạng bài tập hệ thống hóa**, **71 mục tra cứu lệnh MIPS-32**, và **Gia sư Gemini AI đồng bộ màn hình 2 chiều**.
+- **Bao phủ toàn diện L.O.1 → L.O.4 (Chương 1 → Chương 6):** **Giảng đường Toàn màn hình 45 bước từ gốc tới ngọn**, **9 phòng Lab mô phỏng sắp xếp chuẩn lộ trình Ch1 → Ch6**, **93 câu hỏi thi thật (8 bộ đề)**, **35 dạng bài tập hệ thống hóa**, **71 mục tra cứu lệnh MIPS-32**, và **Gia sư Gemini AI đồng bộ màn hình 2 chiều**.
 
 ---
 
@@ -27,42 +27,51 @@ Tải (hoặc `git clone`) repository về máy rồi mở trực tiếp một t
 
 ## ✨ Chi tiết Toàn bộ Chức năng của Hệ thống
 
-### 1. Tab 1 — Lý thuyết & 9 Phân hệ Mô phỏng Trực quan (Chương 1 → 6)
+### 1. 🎓 Giảng đường Tương tác Toàn màn hình (Giảng bài Từ gốc tới ngọn)
 
-Mỗi phân hệ đều có **bộ ví dụ mẫu (preset) trích trực tiếp từ Slide, Đề thi cuối kỳ và Sổ tay Lý thuyết**, nút chạy từng bước, trực quan hóa tương tác và **Khối Giải thích Từng bước Có Thanh Cuộn đặt song song ngay bên phải khung mô phỏng (ghim sticky)** — giúp bạn vừa nhìn trực tiếp sơ đồ/bảng đang chạy vừa cuộn đọc lời giải thích chi tiết (có nút `⤢ Mở rộng` / `⤡ Thu gọn`, tự xếp gọn ngay sát dưới khung mô phỏng khi mở Drawer bên phải hoặc ở màn hình hẹp):
+Tách biệt hoàn toàn với **Sổ tay Lý thuyết** (vốn rút gọn tập trung ôn thi), chế độ **🎓 Giảng bài** chiếu toàn màn hình giúp bạn học thật bài bản từ khái niệm nền tảng đến luồng chạy phần cứng, thuật toán và code chi tiết:
 
-1. **⚡ Single-Cycle CPU & 5 Giai đoạn (Ch4):**
-   - Nhập/chỉnh sửa tự do mã hợp ngữ MIPS (`add, sub, addi, lw, sw, beq, bne, j, jal, ...`), chọn bộ giá trị thanh ghi khởi tạo (`2×i`, `3×i`, `0`).
-   - Sơ đồ **SVG Datapath tương tác**: bấm từng bước qua `IF → ID → EX → MEM → WB`, tô sáng đường dây đang hoạt động, tô đỏ **Critical Path**, và click vào từng khối phần cứng (PC, Control, Registers, ALU, Data Memory, MUX...) để xem giải thích chi tiết.
-   - Bảng **12 Tín hiệu Điều khiển** sắp xếp theo đúng trình tự luồng phần cứng (`ID/EX` → `MEM/PC` → `WB`) kèm tập 32 thanh ghi tô màu đọc/ghi tức thì.
-2. **🔀 Pipeline 5 Tầng, Hazards & Forwarding (Ch4):**
-   - Chạy mô phỏng từng chu kỳ `CC1..CCn` với bảng Gantt tương tác (bấm vào bất kỳ cột chu kỳ nào để xem toàn bộ trạng thái các lệnh đang song song trên ống dẫn).
-   - Bật/tắt **Forwarding Unit** và **Branch Decision tại ID**, tự động phát hiện **Load-Use Hazard**, chèn **Stall (Bubble)**, **Flush**, và hiển thị chính xác tín hiệu `ForwardA / F1`, `ForwardB / F2` (`00 / 10 / 01`) cùng **CPI & Speedup**.
-3. **🔢 Bộ Mã hóa & Giải mã Lệnh MIPS 32-bit (Ch2 & Ch4):**
-   - Chuyển đổi 2 chiều **Mã máy Hex/Nhị phân 32-bit ↔ Hợp ngữ MIPS** cho cả 3 khuôn dạng **R-type, I-type, J-type**.
-   - Tách màu từng trường bit (`opcode`, `rs`, `rt`, `rd`, `shamt`, `funct`, `immediate/offset`, `target`) và tính tự động địa chỉ đích cho lệnh rẽ nhánh (`beq/bne`) và nhảy (`j/jal`) theo giá trị `PC`.
-4. **⏱ Critical Path & So sánh Kiến trúc (Ch4):**
-   - Tùy chỉnh độ trễ từng khối phần cứng (`I-Mem`, `Regs`, `ALU`, `D-Mem`, `Mux`, `Sign-Ext`...) theo bộ thông số slide/đề thi.
-   - Tự động tính chu kỳ đồng hồ tối thiểu, đường tới hạn cho từng loại lệnh và so sánh hiệu năng giữa **Single-Cycle**, **Multi-Cycle** và **Pipeline 5 tầng**.
-5. **🌿 Branch Predictor — Dự đoán Nhánh 1-bit & 2-bit (Ch4):**
-   - Mô phỏng trực quan máy trạng thái **2-bit Saturating Counter (`00 → 01 → 10 → 11`)** và bộ dự đoán 1-bit trên chuỗi kết quả `T/N` tùy chỉnh, tính tỷ lệ đoán đúng/sai và số lần mispredict.
-6. **💾 Hệ thống Bộ nhớ, Cache, AMAT, VM & Chương 6 (Ch5–6):**
-   - **Cache Mapping & Trace:** Tách bit `Tag / Index / Offset`, tính tổng số bit phần cứng (`Data + Tag + Valid + Dirty`), chạy Trace **Hit/Miss** từng địa chỉ (Direct-Mapped, K-way Set-Associative, Fully Associative với LRU/FIFO).
-   - **AMAT & CPI Cache L1 + L2:** Hỗ trợ cả chế độ **Local Miss Rate** lẫn **Global Miss Rate** (chuẩn Đề 151 & Đề 201 CLC).
-   - **Virtual Memory (Thay trang):** Bảng từng bước **Page Hit / Page Fault** cho thuật toán **LRU** và **FIFO**.
-   - **Chip Select (`CS1/CS2/CS3`) & Memory Banks:** Giải mã địa chỉ chọn chip bộ nhớ và tính Bank / Offset cho bus 32-bit & 64-bit.
-7. **📦 Bộ nhớ theo Byte, Big/Little-Endian, Alignment & Stack (Ch2):**
-   - Trực quan hóa từng ô byte trong bộ nhớ, đảo tức thì giữa **Big-Endian** và **Little-Endian**, thử trực tiếp `lb, lbu, lh, lhu, lw, sb, sw` kèm phát hiện lỗi **Alignment Exception**.
-   - Mô phỏng từng bước con trỏ ngăn xếp **Stack (`$sp`)** khi gọi hàm lồng nhau (`jal / jr $ra`) và công cụ tính tầm với rẽ nhánh/nhảy.
-8. **🧮 Số thực IEEE 754 & Số học Máy tính (Ch3):**
-   - Đổi 2 chiều **Thập phân ↔ IEEE 754** chuẩn **32-bit Single (Bias 127)** và **64-bit Double (Bias 1023)**, nhận diện đầy đủ `0`, `±∞`, `NaN`, Denormalized.
-   - Kiểm tra **Tràn số bù 2 (Overflow)** cho cộng/trừ, mô phỏng thanh ghi **`HI / LO`** của `mult/div`, và bảng từng vòng lặp cho phần cứng **Nhân dịch bit (Shift-Add)** & **Chia phục hồi (Restoring Division)** 4-bit.
-9. **📈 Hiệu suất CPU & Định luật Amdahl (Ch1):**
-   - Nhập bảng phân bố nhóm lệnh (`Tên | % | CPI`), tần số CPU và tổng số lệnh `IC` → tính tự động **Weighted CPI**, **CPU Time**, **MIPS**, **Speedup** và **Định luật Amdahl** (gồm giới hạn trần khi $S \to \infty$).
+- **9 Chuyên đề × 5 Bước nối tiếp = 45 Bước giảng sâu (Bài 1 → Bài 9, khớp 1-1 với 9 phòng Lab Ch1 → Ch6):**
+  - Mỗi bước đi theo mạch tư duy rõ ràng: **`🌱 Khái niệm Nền tảng`** → **`🔧 Xây dựng Hệ thống`** → **`⚙️ Luồng chạy & Thuật toán`** → **`💻 Code & RTL Chi tiết`** → **`🔗 Kết nối Toàn hệ thống`**.
+  - Có khối **🔗 Kết nối mạch tư duy** giải thích *tại sao từ bước trước cần cơ chế bước này*, **đoạn code MIPS / C / Verilog RTL chú thích từng dòng** (có nút `📋 Copy` & `✨ Hỏi Gemini về code này`), và câu hỏi **🧠 Tự kiểm tra nhanh** (đáp án gập mở).
+- **Mô phỏng Sống Song song Ngay Cạnh Bài Giảng:**
+  - Cột phải hiển thị trực tiếp **mô phỏng tương tác thật** (SVG Datapath, Pipeline Gantt & Forwarding, Giải mã 32-bit, Critical Path, Branch FSM, Cache/AMAT/VM, Endian/Stack, IEEE 754, Shift-Add/Div, Amdahl) tự đồng bộ theo đúng bước giảng, kèm hộp **👀 Quan sát & Thao tác trực tiếp**, nút `↺ Đặt lại bước`, `🧪 Mở Phòng Lab` và `📋 Lệnh MIPS` song song.
+  - Hỗ trợ phím tắt `←` / `→` chuyển bước, `Esc` thoát, và tự lưu tiến độ đã học trong `localStorage`.
+- **Drawer Hỏi Gemini Đóng/Mở ngay Góc Dưới Bên Phải:**
+  - Bấm nút nổi **`✨ Hỏi Gemini về bài giảng này`** ở góc dưới bên phải ngay trong màn hình chiếu để mở Drawer Gemini không làm mờ bài giảng — tự động đồng bộ chính xác bài học, bước giảng, đoạn code và trạng thái mô phỏng đang chiếu, kèm 4 chip hỏi nhanh chuyên biệt cho bài giảng.
 
 ---
 
-### 2. Tab 2 — Ngân hàng 93 Câu hỏi Đề thi & Slide + Trực quan Song song
+### 2. Tab 1 — Lý thuyết & 9 Phòng Lab Mô phỏng theo Đúng Lộ trình Kiến thức (Ch1 → Ch6)
+
+Cả 9 phòng Lab được sắp xếp **liền mạch theo thứ tự học từ nền tảng lên hệ thống** (đồng bộ 1-1 với Sổ tay Lý thuyết, Bộ lọc Đề thi và Giảng đường). Mỗi Lab có **bộ preset từ Slide/Đề thi/Sổ tay**, nút mở nhanh **🎓 Giảng bài Từ gốc tới ngọn**, và **Khối Giải thích Từng bước Có Thanh Cuộn đặt song song ngay bên phải khung mô phỏng (ghim sticky)**:
+
+1. **📈 1. Hiệu suất CPU & Định luật Amdahl (Ch1):**
+   - Nhập bảng phân bố nhóm lệnh (`Tên | % | CPI`), tần số CPU và tổng số lệnh `IC` → tính tự động **Weighted CPI**, **CPU Time**, **MIPS**, **Speedup** và **Định luật Amdahl** (gồm giới hạn trần khi $S \to \infty$).
+2. **📦 2. ISA, Bộ nhớ theo Byte, Big/Little-Endian & Stack (Ch2):**
+   - Trực quan hóa từng ô byte trong bộ nhớ, đảo tức thì giữa **Big-Endian** và **Little-Endian**, thử trực tiếp `lb, lbu, lh, lhu, lw, sb, sw` kèm phát hiện lỗi **Alignment Exception**.
+   - Mô phỏng từng bước con trỏ ngăn xếp **Stack (`$sp`)** khi gọi hàm lồng nhau (`jal / jr $ra`) và công cụ tính tầm với rẽ nhánh/nhảy.
+3. **🔢 3. Bộ Mã hóa & Giải mã Lệnh MIPS 32-bit (Ch2 & Ch4):**
+   - Chuyển đổi 2 chiều **Mã máy Hex/Nhị phân 32-bit ↔ Hợp ngữ MIPS** cho cả 3 khuôn dạng **R-type, I-type, J-type**.
+   - Tách màu từng trường bit (`opcode`, `rs`, `rt`, `rd`, `shamt`, `funct`, `immediate/offset`, `target`) và tính tự động địa chỉ đích cho `beq/bne` và `j/jal` theo `PC`.
+4. **🧮 4. Số thực IEEE 754 & Số học Máy tính (Ch3):**
+   - Đổi 2 chiều **Thập phân ↔ IEEE 754** chuẩn **32-bit Single (Bias 127)** và **64-bit Double (Bias 1023)**, nhận diện đầy đủ `0`, `±∞`, `NaN`, Denormalized.
+   - Kiểm tra **Tràn số bù 2 (Overflow)**, thanh ghi **`HI / LO`** của `mult/div`, và phần cứng **Nhân dịch bit (Shift-Add)** & **Chia phục hồi (Restoring Division)** 4-bit.
+5. **⚡ 5. Single-Cycle CPU & 5 Giai đoạn (Ch4):**
+   - Nhập/chỉnh sửa mã hợp ngữ MIPS, chạy từng giai đoạn `IF → ID → EX → MEM → WB` trên **SVG Datapath tương tác**, tô đỏ **Critical Path**, click từng khối phần cứng để xem giải thích, cùng bảng **12 Tín hiệu Điều khiển** xếp đúng luồng `ID/EX → MEM/PC → WB` và 32 thanh ghi.
+6. **⏱ 6. Critical Path & So sánh Kiến trúc (Ch4):**
+   - Tùy chỉnh độ trễ từng khối phần cứng (`I-Mem`, `Regs`, `ALU`, `D-Mem`, `Mux`, `Sign-Ext`...), tính chu kỳ đồng hồ tối thiểu và so sánh **Single-Cycle**, **Multi-Cycle** và **Pipeline 5 tầng**.
+7. **🔀 7. Pipeline 5 Tầng, Hazards & Forwarding (Ch4):**
+   - Chạy từng chu kỳ `CC1..CCn` trên bảng Gantt tương tác + SVG dây Forwarding, bật/tắt **Forwarding Unit** & **Internal RegFile Bypass**, phát hiện **Load-Use Hazard**, chèn **Stall/Flush** và hiển thị `ForwardA/F1`, `ForwardB/F2`.
+8. **🌿 8. Branch Predictor — Dự đoán Nhánh 1-bit & 2-bit (Ch4):**
+   - Mô phỏng máy trạng thái **2-bit Saturating Counter (`00 → 01 → 10 → 11`)** đối chiếu trực tiếp với bộ 1-bit trên chuỗi `T/N` tùy chỉnh.
+9. **💾 9. Hệ thống Bộ nhớ, Cache, AMAT, VM & Chương 6 (Ch5–6):**
+   - **Cache Mapping & Trace:** Tách `Tag / Index / Offset`, tính tổng số bit phần cứng, chạy Trace **Hit/Miss** (Direct-Mapped, K-way, Fully Associative với LRU/FIFO).
+   - **AMAT & CPI Cache L1 + L2** (cả Local & Global Miss), **Virtual Memory (LRU/FIFO)**, **Chip Select (`CS1/CS2/CS3`)** & **Memory Banks (32/64-bit)**.
+
+---
+
+### 3. Tab 2 — Ngân hàng 93 Câu hỏi Đề thi & Slide + Trực quan Song song
 
 - Tập hợp **93 câu hỏi trích từ 8 bộ đề & tài liệu thật của HCMUT** (Slide Ch1–5, Practice Test 115, Đề 201 CLC, Đề 201 Mã 2002, Đề 151, Đề 1 L03, Bài tập Ôn tập, Đáp án Chương 6).
 - **Lọc đa chiều:** Lọc theo bộ đề, lọc theo 10 chủ đề kiến thức, hoặc tìm kiếm tức thì theo từ khóa (VD: `19012021`, `ForwardA`, `lw`, `NaN`).
@@ -71,7 +80,7 @@ Mỗi phân hệ đều có **bộ ví dụ mẫu (preset) trích trực tiếp 
 
 ---
 
-### 3. Tab 3 & Drawer AI nổi — Gia sư Gemini AI Đồng bộ 2 Chiều
+### 4. Tab 3 & Drawer AI nổi — Gia sư Gemini AI Đồng bộ 2 Chiều
 
 - **Đồng bộ Ngữ cảnh Trực tiếp (`Live Sync`):**
   - Ở cả **Tab 3 (toàn màn hình)** lẫn **Drawer AI nổi (Tab 1 & 2)**, hệ thống tự động đọc trạng thái hiện tại trên màn hình (lệnh đang chạy, chu kỳ CC, tín hiệu điều khiển, bảng Cache, câu hỏi đề thi đang chọn, cũng như **Sổ tay Lý thuyết** hoặc **Bảng lệnh MIPS** đang mở) và gửi kèm ngữ cảnh cho Gemini.
@@ -88,7 +97,7 @@ Mỗi phân hệ đều có **bộ ví dụ mẫu (preset) trích trực tiếp 
 
 ---
 
-### 4. Ba Ngăn kéo Tiện ích Song song (Không làm mờ màn hình chính)
+### 5. Ba Ngăn kéo Tiện ích Song song (Không làm mờ màn hình chính)
 
 1. **📖 Sổ tay Lý thuyết, Công thức & 35 Dạng bài tập (`#theory-drawer`):**
    - Gồm 3 tab con cho từng chương: **Hệ thống Lý thuyết**, **Tổng hợp Công thức**, và **35 Dạng bài tập** (mỗi dạng trình bày *Phương pháp giải* + *Ví dụ* + *Lời giải chi tiết đóng/mở* + nút mở câu đề thi liên quan).
@@ -103,7 +112,7 @@ Mỗi phân hệ đều có **bộ ví dụ mẫu (preset) trích trực tiếp 
 
 ---
 
-### 5. 🎨 Appearance & Theme Studio (Tùy biến Giao diện 4 Trục)
+### 6. 🎨 Appearance & Theme Studio (Tùy biến Giao diện 4 Trục)
 
 Bấm nút `🎨 Giao diện` trên thanh tiêu đề để phối hợp tự do 4 trục độc lập (lưu vĩnh viễn trên trình duyệt):
 - **5 Phong cách hiển thị:** `⚡ Hiện đại`, `🎨 Hoạt hình (Comic)`, `◻ Minimalism`, `✏️ Tranh vẽ (Sketch)`, `📐 Technical (Blueprint)`.
@@ -146,8 +155,10 @@ Bấm nút `🎨 Giao diện` trên thanh tiêu đề để phối hợp tự do
 │       ├── full-exams-data.js      # Các đề thi cuối kỳ đầy đủ (nâng tổng lên 93 câu / 8 bộ đề)
 │       ├── theory-notes-data.js    # Sổ tay Lý thuyết, Công thức & 35 Dạng bài tập có lời giải
 │       ├── mips-reference-data.js  # Dữ liệu 71 lệnh MIPS-32, 32 thanh ghi, 10 Syscall
+│       ├── lecture-data.js         # Giáo trình Giảng đường Toàn màn hình (9 bài × 5 bước = 45 bước)
 │       ├── gemini-tutor.js         # Gemini Client (BYOK, Auto-Fallback, Markdown+LaTeX, Study Links)
 │       ├── extended-labs-ui.js     # UI, Walkthrough & sideViz cho các lab mở rộng (Ch1–3, Ch5–6)
+│       ├── lecture-studio.js       # Controller Giảng đường Toàn màn hình & đồng bộ Drawer Gemini
 │       └── app.js                  # Controller trung tâm, AppBridge, 3 Drawers & Theme Studio
 ├── Introduction.pdf                # Slide giới thiệu môn học
 ├── Chapter1-2.pdf → Chapter5.pdf   # Slide bài giảng Chương 1 → Chương 5
@@ -161,6 +172,6 @@ Bấm nút `🎨 Giao diện` trên thanh tiêu đề để phối hợp tự do
 
 ## 🛠 Dành cho Nhà phát triển & Nhân bản sang Môn học Khác
 
-Nếu bạn muốn tìm hiểu chi tiết kiến trúc bên trong (`AppBridge`, `localStorage`, giao thức `[SIM_ACTION]` / `[STUDY_LINKS]`, nhật ký 13 lỗi & cách khắc phục) hoặc muốn dùng **AI Coding Agent** để nhân bản hệ thống tương tự cho các môn học khác (*Hệ điều hành, Mạng máy tính, CTDL & Giải thuật, Cơ sở dữ liệu...*), hãy xem tài liệu chuyên sâu tại:
+Nếu bạn muốn tìm hiểu chi tiết kiến trúc bên trong (`AppBridge`, `localStorage`, giao thức `[SIM_ACTION]` / `[STUDY_LINKS]`, kiến trúc Giảng đường Toàn màn hình, nhật ký 14 lỗi & cách khắc phục) hoặc muốn dùng **AI Coding Agent** để nhân bản hệ thống tương tự cho các môn học khác (*Hệ điều hành, Mạng máy tính, CTDL & Giải thuật, Cơ sở dữ liệu...*), hãy xem tài liệu chuyên sâu tại:
 
 👉 **[`reverseEngineeringGuide.md`](reverseEngineeringGuide.md)**

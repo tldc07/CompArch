@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Merriweather:wght@400;700&family=Patrick+Hand&display=swap">
 </head>
-<body data-default-tab="theory" data-default-subtab="single-cycle" data-style="modern" data-palette="midnight" data-font="sans" data-fontsize="md">
+<body data-default-tab="theory" data-default-subtab="perf" data-style="modern" data-palette="midnight" data-font="sans" data-fontsize="md">
 
   <!-- ==================== TOP NAVIGATION HEADER ==================== -->
   <header class="app-header">
@@ -23,12 +23,13 @@
     </a>
 
     <nav class="main-tabs" aria-label="Main Tabs">
-      <button class="main-tab-btn active" data-main-tab="theory">🧠 Lý thuyết &amp; Mô phỏng (Ch1–5)</button>
+      <button class="main-tab-btn active" data-main-tab="theory">🧠 Lý thuyết &amp; Mô phỏng (Ch1–6)</button>
       <button class="main-tab-btn" data-main-tab="exam">📝 Đề thi &amp; Slide + Trực quan</button>
       <button class="main-tab-btn" data-main-tab="gemini">✨ Gia sư Gemini AI</button>
     </nav>
 
     <div class="header-actions">
+      <button class="btn btn-primary btn-sm" id="lecture-open-header-btn" title="Mở Chế độ Giảng dạy Từ gốc tới ngọn Toàn màn hình kèm mô phỏng trực quan từng bước">🎓 Giảng bài</button>
       <button class="btn btn-amber btn-sm" id="mips-ref-open-btn" title="Mở Sổ tra cứu toàn bộ Tập lệnh MIPS-32 (mở được từ mọi tab)">📋 Lệnh MIPS</button>
       <div class="theme-studio-wrap">
         <button class="btn btn-sm" id="theme-studio-btn" title="Tùy biến Phong cách (Hoạt hình, Tranh vẽ, Minimalism, Technical), Bảng màu &amp; Font chữ">🎨 Giao diện</button>
@@ -83,33 +84,34 @@
          ==================================================================== -->
     <section id="tab-theory" class="tab-panel active">
       <div class="sub-nav">
-        <button class="sub-tab-btn active" data-sub-tab="single-cycle">⚡ 1. Single-Cycle CPU (Ch4)</button>
-        <button class="sub-tab-btn" data-sub-tab="pipeline">🔀 2. Pipeline &amp; Forwarding (Ch4)</button>
+        <button class="sub-tab-btn active" data-sub-tab="perf">📈 1. Hiệu suất &amp; Amdahl (Ch1)</button>
+        <button class="sub-tab-btn" data-sub-tab="isa">📦 2. ISA, Endian &amp; Stack (Ch2)</button>
         <button class="sub-tab-btn" data-sub-tab="decoder">🔢 3. Giải mã 32-bit (Ch2/4)</button>
-        <button class="sub-tab-btn" data-sub-tab="timing">⏱ 4. Critical Path (Ch4)</button>
-        <button class="sub-tab-btn" data-sub-tab="branch">🌿 5. Branch Predictor (Ch4)</button>
-        <button class="sub-tab-btn" data-sub-tab="cache">💾 6. Cache, AMAT &amp; VM (Ch5)</button>
-        <button class="sub-tab-btn" data-sub-tab="isa">📦 7. Endian, Bộ nhớ &amp; Stack (Ch2)</button>
-        <button class="sub-tab-btn" data-sub-tab="ieee754">🧮 8. IEEE 754 &amp; Số học (Ch3)</button>
-        <button class="sub-tab-btn" data-sub-tab="perf">📈 9. Hiệu suất &amp; Amdahl (Ch1)</button>
+        <button class="sub-tab-btn" data-sub-tab="ieee754">🧮 4. IEEE 754 &amp; Số học (Ch3)</button>
+        <button class="sub-tab-btn" data-sub-tab="single-cycle">⚡ 5. Single-Cycle CPU (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="timing">⏱ 6. Critical Path (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="pipeline">🔀 7. Pipeline &amp; Forwarding (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="branch">🌿 8. Branch Predictor (Ch4)</button>
+        <button class="sub-tab-btn" data-sub-tab="cache">💾 9. Cache, AMAT &amp; VM (Ch5–6)</button>
       </div>
 
       <!-- Collapsible Theory Handbook Banner (Opens Left Slide-Over Drawer for active sub-tab) -->
       <div class="theory-handbook-bar" id="theory-handbook-bar">
         <div class="theory-handbook-info">
           <span class="badge badge-emerald">📖 Sổ tay Lý thuyết</span>
-          <strong id="theory-bar-title">Single-Cycle CPU (Ch4)</strong>
+          <strong id="theory-bar-title">Hiệu suất &amp; Amdahl (Ch1)</strong>
           <span class="text-muted text-sm" id="theory-bar-stats">• 4 dạng bài tập &amp; ví dụ • 10 câu thực chiến</span>
         </div>
         <div class="theory-handbook-actions">
-          <button class="btn btn-emerald btn-sm" data-open-theory-drawer="theory">📚 Lý thuyết chi tiết</button>
+          <button class="btn btn-primary btn-sm" id="td-open-lecture-bar-btn" title="Chiếu bài giảng toàn màn hình từ gốc tới ngọn kèm mô phỏng trực quan từng bước &amp; code chi tiết">🎓 Giảng bài Từ gốc tới ngọn</button>
+          <button class="btn btn-emerald btn-sm" data-open-theory-drawer="theory">📚 Sổ tay Lý thuyết</button>
           <button class="btn btn-sm" data-open-theory-drawer="formulas">📐 Tổng hợp Công thức</button>
           <button class="btn btn-sm" data-open-theory-drawer="exercises">📝 Các dạng bài &amp; Ví dụ</button>
         </div>
       </div>
 
       <!-- -------- SUB-TAB 1.1: SINGLE-CYCLE CPU & 5 STAGES -------- -->
-      <div id="sub-single-cycle" class="sub-panel active">
+      <div id="sub-single-cycle" class="sub-panel">
         <div class="grid-sidebar-left">
           <!-- Left Control Panel -->
           <div class="card">
@@ -689,7 +691,7 @@
       </div>
 
       <!-- -------- SUB-TAB 1.9: CPU PERFORMANCE & AMDAHL'S LAW (CHAPTER 1) -------- -->
-      <div id="sub-perf" class="sub-panel">
+      <div id="sub-perf" class="sub-panel active">
         <div class="grid-sidebar-left">
           <div class="card">
             <div class="card-header"><div class="card-title">⚙ Tham số Chương trình (L.O.1)</div></div>
@@ -748,16 +750,16 @@
         </div>
         <div class="sub-nav" style="margin-bottom:0;padding-bottom:0;border-bottom:none">
           <button class="sub-tab-btn active" data-exam-filter="all">Tất cả (L.O.1–4)</button>
-          <button class="sub-tab-btn" data-exam-filter="single-cycle">Single-Cycle</button>
-          <button class="sub-tab-btn" data-exam-filter="pipeline">Pipeline</button>
-          <button class="sub-tab-btn" data-exam-filter="forwarding">Forwarding</button>
-          <button class="sub-tab-btn" data-exam-filter="timing">Critical Path</button>
-          <button class="sub-tab-btn" data-exam-filter="decoder">32-bit</button>
-          <button class="sub-tab-btn" data-exam-filter="branch">Branch</button>
-          <button class="sub-tab-btn" data-exam-filter="cache">💾 Cache / CS / VM (Ch5–6)</button>
-          <button class="sub-tab-btn" data-exam-filter="isa">📦 Endian &amp; Stack (Ch2)</button>
-          <button class="sub-tab-btn" data-exam-filter="ieee754">🧮 IEEE 754 &amp; Số học (Ch3)</button>
           <button class="sub-tab-btn" data-exam-filter="perf">📈 Amdahl (Ch1)</button>
+          <button class="sub-tab-btn" data-exam-filter="isa">📦 Endian &amp; Stack (Ch2)</button>
+          <button class="sub-tab-btn" data-exam-filter="decoder">🔢 32-bit (Ch2/4)</button>
+          <button class="sub-tab-btn" data-exam-filter="ieee754">🧮 IEEE 754 &amp; Số học (Ch3)</button>
+          <button class="sub-tab-btn" data-exam-filter="single-cycle">⚡ Single-Cycle (Ch4)</button>
+          <button class="sub-tab-btn" data-exam-filter="timing">⏱ Critical Path (Ch4)</button>
+          <button class="sub-tab-btn" data-exam-filter="pipeline">🔀 Pipeline (Ch4)</button>
+          <button class="sub-tab-btn" data-exam-filter="forwarding">⚡ Forwarding (Ch4)</button>
+          <button class="sub-tab-btn" data-exam-filter="branch">🌿 Branch (Ch4)</button>
+          <button class="sub-tab-btn" data-exam-filter="cache">💾 Cache / CS / VM (Ch5–6)</button>
         </div>
       </div>
 
@@ -779,12 +781,12 @@
           <div class="card-header">
             <div class="card-title">🔬 <span id="exam-viz-title">Cửa sổ Trực quan hóa Câu hỏi</span></div>
             <div class="flex gap-2 flex-wrap">
+              <button class="btn btn-sm viz-mode-btn" data-mode="amdahl">Amdahl</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="endian">Endian</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="ieee754">IEEE 754</button>
               <button class="btn btn-sm viz-mode-btn" data-mode="single-cycle">Single-Cycle</button>
               <button class="btn btn-sm viz-mode-btn" data-mode="pipeline">Pipeline</button>
               <button class="btn btn-sm viz-mode-btn" data-mode="cache">Cache</button>
-              <button class="btn btn-sm viz-mode-btn" data-mode="endian">Endian</button>
-              <button class="btn btn-sm viz-mode-btn" data-mode="ieee754">IEEE 754</button>
-              <button class="btn btn-sm viz-mode-btn" data-mode="amdahl">Amdahl</button>
             </div>
           </div>
           <div id="exam-viz-body"></div>
@@ -855,12 +857,12 @@
           <div class="card-header">
             <div class="card-title">🎛 <span id="ai-viz-title">Cửa sổ Mô phỏng Trực quan (Đồng bộ AI)</span></div>
             <div class="flex gap-2 flex-wrap">
+              <button class="btn btn-sm viz-mode-btn" data-mode="amdahl">Amdahl</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="endian">Endian</button>
+              <button class="btn btn-sm viz-mode-btn" data-mode="ieee754">IEEE 754</button>
               <button class="btn btn-sm viz-mode-btn" data-mode="single-cycle">Single-Cycle</button>
               <button class="btn btn-sm viz-mode-btn" data-mode="pipeline">Pipeline</button>
               <button class="btn btn-sm viz-mode-btn" data-mode="cache">Cache</button>
-              <button class="btn btn-sm viz-mode-btn" data-mode="endian">Endian</button>
-              <button class="btn btn-sm viz-mode-btn" data-mode="ieee754">IEEE 754</button>
-              <button class="btn btn-sm viz-mode-btn" data-mode="amdahl">Amdahl</button>
             </div>
           </div>
           <div class="text-sm text-muted mb-2">Mỗi khi Gemini đưa ra ví dụ hoặc câu hỏi kiểm tra, cửa sổ này sẽ <strong>tự động cập nhật</strong>. Bạn cũng có thể tự bấm bước chu kỳ rồi hỏi Gemini: <em>"Tại sao ở chu kỳ này ForwardA = ...?"</em></div>
@@ -870,6 +872,60 @@
     </section>
 
   </main>
+
+  <!-- ==================== FULLSCREEN INTERACTIVE LECTURE STUDIO ==================== -->
+  <section class="lecture-overlay" id="lecture-overlay" aria-hidden="true" aria-label="Giảng đường Tương tác Toàn màn hình">
+    <div class="lec-topbar">
+      <div class="lec-topbar-left">
+        <span class="lec-brand-pill">🎓 Giảng bài Từ gốc tới ngọn</span>
+        <select class="lec-module-select" id="lec-module-select" title="Chọn chuyên đề bài giảng (Bài 1 → Bài 9)"></select>
+        <span class="badge badge-emerald" id="lec-progress-badge">Tiến độ: 0/45 bước</span>
+      </div>
+      <div class="lec-topbar-actions">
+        <button type="button" class="btn btn-sm btn-emerald" id="lec-goto-lab-btn" title="Mở Phòng Lab tương ứng để tự thử nghiệm toàn bộ tính năng">🧪 Mở Phòng Lab</button>
+        <button type="button" class="btn btn-sm btn-amber" id="lec-mips-btn" title="Mở Bảng Tra cứu Tập lệnh MIPS-32 song song">📋 Lệnh MIPS</button>
+        <button type="button" class="btn btn-sm btn-rose" id="lec-close-btn" title="Thoát chế độ Toàn màn hình (Esc)">✕ Thoát toàn màn hình</button>
+      </div>
+    </div>
+
+    <div class="lec-rail-wrap">
+      <div class="lec-rail-track"><div class="lec-rail-fill" id="lec-rail-fill"></div></div>
+      <div class="lec-step-rail" id="lec-step-rail"></div>
+    </div>
+
+    <div class="lec-stage">
+      <!-- Left: Deep Narrative, Causal Bridges, Annotated Code & Self-Check -->
+      <article class="lec-lesson-pane">
+        <div class="lec-lesson-scroll" id="lec-lesson-scroll">
+          <div id="lec-lesson-content"></div>
+        </div>
+      </article>
+
+      <!-- Right: Synchronized Interactive Live Simulation Stage -->
+      <div class="lec-sim-pane" id="lec-viz-root">
+        <div class="lec-sim-header">
+          <div class="card-title">🔬 <span id="lec-viz-title">Mô phỏng Trực quan Đồng bộ Bài giảng</span></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="btn btn-sm" id="lec-reset-sim-btn" title="Đặt lại đúng trạng thái mô phỏng mặc định của bước giảng này">↺ Đặt lại bước</button>
+            <button type="button" class="btn btn-sm btn-primary" id="lec-ask-sim-btn" title="Mở Drawer Gemini góc dưới phải và giải thích mô phỏng này">✨ Hỏi về mô phỏng</button>
+          </div>
+        </div>
+        <div class="lec-sim-scroll">
+          <div class="lec-spotlight" id="lec-sim-spotlight"></div>
+          <div id="lec-viz-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lec-footer">
+      <div class="lec-footer-nav">
+        <button type="button" class="btn" id="lec-prev-btn">◀ Bước trước</button>
+        <span class="badge badge-cyan" id="lec-step-status" style="padding:5px 11px">Bài 1/9 · Bước 1/5</span>
+        <button type="button" class="btn btn-primary" id="lec-next-btn">Bước tiếp theo ▶</button>
+      </div>
+      <span class="lec-kbd-hint">💡 Dùng phím <code>←</code> / <code>→</code> để chuyển bước · <code>Esc</code> để đóng · Góc dưới phải để hỏi Gemini</span>
+    </div>
+  </section>
 
   <!-- ==================== LEFT COLLAPSIBLE THEORY & EXERCISES DRAWER ==================== -->
   <button class="theory-fab" id="theory-drawer-fab" title="Mở Sổ tay Lý thuyết, Công thức và Bài tập của phần đang xem">
@@ -994,8 +1050,10 @@
   <script src="js/full-exams-data.js"></script>
   <script src="js/theory-notes-data.js"></script>
   <script src="js/mips-reference-data.js"></script>
+  <script src="js/lecture-data.js"></script>
   <script src="js/gemini-tutor.js"></script>
   <script src="js/extended-labs-ui.js"></script>
+  <script src="js/lecture-studio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
