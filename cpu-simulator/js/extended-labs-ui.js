@@ -1006,15 +1006,37 @@
     }
 
     if (state.mode === 'arith') {
-      const r = A.analyzeIntegerArith(state.a ?? 7, state.b ?? 2, state.op || 'add', state.bits || 8);
+      const aVal = state.a ?? 80;
+      const bVal = state.b ?? 60;
+      const opVal = state.op || 'add';
+      const bitsVal = state.bits || 8;
+      const r = A.analyzeIntegerArith(aVal, bVal, opVal, bitsVal);
       body.innerHTML = `
-        <div class="metrics-row">
-          <div class="metric-card"><div class="metric-label">div ${state.a ?? 7}, ${state.b ?? 2} → LO (Thương)</div><div class="metric-value" style="color:var(--cyan)">${r.div.lo}</div><div class="metric-sub">mflo $s1</div></div>
-          <div class="metric-card"><div class="metric-label">div ${state.a ?? 7}, ${state.b ?? 2} → HI (Dư)</div><div class="metric-value" style="color:var(--amber)">${r.div.hi}</div><div class="metric-sub">mfhi $s0</div></div>
-          <div class="metric-card"><div class="metric-label">mult → 64-bit</div><div class="metric-value" style="color:var(--emerald)">${r.mult.prod64}</div></div>
+        <div class="flex flex-wrap gap-2 mb-2 items-center">
+          <button class="btn btn-sm ${aVal===80&&bVal===60&&opVal==='add'?'btn-primary':''}" data-ar-q="80,60,add,8">(+80) + (+60) Tràn số</button>
+          <button class="btn btn-sm ${aVal===-90&&bVal===-40&&opVal==='sub'?'btn-primary':''}" data-ar-q="-90,-40,sub,8">(−90) − (−40) An toàn</button>
+          <button class="btn btn-sm ${aVal===-80&&bVal===-60&&opVal==='add'?'btn-primary':''}" data-ar-q="-80,-60,add,8">(−80) + (−60) Tràn âm</button>
+          <button class="btn btn-sm ${aVal===7&&bVal===2&&opVal==='add'?'btn-primary':''}" data-ar-q="7,2,add,8">div 7, 2 (HI/LO)</button>
         </div>
-        <div class="callout"><strong>Nhớ nhanh MIPS:</strong> <code>div $rs, $rt</code> cất <strong>Thương (Quotient)</strong> vào <code>LO</code> và <strong>Số dư (Remainder)</strong> vào <code>HI</code>!</div>
+        <div class="callout ${r.overflow ? 'callout-rose' : 'callout-emerald'} mb-2">
+          <strong>Phép tính ${r.aS} ${r.op === 'add' ? '+' : '−'} ${r.bS} (${r.bits}-bit bù 2):</strong>
+          <div class="mono mt-1"><code>${r.aBin} ${r.op === 'add' ? '+' : '−'} ${r.bBin} = ${r.resBin}</code></div>
+          <div class="mt-1">Giá trị lưu được: <strong>${r.wrappedResult}</strong> · Kết quả toán học đúng: <strong>${r.trueResult}</strong></div>
+          <div class="mt-1"><strong>${esc(r.reason)}</strong></div>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-card"><div class="metric-label">div ${aVal}, ${bVal} → LO (Thương)</div><div class="metric-value" style="color:var(--cyan)">${r.div.lo}</div><div class="metric-sub">Lấy bằng <code>mflo</code></div></div>
+          <div class="metric-card"><div class="metric-label">div ${aVal}, ${bVal} → HI (Số dư)</div><div class="metric-value" style="color:var(--amber)">${r.div.hi}</div><div class="metric-sub">Lấy bằng <code>mfhi</code></div></div>
+          <div class="metric-card"><div class="metric-label">mult → Tích 64-bit</div><div class="metric-value" style="color:var(--emerald)">${r.mult.prod64}</div></div>
+        </div>
       `;
+      body.querySelectorAll('[data-ar-q]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [a, b, op, bits] = btn.dataset.arQ.split(',');
+          state.a = Number(a); state.b = Number(b); state.op = op; state.bits = Number(bits);
+          onRerender();
+        });
+      });
       return true;
     }
 
