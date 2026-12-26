@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ngân hàng Đề thi Cuối kỳ HCMUT (Đủ L.O.1–L.O.4) + Trực quan hóa — CA Visual Studio</title>
+  <title>Đề thi HCMUT &amp; Thi thật CBT — Computer Architecture Studio (CO2007/08)</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Merriweather:wght@400;700&family=Patrick+Hand&display=swap">
 </head>
-<body data-default-tab="exam" data-default-subtab="single-cycle" data-style="modern" data-palette="midnight" data-font="sans" data-fontsize="md">
+<body data-default-tab="exam" data-default-subtab="perf" data-style="modern" data-palette="midnight" data-font="sans" data-fontsize="md">
 
   <!-- ==================== TOP NAVIGATION HEADER ==================== -->
   <header class="app-header">
@@ -29,7 +29,8 @@
     </nav>
 
     <div class="header-actions">
-      <button class="btn btn-primary btn-sm" id="lecture-open-header-btn" title="Mở Chế độ Giảng dạy Từ gốc tới ngọn Toàn màn hình kèm mô phỏng trực quan từng bước">🎓 Giảng bài</button>
+      <button class="btn btn-primary btn-sm" id="lecture-open-header-btn" title="Mở Chế độ Giảng dạy Từ gốc tới ngọn Toàn màn hình kèm Mẹo SVG &amp; Thực hành MIPS">🎓 Giảng bài</button>
+      <button class="btn btn-emerald btn-sm" id="pt-header-btn" title="Mở Cây Tiến độ Học tập SVG (theo dõi bài giảng, thực hành MIPS, đề thi &amp; mẹo trực quan)">🌳 Tiến độ (0%)</button>
       <button class="btn btn-amber btn-sm" id="mips-ref-open-btn" title="Mở Sổ tra cứu toàn bộ Tập lệnh MIPS-32 (mở được từ mọi tab)">📋 Lệnh MIPS</button>
       <div class="theme-studio-wrap">
         <button class="btn btn-sm" id="theme-studio-btn" title="Tùy biến Phong cách (Hoạt hình, Tranh vẽ, Minimalism, Technical), Bảng màu &amp; Font chữ">🎨 Giao diện</button>
@@ -882,6 +883,7 @@
         <span class="badge badge-emerald" id="lec-progress-badge">Tiến độ: 0/45 bước</span>
       </div>
       <div class="lec-topbar-actions">
+        <button type="button" class="btn btn-sm btn-emerald" id="lec-pt-btn" title="Mở Cây Tiến độ Học tập SVG">🌳 0%</button>
         <button type="button" class="btn btn-sm btn-emerald" id="lec-goto-lab-btn" title="Mở Phòng Lab tương ứng để tự thử nghiệm toàn bộ tính năng">🧪 Mở Phòng Lab</button>
         <button type="button" class="btn btn-sm btn-amber" id="lec-mips-btn" title="Mở Bảng Tra cứu Tập lệnh MIPS-32 song song">📋 Lệnh MIPS</button>
         <button type="button" class="btn btn-sm btn-rose" id="lec-close-btn" title="Thoát chế độ Toàn màn hình (Esc)">✕ Thoát toàn màn hình</button>
@@ -989,6 +991,17 @@
     <div class="mr-body" id="mr-body"></div>
   </aside>
 
+  <!-- ==================== LEARNING PROGRESS SKILL-TREE DRAWER ==================== -->
+  <aside class="pt-drawer" id="progress-tree-drawer" aria-label="Cây Tiến độ Học tập CO2007/CO2008">
+    <div class="pt-header">
+      <div class="flex items-center gap-2" style="min-width:0;flex:1">
+        <strong style="font-size:14.5px;color:var(--emerald);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🌳 Cây Tiến độ Học tập (CO2007 / CO2008)</strong>
+      </div>
+      <button type="button" class="btn btn-sm btn-rose" id="pt-close-btn" title="Đóng (Esc)">✕ Đóng</button>
+    </div>
+    <div class="pt-body" id="pt-body"></div>
+  </aside>
+
   <!-- ==================== FLOATING GEMINI AI SLIDE-OVER DRAWER ==================== -->
   <button class="ai-fab" id="ai-drawer-fab" title="Mở nhanh trợ lý Gemini theo đúng sơ đồ bạn đang xem">
     <span class="ai-fab-dot"></span>
@@ -997,11 +1010,17 @@
 
   <aside class="ai-drawer" id="ai-drawer" aria-label="Trợ lý Gemini nổi">
     <div class="ai-drawer-header">
-      <div style="display:flex;align-items:center;gap:8px">
-        <strong>✨ Trợ lý Gemini AI</strong>
-        <span class="badge badge-emerald" id="drawer-model-badge">gemini-3.5-flash-lite</span>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+        <strong style="white-space:nowrap">✨ Gemini</strong>
+        <select id="drawer-model-select" class="ai-drawer-model-select" title="Đổi model Gemini đồng bộ toàn hệ thống" aria-label="Chọn model Gemini">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+        </select>
+        <span class="badge badge-emerald" id="drawer-model-badge" style="display:none">gemini-3.5-flash-lite</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" style="flex-shrink:0">
         <button class="btn btn-sm" id="drawer-clear-btn" title="Xóa lịch sử chat ngắn">🗑</button>
         <button class="btn btn-sm" id="drawer-goto-tab3-btn" title="Mở chế độ Toàn màn hình (Tab 3)">⤢ Tab 3</button>
         <button class="btn btn-sm btn-rose" id="drawer-close-btn" title="Đóng ngăn kéo">✕</button>
@@ -1019,7 +1038,8 @@
         <button class="btn btn-sm" id="drawer-toggle-key-btn">🔑 Cài Key</button>
       </div>
       <div id="drawer-key-form" style="display:none;margin-top:8px" class="flex flex-wrap gap-2">
-        <input type="password" id="drawer-api-key-input" placeholder="Dán AIzaSy..." style="flex:1 1 160px;min-width:0;font-family:var(--font-mono);font-size:12px">
+        <input type="password" id="drawer-api-key-input" placeholder="Dán AIzaSy..." style="flex:1 1 130px;min-width:0;font-family:var(--font-mono);font-size:12px">
+        <button class="btn btn-sm" id="drawer-fetch-models-btn" title="Tải danh sách model khả dụng từ API Key của bạn">🔄 DS Model</button>
         <button class="btn btn-primary btn-sm" id="drawer-save-key-btn">Lưu</button>
       </div>
     </div>
@@ -1048,12 +1068,20 @@
   <script src="js/arithmetic-perf-engine.js"></script>
   <script src="js/exam-bank.js"></script>
   <script src="js/full-exams-data.js"></script>
+  <script src="js/gemini-mock-exams-data.js"></script>
   <script src="js/theory-notes-data.js"></script>
   <script src="js/mips-reference-data.js"></script>
   <script src="js/lecture-data.js"></script>
+  <script src="js/visual-tips-data.js"></script>
+  <script src="js/ca-challenges-data.js"></script>
+  <script src="js/mips-ide.js"></script>
+  <script src="js/mips-practice-runner.js"></script>
+  <script src="js/mips-practice-data.js"></script>
   <script src="js/gemini-tutor.js"></script>
   <script src="js/extended-labs-ui.js"></script>
   <script src="js/lecture-studio.js"></script>
+  <script src="js/progress-tree-ui.js"></script>
+  <script src="js/real-exam-ui.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

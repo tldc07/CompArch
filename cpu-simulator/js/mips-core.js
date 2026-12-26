@@ -27,7 +27,8 @@
   const OPCODES = {
     add: 0x00, addu: 0x00, sub: 0x00, subu: 0x00,
     and: 0x00, or: 0x00, nor: 0x00, xor: 0x00,
-    slt: 0x00, sltu: 0x00, sll: 0x00, srl: 0x00, jr: 0x00, nop: 0x00,
+    slt: 0x00, sltu: 0x00, sll: 0x00, srl: 0x00, sra: 0x00,
+    mult: 0x00, div: 0x00, mfhi: 0x00, mflo: 0x00, jr: 0x00, nop: 0x00,
     j: 0x02, jal: 0x03,
     beq: 0x04, bne: 0x05,
     addi: 0x08, addiu: 0x09, slti: 0x0A, sltiu: 0x0B,
@@ -37,13 +38,14 @@
   };
 
   const FUNCTS = {
-    sll: 0x00, srl: 0x02, jr: 0x08, nop: 0x00,
+    sll: 0x00, srl: 0x02, sra: 0x03, jr: 0x08, nop: 0x00,
+    mfhi: 0x10, mflo: 0x12, mult: 0x18, div: 0x1A,
     add: 0x20, addu: 0x21, sub: 0x22, subu: 0x23,
     and: 0x24, or: 0x25, xor: 0x26, nor: 0x27,
     slt: 0x2A, sltu: 0x2B
   };
 
-  const R_TYPES = new Set(['add','addu','sub','subu','and','or','nor','xor','slt','sltu','sll','srl','jr','nop']);
+  const R_TYPES = new Set(['add','addu','sub','subu','and','or','nor','xor','slt','sltu','sll','srl','sra','mult','div','mfhi','mflo','jr','nop']);
   const J_TYPES = new Set(['j','jal']);
   const LOAD_OPS = new Set(['lw','lb','lh','lbu','lhu']);
   const STORE_OPS = new Set(['sw','sb','sh']);
@@ -97,7 +99,7 @@
       MemRead = '0'; MemWrite = '0'; Branch = '0'; Jump = '0';
       ALUOp = '00'; ALUCtrl = '0000'; ALUFnName = 'NOP (SLL $0,$0,0)';
     } else if (R_TYPES.has(op)) {
-      RegDst = '1'; ALUSrc = '0'; MemtoReg = '0'; RegWrite = (op === 'jr' ? '0' : '1');
+      RegDst = '1'; ALUSrc = '0'; MemtoReg = '0'; RegWrite = (op === 'jr' || op === 'mult' || op === 'div' ? '0' : '1');
       MemRead = '0'; MemWrite = '0'; Branch = '0'; Jump = (op === 'jr' ? '1' : '0');
       ALUOp = '10';
       switch (op) {
@@ -110,6 +112,11 @@
         case 'xor': ALUCtrl = '0011'; ALUFnName = 'XOR'; break;
         case 'sll': ALUCtrl = '1000'; ALUFnName = 'SLL'; break;
         case 'srl': ALUCtrl = '1001'; ALUFnName = 'SRL'; break;
+        case 'sra': ALUCtrl = '1011'; ALUFnName = 'SRA'; break;
+        case 'mult': ALUCtrl = '1101'; ALUFnName = 'MULT (HI/LO)'; break;
+        case 'div': ALUCtrl = '1110'; ALUFnName = 'DIV (HI/LO)'; break;
+        case 'mfhi': ALUCtrl = '1111'; ALUFnName = 'MFHI'; break;
+        case 'mflo': ALUCtrl = '1111'; ALUFnName = 'MFLO'; break;
         case 'jr': ALUCtrl = '0010'; ALUFnName = 'JR (PC←rs)'; break;
       }
     } else if (LOAD_OPS.has(op)) {
@@ -196,11 +203,20 @@
       } else if (R_TYPES.has(op)) {
         format = 'R';
         funct = FUNCTS[op] ?? 0;
-        if (op === 'sll' || op === 'srl') {
+        if (op === 'sll' || op === 'srl' || op === 'sra') {
           rd = parseReg(tokens[1]);
           rt = parseReg(tokens[2]);
           shamt = parseNumber(tokens[3]) & 0x1F;
           readRegs = [rt];
+          writeReg = rd !== 0 ? rd : null;
+        } else if (op === 'mult' || op === 'div') {
+          rs = parseReg(tokens[1]);
+          rt = parseReg(tokens[2]);
+          readRegs = [rs, rt];
+          writeReg = null;
+        } else if (op === 'mfhi' || op === 'mflo') {
+          rd = parseReg(tokens[1]);
+          readRegs = [];
           writeReg = rd !== 0 ? rd : null;
         } else if (op === 'jr') {
           rs = parseReg(tokens[1]);
@@ -428,19 +444,24 @@
     const maxSteps = options.maxSteps ?? 40;
     const assembled = assemble(source, basePC);
     const insts = assembled.instructions;
-    const regs = createDefaultRegisters(options.regPreset || '2x');
+    const regs = options.cleanRegs
+      ? (() => { const r = new Array(32).fill(0); r[29] = 0x7FFFF000; return r; })()
+      : createDefaultRegisters(options.regPreset || '2x');
     if (options.regOverrides) {
       Object.entries(options.regOverrides).forEach(([k, v]) => {
         const idx = parseReg(k);
         if (idx !== 0) regs[idx] = v | 0;
       });
     }
+    let hi = 0, lo = 0;
     const mem = new Map();
-    // Pre-populate sample memory (e.g. Slide 22 address 136 -> 2021, etc.)
-    mem.set(136, 2021);
-    mem.set(52, 100);
-    mem.set(56, 27);
-    mem.set(100, 42);
+    if (!options.cleanRegs) {
+      // Pre-populate sample memory (e.g. Slide 22 address 136 -> 2021, etc.)
+      mem.set(136, 2021);
+      mem.set(52, 100);
+      mem.set(56, 27);
+      mem.set(100, 42);
+    }
     if (options.memOverrides) {
       Object.entries(options.memOverrides).forEach(([k, v]) => mem.set(Number(k), v | 0));
     }
@@ -491,6 +512,26 @@
           aluResult = (readData2 << ins.shamt) | 0; break;
         case 'srl':
           aluResult = (readData2 >>> ins.shamt) | 0; break;
+        case 'sra':
+          aluResult = (readData2 >> ins.shamt) | 0; break;
+        case 'mult': {
+          const prod = BigInt(aluIn1) * BigInt(aluIn2);
+          lo = Number(BigInt.asIntN(32, prod)) | 0;
+          hi = Number(BigInt.asIntN(32, prod >> 32n)) | 0;
+          aluResult = lo;
+          break;
+        }
+        case 'div':
+          if (aluIn2 !== 0) {
+            lo = Math.trunc(aluIn1 / aluIn2) | 0;
+            hi = (aluIn1 % aluIn2) | 0;
+          }
+          aluResult = lo;
+          break;
+        case 'mfhi':
+          aluResult = hi | 0; break;
+        case 'mflo':
+          aluResult = lo | 0; break;
         case 'lui':
           aluResult = (ins.imm16 << 16) | 0; break;
         case 'jal':
@@ -506,7 +547,7 @@
       let memReadData = 0;
       let memWritten = null;
       if (ins.ctrl.MemRead === '1') {
-        memReadData = mem.has(aluResult) ? mem.get(aluResult) : (aluResult * 2 + 7);
+        memReadData = mem.has(aluResult) ? mem.get(aluResult) : (options.cleanRegs ? 0 : (aluResult * 2 + 7));
       }
       if (ins.ctrl.MemWrite === '1') {
         mem.set(aluResult, readData2);
@@ -579,7 +620,15 @@
       stepNum++;
     }
 
-    return { assembled, steps };
+    return {
+      assembled,
+      steps,
+      finalRegs: Array.from(regs),
+      finalMem: Object.fromEntries(mem.entries()),
+      hi,
+      lo,
+      halted: !pcToIdx.has(pc)
+    };
   }
 
   /* ------------------------------------------------------------------------

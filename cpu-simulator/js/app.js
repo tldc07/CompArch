@@ -19,6 +19,17 @@
   /* ------------------------------------------------------------------------
      Shared App Bridge for Live Screen Context -> Floating Gemini AI Drawer
      ------------------------------------------------------------------------ */
+  const EXAM_ANSWERS_KEY = 'hcmut_cpu_sim_exam_answers_v1';
+  function loadSavedExamAnswers() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(EXAM_ANSWERS_KEY) || '{}');
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    } catch { return {}; }
+  }
+  function saveExamAnswers(obj) {
+    try { localStorage.setItem(EXAM_ANSWERS_KEY, JSON.stringify(obj || {})); } catch {}
+  }
+
   const appBridge = {
     activeMainTab: 'theory',
     activeSubTab: 'perf',
@@ -26,7 +37,7 @@
     providers: {},
     onContextChanged: [],
     onKeyChanged: [],
-    examAnswers: {},
+    examAnswers: loadSavedExamAnswers(),
     onExamAnswersChanged: [],
     switchMainTab: null,
     switchSubTab: null,
@@ -144,6 +155,7 @@
       this.onKeyChanged.forEach(fn => fn());
     },
     notifyExamAnswers() {
+      saveExamAnswers(this.examAnswers);
       this.onExamAnswersChanged.forEach(fn => fn());
     },
     renderWalkthroughBox(containerEl, { title, subtitle, steps }) {
@@ -1636,13 +1648,17 @@ add $t5, $t1, $t4`
       }
       $('exam-list').innerHTML = list.map((q, i) => {
         const chosen = answers[q.id];
+        const isFlagged = !!(window.ExamFlags && window.ExamFlags.has(q.id));
         let stCls = '';
         if (chosen !== undefined) stCls = chosen === q.correct ? ' answered-correct' : ' answered-wrong';
         return `
           <div class="exam-list-item ${q.id===selectedId?'selected':''}${stCls}" data-qid="${q.id}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <span class="badge badge-cyan">${esc(q.source)}</span>
-              ${chosen !== undefined ? (chosen === q.correct ? '<span class="badge badge-emerald">✓ Đúng</span>' : '<span class="badge badge-rose">✕ Sai</span>') : ''}
+              <div class="flex items-center gap-1">
+                ${isFlagged ? '<span class="badge badge-amber" title="Đã gắn cờ ôn lại">🚩</span>' : ''}
+                ${chosen !== undefined ? (chosen === q.correct ? '<span class="badge badge-emerald">✓ Đúng</span>' : '<span class="badge badge-rose">✕ Sai</span>') : ''}
+              </div>
             </div>
             <div class="fw-700" style="font-size:13px">${i+1}. ${esc(q.title)}</div>
           </div>`;
@@ -1663,10 +1679,15 @@ add $t5, $t1, $t4`
       const chosen = answers[q.id];
       const letters = ['A', 'B', 'C', 'D'];
 
+      const isFlagged = !!(window.ExamFlags && window.ExamFlags.has(q.id));
+
       $('exam-question-card').innerHTML = `
         <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
           <span class="badge badge-violet">${esc(q.source)}</span>
-          <button class="btn btn-sm btn-emerald" id="exam-sync-viz-btn">🔄 Đồng bộ lại mô phỏng bên phải</button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button class="btn btn-sm ${isFlagged ? 'btn-amber' : ''}" id="exam-flag-q-btn" title="Lưu câu hỏi này vào Kho câu gắn cờ & ghi chú cá nhân">${isFlagged ? '🚩 Đã gắn cờ' : '🏳 Gắn cờ'}</button>
+            <button class="btn btn-sm btn-emerald" id="exam-sync-viz-btn">🔄 Đồng bộ lại mô phỏng bên phải</button>
+          </div>
         </div>
         <h3 style="font-size:15.5px;margin-bottom:10px">${esc(q.title)}</h3>
         <div style="margin-bottom:12px;line-height:1.65">${GT.formatMarkdown(q.prompt)}</div>
@@ -1704,6 +1725,14 @@ add $t5, $t1, $t4`
 
       $('exam-sync-viz-btn')?.addEventListener('click', () => {
         if (sideViz && q.simConfig) sideViz.loadConfig({ ...q.simConfig, title: 'Mô phỏng: ' + q.source });
+      });
+
+      $('exam-flag-q-btn')?.addEventListener('click', () => {
+        if (window.ExamFlags) {
+          window.ExamFlags.toggle(q, 'quiz');
+          renderList();
+          renderQuestion();
+        }
       });
 
       // Automatically sync the side visualizer whenever a question is selected!
@@ -1813,17 +1842,18 @@ add $t5, $t1, $t4`
     // Load saved key & model
     const keyInput = $('gemini-api-key');
     const modelSel = $('gemini-model-select');
-    if (keyInput) keyInput.value = GT.getSavedKey();
-    if (modelSel) {
+    function syncTab3Models() {
+      if (!modelSel) return;
+      const list = GT.getModelList ? GT.getModelList() : ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-pro'];
       const savedM = GT.getSavedModel();
-      if (![...modelSel.options].some(o => o.value === savedM)) {
-        const opt = document.createElement('option');
-        opt.value = savedM;
-        opt.textContent = savedM;
-        modelSel.appendChild(opt);
-      }
+      if (!list.includes(savedM)) list.unshift(savedM);
+      modelSel.innerHTML = list.map(id =>
+        `<option value="${esc(id)}">${esc(id)}${id === 'gemini-3.5-flash-lite' ? ' (Khuyên dùng)' : ''}</option>`
+      ).join('');
       modelSel.value = savedM;
     }
+    if (keyInput) keyInput.value = GT.getSavedKey();
+    syncTab3Models();
 
     async function refreshModelList(showFeedback = true) {
       const key = keyInput.value.trim();
@@ -1840,7 +1870,9 @@ add $t5, $t1, $t4`
           ).join('');
           if (models.some(m => m.id === prev)) modelSel.value = prev;
           else if (models.some(m => m.id === 'gemini-3.5-flash-lite')) modelSel.value = 'gemini-3.5-flash-lite';
+          GT.saveModelList(models);
           GT.saveModel(modelSel.value);
+          appBridge.notifyKeyChanged();
           if (showFeedback) setStatus(`✓ Đã tải ${models.length} model khả dụng cho API Key của bạn (đang chọn: ${modelSel.value}).`, 'emerald');
         }
       } catch (err) {
@@ -1871,10 +1903,7 @@ add $t5, $t1, $t4`
 
     appBridge.onKeyChanged.push(() => {
       if (keyInput) keyInput.value = GT.getSavedKey();
-      if (modelSel) {
-        const m = GT.getSavedModel();
-        if ([...modelSel.options].some(o => o.value === m)) modelSel.value = m;
-      }
+      syncTab3Models();
     });
 
     $('gemini-test-btn')?.addEventListener('click', async () => {
@@ -2042,6 +2071,7 @@ add $t5, $t1, $t4`
     const inputEl = $('drawer-user-input');
     const sendBtn = $('drawer-send-btn');
     const ctxLabel = $('drawer-context-label');
+    const modelSelect = $('drawer-model-select');
     const modelBadge = $('drawer-model-badge');
     const keyStatus = $('drawer-key-status');
     const keyForm = $('drawer-key-form');
@@ -2051,10 +2081,20 @@ add $t5, $t1, $t4`
     let isOpen = false;
     let isBusy = false;
 
+    function populateDrawerModels() {
+      if (!modelSelect) return;
+      const list = GT.getModelList ? GT.getModelList() : ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-pro'];
+      const cur = GT.getSavedModel();
+      if (!list.includes(cur)) list.unshift(cur);
+      modelSelect.innerHTML = list.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join('');
+      modelSelect.value = cur;
+    }
+
     function syncKeyStatus() {
       const k = GT.getSavedKey();
       const m = GT.getSavedModel();
       if (modelBadge) modelBadge.textContent = m;
+      populateDrawerModels();
       if (keyInput) keyInput.value = k;
       if (keyStatus) {
         if (k) {
@@ -2064,6 +2104,31 @@ add $t5, $t1, $t4`
         }
       }
     }
+
+    modelSelect?.addEventListener('change', () => {
+      GT.saveModel(modelSelect.value);
+      appBridge.notifyKeyChanged();
+    });
+
+    $('drawer-fetch-models-btn')?.addEventListener('click', async () => {
+      const key = (keyInput?.value || '').trim() || GT.getSavedKey();
+      if (!key) {
+        if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--rose)">Vui lòng nhập API Key trước!</span>`;
+        return;
+      }
+      if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--cyan)">Đang tải danh sách model...</span>`;
+      try {
+        const models = await GT.listAvailableModels(key);
+        if (models.length && GT.saveModelList) {
+          GT.saveModelList(models);
+          if (!models.some(x => x.id === GT.getSavedModel())) GT.saveModel(models[0].id);
+          appBridge.notifyKeyChanged();
+          if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--emerald)">✓ Đã tải ${models.length} model khả dụng</span>`;
+        }
+      } catch (err) {
+        if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--rose)">✕ Lỗi: ${esc(err.message)}</span>`;
+      }
+    });
 
     const chipsWrap = drawer.querySelector('.ai-drawer-chips');
     const fabLabelEl = fab.querySelector('span:last-child');
@@ -3191,6 +3256,11 @@ add $t5, $t1, $t4`
     initMipsRefDrawer();
     initFloatingDrawer();
     if (window.LectureStudio) window.LectureStudio.init();
+    if (window.ProgressTreeUI) window.ProgressTreeUI.init();
+    if (window.RealExamUI) window.RealExamUI.init();
+    if (window.ExamFlags && typeof window.ExamFlags.onChanged === 'function') {
+      window.ExamFlags.onChanged(() => appBridge.notifyExamAnswers());
+    }
     appBridge.notifyContext();
   });
 })();

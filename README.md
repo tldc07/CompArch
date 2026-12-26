@@ -3,7 +3,7 @@
 > **Phòng thí nghiệm mô phỏng trực quan tương tác + Ngân hàng đề thi + Gia sư Gemini AI** cho môn **Kiến trúc Máy tính (Computer Architecture — ĐH Bách Khoa TP.HCM / HCMUT CO2007 & CO2008)**, đi kèm trọn bộ slide bài giảng, giáo trình, bài ôn tập và đề thi cuối kỳ.
 
 - **Zero-Build & Zero-Backend:** 100% HTML5 / CSS3 / JavaScript thuần — mở trực tiếp bằng trình duyệt qua `file://` hoặc GitHub Pages, không cần cài đặt thư viện hay chạy server.
-- **Bao phủ toàn diện L.O.1 → L.O.4 (Chương 1 → Chương 6):** **Giảng đường Toàn màn hình 45 bước từ gốc tới ngọn**, **9 phòng Lab mô phỏng sắp xếp chuẩn lộ trình Ch1 → Ch6**, **93 câu hỏi thi thật (8 bộ đề)**, **35 dạng bài tập hệ thống hóa**, **71 mục tra cứu lệnh MIPS-32**, và **Gia sư Gemini AI đồng bộ màn hình 2 chiều**.
+- **Bao phủ toàn diện L.O.1 → L.O.4 (Chương 1 → Chương 6):** **Giảng đường Toàn màn hình 45 bước từ gốc tới ngọn + 18 Mẹo SVG tương tác + 18 bài Thực hành MIPS-32 (90 testcases Run & Check tự động) + 27 Thử thách Nâng cao**, **9 phòng Lab mô phỏng sắp xếp chuẩn lộ trình Ch1 → Ch6**, **153 câu hỏi thi thật & đề thi thử (10 bộ đề gồm 2 Đề thi thử Cuối kỳ mới do Gemini biên soạn)**, **Phòng Thi thật CBT toàn màn hình + Kho câu gắn cờ**, **Cây Tiến độ Học tập SVG**, **35 dạng bài tập hệ thống hóa**, **71 mục tra cứu lệnh MIPS-32**, và **Gia sư Gemini AI đồng bộ màn hình 2 chiều**.
 
 ---
 
@@ -14,13 +14,14 @@ Tải (hoặc `git clone`) repository về máy rồi mở trực tiếp một t
 | Điểm vào | Mô tả |
 |---|---|
 | **[`CPU_Simulator.html`](CPU_Simulator.html)** | Trang khởi động nhanh ở thư mục gốc (tự chuyển vào Studio tổng hợp) |
-| **[`cpu-simulator/index.html`](cpu-simulator/index.html)** | Ứng dụng tổng hợp đầy đủ (3 Tab chính + 3 Ngăn kéo tiện ích + Theme Studio) |
+| **[`cpu-simulator/index.html`](cpu-simulator/index.html)** | Ứng dụng tổng hợp đầy đủ (3 Tab chính + Giảng đường + Phòng Thi CBT + 4 Ngăn kéo + Theme Studio) |
+| **[`cpu-simulator/lecture-studio.html`](cpu-simulator/lecture-studio.html)** | Mở thẳng **Giảng đường Toàn màn hình** (45 bước + 18 Mẹo SVG + 18 bài Thực hành MIPS + 27 Thử thách Nâng cao) |
 | [`cpu-simulator/single-cycle.html`](cpu-simulator/single-cycle.html) | Mở thẳng **Chương 4:** Single-Cycle CPU & 5 giai đoạn thực thi |
 | [`cpu-simulator/pipeline.html`](cpu-simulator/pipeline.html) | Mở thẳng **Chương 4:** 5-Stage Pipeline, Hazard, Stall & Forwarding |
 | [`cpu-simulator/cache-memory.html`](cpu-simulator/cache-memory.html) | Mở thẳng **Chương 5–6:** Cache, AMAT, Virtual Memory, Chip Select & Memory Banks |
 | [`cpu-simulator/isa-memory.html`](cpu-simulator/isa-memory.html) | Mở thẳng **Chương 2:** Bộ nhớ từng Byte (Big/Little-Endian), Alignment & Stack `$sp` |
 | [`cpu-simulator/arithmetic-perf.html`](cpu-simulator/arithmetic-perf.html) | Mở thẳng **Chương 1 & 3:** IEEE 754, Tràn số bù 2, Nhân/Chia phần cứng, Hiệu suất & Amdahl |
-| [`cpu-simulator/exam-practice.html`](cpu-simulator/exam-practice.html) | Mở thẳng **Tab 2:** Ngân hàng 93 câu đề thi & slide HCMUT kèm mô phỏng song song |
+| [`cpu-simulator/exam-practice.html`](cpu-simulator/exam-practice.html) | Mở thẳng **Tab 2:** Ngân hàng 153 câu Đề thi HCMUT & Thi thử CBT kèm mô phỏng song song |
 | [`cpu-simulator/gemini-tutor.html`](cpu-simulator/gemini-tutor.html) | Mở thẳng **Tab 3:** Gia sư Gemini AI kèm cửa sổ mô phỏng đồng bộ & Sổ tay bên phải |
 
 ---
@@ -37,8 +38,17 @@ Tách biệt hoàn toàn với **Sổ tay Lý thuyết** (vốn rút gọn tập
 - **Mô phỏng Sống Song song Ngay Cạnh Bài Giảng:**
   - Cột phải hiển thị trực tiếp **mô phỏng tương tác thật** (SVG Datapath, Pipeline Gantt & Forwarding, Giải mã 32-bit, Critical Path, Branch FSM, Cache/AMAT/VM, Endian/Stack, IEEE 754, Shift-Add/Div, Amdahl) tự đồng bộ theo đúng bước giảng, kèm hộp **👀 Quan sát & Thao tác trực tiếp**, nút `↺ Đặt lại bước`, `🧪 Mở Phòng Lab` và `📋 Lệnh MIPS` song song.
   - Hỗ trợ phím tắt `←` / `→` chuyển bước, `Esc` thoát, và tự lưu tiến độ đã học trong `localStorage`.
+- **💡 18 Mẹo Đọc nhanh & Sơ đồ SVG Trực quan Tương tác (`visual-tips-data.js`):**
+  - Tích hợp ngay trên thanh lộ trình Giảng đường (**2 mẹo/bài × 9 bài**), cho phép bấm đổi chế độ trực tiếp trên SVG (`Little/Big-Endian`, thước cắt 32-bit `R/I/J`, bản đồ 7 Control Signals, dây Forwarding `10/01` & Double Hazard, thước tách `Tag|Index|Offset` Direct/4-way/FA...) kèm danh sách bẫy hay mất điểm nhất khi đi thi.
+- **💻 18 Bài Thực hành Viết & Tối ưu MIPS-32 + Chấm Tự động (`Run & Check` — 90 Testcases):**
+  - Mỗi chuyên đề tích hợp **2 bài thực hành MIPS-32** kèm trình soạn thảo **MIPS-32 IDE tô màu cú pháp + đánh số dòng** (`mips-ide.js`), chạy trực tiếp 100% offline trên bộ mô phỏng `MIPSCore` (`mips-practice-runner.js`).
+  - Tự động chấm thanh ghi, Data Memory, `HI/LO`, ngân sách số lệnh $IC$ và cả ràng buộc **đạt đúng `0` Stall trên Pipeline 5 tầng có Forwarding** (Code Scheduling), tự lưu bài nháp & huy hiệu `✓ PASS 5/5`, đồng bộ trực tiếp sang Drawer Gemini để nhờ gợi ý sửa lỗi!
+- **🚀 27 Thử thách Thiết kế & Tự luận Nâng cao Tùy chọn (`ca-challenges-data.js`):**
+  - Nhánh nâng cao tách biệt (3 thử thách/chuyên đề): bài tập mở rộng Patterson & Hennessy, thiết kế Datapath `jal`/`jr`, VIPT Cache, và bài tương ứng trên **HDLBits Verilog**.
+- **🌳 Cây Tiến độ Học tập SVG (`#progress-tree-drawer`):**
+  - Mở từ Header (`🌳 Tiến độ (X%)`) hoặc trong Giảng đường (`🌳 X%`) — trực quan hóa DAG phụ thuộc **9 chuyên đề Ch1 → Ch6** với vòng tròn tiến độ SVG và 2 thanh độc lập: **Tiến độ Cơ bản** (`40%` Bài giảng · `30%` Thực hành MIPS · `20%` Đề thi · `10%` Mẹo SVG) và **Tiến độ Nâng cao** (`80%` Cơ bản + `20%` 27 Thử thách thiết kế).
 - **Drawer Hỏi Gemini Đóng/Mở ngay Góc Dưới Bên Phải:**
-  - Bấm nút nổi **`✨ Hỏi Gemini về bài giảng này`** ở góc dưới bên phải ngay trong màn hình chiếu để mở Drawer Gemini không làm mờ bài giảng — tự động đồng bộ chính xác bài học, bước giảng, đoạn code và trạng thái mô phỏng đang chiếu, kèm 4 chip hỏi nhanh chuyên biệt cho bài giảng.
+  - Bấm nút nổi **`✨ Hỏi Gemini về bài giảng này`** ở góc dưới bên phải ngay trong màn hình chiếu để mở Drawer Gemini không làm mờ bài giảng — tự động đồng bộ bài học, mẹo SVG, mã MIPS sinh viên đang gõ & kết quả `Run & Check`, tích hợp sẵn **bộ chọn Model Gemini (`<select>`) + nút `🔄 DS Model`** đồng bộ 2 chiều với Tab 3.
 
 ---
 
@@ -71,12 +81,16 @@ Cả 9 phòng Lab được sắp xếp **liền mạch theo thứ tự học t�
 
 ---
 
-### 3. Tab 2 — Ngân hàng 93 Câu hỏi Đề thi & Slide + Trực quan Song song
+### 3. Tab 2 — Ngân hàng 153 Câu hỏi Đề thi, Phòng Thi thật CBT & Kho Câu gắn cờ
 
-- Tập hợp **93 câu hỏi trích từ 8 bộ đề & tài liệu thật của HCMUT** (Slide Ch1–5, Practice Test 115, Đề 201 CLC, Đề 201 Mã 2002, Đề 151, Đề 1 L03, Bài tập Ôn tập, Đáp án Chương 6).
-- **Lọc đa chiều:** Lọc theo bộ đề, lọc theo 10 chủ đề kiến thức, hoặc tìm kiếm tức thì theo từ khóa (VD: `19012021`, `ForwardA`, `lw`, `NaN`).
-- **Cửa sổ Trực quan hóa đồng bộ kế bên:** Khi chọn bất kỳ câu hỏi nào bên trái, cửa sổ bên phải tự động nạp đúng bài toán đó lên bộ mô phỏng tương ứng (`Single-Cycle`, `Pipeline`, `Cache`, `Endian`, `IEEE 754`, `Amdahl`...) để bạn tự kiểm chứng lời giải từng bước.
-- Chấm điểm trực tiếp, lưu tiến độ làm bài trong phiên, hiển thị lời giải chi tiết có định dạng Markdown + công thức toán học rõ nét.
+- Tập hợp **153 câu hỏi (10 bộ đề)** bao gồm **93 câu đề thi & slide thật HCMUT** (Slide Ch1–5, Practice Test 115, Đề 201 CLC, Đề 201 Mã 2002, Đề 151/142, Đề Anh Tuấn, Đáp án Ch6) cộng thêm **2 Bộ Đề Thi Thử Cuối kỳ Mới (60 câu = 2×30) do Gemini biên soạn & kiểm chứng số học/nhị phân/Cache/Pipeline bằng Engine** (ghi nhãn rõ nguồn Gemini).
+- **⏱ Phòng Thi thật Toàn màn hình CBT (`#real-exam-overlay`):**
+  - Mở từ nút `⏱ Thi thử` trên thanh tiêu đề hoặc `⏱ Thi thật CBT` ở Tab 2 — mô phỏng nghiêm túc phòng thi BKEL/CBT (**ẩn hoàn toàn tên câu, chủ đề, gợi ý, mô phỏng & AI trong lúc thi**).
+  - Đếm ngược thời gian, màn che **⏸ Tạm dừng**, bản đồ câu hỏi tương tác, gắn cờ xem lại, tự động lưu bài làm dở (`localStorage`), tự nộp khi `00:00`, chấm thang **`/10`**, biểu đồ **Độ chính xác theo từng Chuyên đề**, và chữa đề chi tiết có nút `🔬 Xem mô phỏng` + `🚩 Lưu câu sai vào Kho`.
+- **🚩 Kho Câu Gắn Cờ & Ghi chú Cá nhân (`ExamFlags`):**
+  - Bấm `🏳 Gắn cờ` ở bất kỳ câu hỏi nào tại Tab 2 hoặc Phòng Thi CBT để lưu vào Kho ôn tập kèm ô ghi chú cá nhân tự động lưu, lọc theo Đề thật / Đề Gemini và hỗ trợ **tạo bài thi thử mini từ đúng các câu đã gắn cờ**.
+- **Lọc đa chiều & Cửa sổ Trực quan hóa song song:**
+  - Lọc theo bộ đề, 10 chủ đề hoặc tìm kiếm tức thì; tự động lưu đáp án vào `localStorage` và đồng bộ mô phỏng trực quan bên phải.
 
 ---
 
@@ -140,26 +154,34 @@ Bấm nút `🎨 Giao diện` trên thanh tiêu đề để phối hợp tự do
 ├── README.md                       # Tài liệu giới thiệu & hướng dẫn sử dụng (file này)
 ├── reverseEngineeringGuide.md      # Tài liệu giải mã kiến trúc & Agentic Coding Playbook
 ├── cpu-simulator/                  # Toàn bộ mã nguồn ứng dụng web tĩnh (Zero-Build)
-│   ├── index.html                  # Ứng dụng tổng hợp + 7 trang chuyên đề (*.html)
+│   ├── index.html                  # Ứng dụng tổng hợp + 8 trang chuyên đề & lecture-studio.html
 │   ├── css/
-│   │   ├── style.css               # Layout, 3 Tab, 3 Drawer song song, Walkthrough, Anti-Overflow
+│   │   ├── style.css               # Layout, 3 Tab, 4 Drawer song song, Giảng đường, MIPS IDE, CBT Exam
 │   │   └── themes.css              # Appearance & Theme Studio (5 Styles × 8 Palettes × 6 Fonts)
 │   └── js/
-│       ├── mips-core.js            # Assembler/Disassembler 32-bit, Single-Cycle, Pipeline, Timing, Branch
+│       ├── mips-core.js            # Assembler/Disassembler 32-bit, Single-Cycle (gồm mult/div/sra), Pipeline, Branch
 │       ├── datapath-renderer.js    # Sơ đồ SVG Single-Cycle Datapath tương tác
 │       ├── pipeline-renderer.js    # Bảng Gantt Pipeline & mũi tên Forwarding
 │       ├── cache-memory-engine.js  # Cache Mapping/Trace, AMAT L1+L2, VM, Chip Select, Memory Banks
 │       ├── isa-memory-engine.js    # Big/Little-Endian, Alignment, Stack $sp, Branch/Jump Reach
 │       ├── arithmetic-perf-engine.js # IEEE 754 (32/64b), Overflow, HI/LO, Shift-Add/Div, Amdahl
 │       ├── exam-bank.js            # Khung ngân hàng đề thi & bộ câu hỏi Slide / Test 115 / Ôn tập
-│       ├── full-exams-data.js      # Các đề thi cuối kỳ đầy đủ (nâng tổng lên 93 câu / 8 bộ đề)
+│       ├── full-exams-data.js      # Các đề thi cuối kỳ đầy đủ (93 câu đề thật & slide HCMUT)
+│       ├── gemini-mock-exams-data.js # 2 Bộ Đề Thi Thử Cuối kỳ Mới do Gemini biên soạn (60 câu xác thực)
 │       ├── theory-notes-data.js    # Sổ tay Lý thuyết, Công thức & 35 Dạng bài tập có lời giải
 │       ├── mips-reference-data.js  # Dữ liệu 71 lệnh MIPS-32, 32 thanh ghi, 10 Syscall
 │       ├── lecture-data.js         # Giáo trình Giảng đường Toàn màn hình (9 bài × 5 bước = 45 bước)
-│       ├── gemini-tutor.js         # Gemini Client (BYOK, Auto-Fallback, Markdown+LaTeX, Study Links)
+│       ├── visual-tips-data.js     # 18 Mẹo Đọc nhanh & Sơ đồ SVG Tương tác (2 mẹo × 9 chuyên đề)
+│       ├── ca-challenges-data.js   # 27 Thử thách Thiết kế & Tự luận Nâng cao (P&H / HDLBits)
+│       ├── mips-ide.js             # Trình soạn thảo MIPS-32 tô màu cú pháp offline + đánh số dòng
+│       ├── mips-practice-runner.js # Bộ chấm tự động MIPS-32 (Thanh ghi, RAM, IC, 0 Stall Pipeline)
+│       ├── mips-practice-data.js   # 18 Bài Thực hành MIPS-32 × 5 testcases = 90 testcases chuẩn CO2007/08
+│       ├── gemini-tutor.js         # Gemini Client (BYOK, Model Sync, Fallback, Markdown+LaTeX, Study Links)
 │       ├── extended-labs-ui.js     # UI, Walkthrough & sideViz cho các lab mở rộng (Ch1–3, Ch5–6)
-│       ├── lecture-studio.js       # Controller Giảng đường Toàn màn hình & đồng bộ Drawer Gemini
-│       └── app.js                  # Controller trung tâm, AppBridge, 3 Drawers & Theme Studio
+│       ├── lecture-studio.js       # Controller Giảng đường (4 chế độ: Giảng / Mẹo SVG / MIPS / Nâng cao)
+│       ├── progress-tree-ui.js     # Cây Tiến độ Học tập SVG (2 thanh Cơ bản & Nâng cao)
+│       ├── real-exam-ui.js         # Phòng Thi thật CBT toàn màn hình & Kho Câu gắn cờ (ExamFlags)
+│       └── app.js                  # Controller trung tâm, AppBridge, 4 Drawers & Theme Studio
 ├── Introduction.pdf                # Slide giới thiệu môn học
 ├── Chapter1-2.pdf → Chapter5.pdf   # Slide bài giảng Chương 1 → Chương 5
 ├── dap-an-chuong-6-dap-an-chuong-6.pdf # Đáp án bài tập Chương 6

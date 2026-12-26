@@ -9,8 +9,10 @@
 
   const STORAGE_KEY = 'hcmut_cpu_sim_gemini_key';
   const STORAGE_MODEL = 'hcmut_cpu_sim_gemini_model';
+  const STORAGE_MODELS = 'hcmut_cpu_sim_gemini_models_v1';
   const STORAGE_CHAT_PREFIX = 'hcmut_cpu_sim_chat_';
   const MAX_SAVED_MSGS = 80;
+  const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-pro'];
 
   const SYSTEM_INSTRUCTION = `Bạn là Gia sư Kiến trúc Máy tính toàn diện (CO2007 / CO2008 – ĐH Bách Khoa TP.HCM, kiến trúc MIPS 32-bit, sách Patterson & Hennessy).
 Nhiệm vụ của bạn:
@@ -70,6 +72,19 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
   }
   function saveModel(model) {
     try { localStorage.setItem(STORAGE_MODEL, model); } catch {}
+  }
+  function getModelList() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_MODELS) || 'null');
+      if (Array.isArray(raw) && raw.length) return raw;
+    } catch {}
+    return DEFAULT_MODELS.slice();
+  }
+  function saveModelList(models) {
+    if (!Array.isArray(models) || !models.length) return;
+    const ids = models.map(m => typeof m === 'string' ? m : m.id).filter(Boolean);
+    if (!ids.length) return;
+    try { localStorage.setItem(STORAGE_MODELS, JSON.stringify([...new Set(ids)])); } catch {}
   }
 
   const VALID_SUBTABS = new Set(['single-cycle', 'pipeline', 'decoder', 'timing', 'branch', 'cache', 'isa', 'ieee754', 'perf']);
@@ -861,6 +876,8 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
     saveKey,
     getSavedModel,
     saveModel,
+    getModelList,
+    saveModelList,
     loadChatHistory,
     saveChatHistory,
     clearChatHistory,
