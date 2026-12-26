@@ -1264,6 +1264,9 @@ body[data-style="crt"] .svg-stage-wrap {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
+.ts-decor-toggle[data-decor-toggle="note"] {
+  grid-column: span 2;
+}
 .ts-decor-toggle {
   display: flex;
   align-items: center;
@@ -1615,4 +1618,288 @@ body.rex-open .cute-ambient-layer {
   margin-top: 4px;
   font-size: 10px;
   color: var(--text-muted);
+}
+
+/* --- Quick Note / Distraction Parking Lot Sticky Widget --- */
+.cw-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cw-min {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+.cute-widget:hover .cw-min,
+.cw-min:focus {
+  opacity: 1;
+}
+.cw-min:hover {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #ffffff;
+}
+.cute-widget[data-cw="note"] {
+  width: 274px;
+  padding: 10px 12px 10px;
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--violet) 12%, var(--bg-card)),
+    color-mix(in srgb, var(--bg-card) 95%, transparent));
+  border-color: color-mix(in srgb, var(--violet) 50%, var(--border-strong));
+}
+.cute-widget[data-cw="note"].is-collapsed {
+  width: auto;
+  min-width: 146px;
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.cute-widget[data-cw="note"].is-collapsed .cw-bar {
+  margin-bottom: 0;
+}
+.cute-widget[data-cw="note"].is-collapsed .cw-note-stage,
+.cute-widget[data-cw="note"].is-collapsed .cw-note-tape {
+  display: none;
+}
+.cw-note-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(1.6deg);
+  width: 62px;
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--violet) 42%, rgba(255, 255, 255, 0.35));
+  border: 1px dashed rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+}
+.cw-note-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 3px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--violet);
+  color: #ffffff;
+}
+.cw-note-stage {
+  align-items: stretch;
+}
+.cw-note-body {
+  width: 100%;
+  user-select: text;
+  cursor: default;
+}
+.cw-note-tabs {
+  display: flex;
+  gap: 5px;
+  margin: 4px 0 7px;
+}
+.cw-note-tab {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.cw-note-tab:hover {
+  border-color: var(--violet);
+  color: var(--text-primary);
+}
+.cw-note-tab.active {
+  background: color-mix(in srgb, var(--violet) 22%, var(--bg-elevated));
+  border-color: var(--violet);
+  color: var(--text-primary);
+}
+.cw-note-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.cw-note-tag-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--violet);
+  background: var(--bg-input);
+  cursor: pointer;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.cw-note-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 11.8px;
+  font-family: inherit;
+  outline: none;
+}
+.cw-note-input:focus,
+.cw-note-textarea:focus {
+  border-color: var(--violet);
+}
+.cw-note-add {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1;
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.cw-note-add:hover {
+  background: var(--violet);
+  color: #ffffff;
+  border-color: var(--violet);
+}
+.cw-note-items {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+}
+.cw-note-empty {
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 11.3px;
+  line-height: 1.48;
+  color: var(--text-muted);
+  border-radius: 9px;
+  border: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--bg-input) 65%, transparent);
+}
+.cw-note-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-input) 88%, transparent);
+  font-size: 11.8px;
+  line-height: 1.38;
+  color: var(--text-primary);
+}
+.cw-note-item.is-done {
+  opacity: 0.58;
+}
+.cw-note-item.is-done .cw-note-item-txt {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.cw-note-check {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--emerald);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.cw-note-item.is-done .cw-note-check {
+  border-color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.cw-note-tag-dot {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.cw-note-item-txt {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.cw-note-del {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  cursor: pointer;
+  padding: 0 2px;
+  opacity: 0.4;
+  flex-shrink: 0;
+}
+.cw-note-item:hover .cw-note-del,
+.cw-note-del:focus {
+  opacity: 1;
+  color: var(--rose);
+}
+.cw-note-textarea {
+  width: 100%;
+  min-height: 108px;
+  max-height: 220px;
+  resize: vertical;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 11.8px;
+  line-height: 1.48;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+.cw-note-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 7px;
+  font-size: 10.3px;
+  color: var(--text-muted);
+}
+.cute-widget[data-cw="note"] .cw-bubble {
+  top: -56px;
+  z-index: 5;
 }

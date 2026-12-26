@@ -8,6 +8,7 @@
      4. tea     — Ly matcha / trà sữa bốc khói nhắc uống nước
      5. capy    — Capybara đội cam kèm đồng hồ Pomodoro mini (25p / 5p)
      6. ambient — Hiệu ứng hạt nền bay lơ lửng (Hoa anh đào / Đom đóm / Tuyết / Bong bóng / Lá thu)
+     7. note    — Quick Note / Tạm gác lại (ghi nhanh việc vướng bận, reminder & sổ tay tự do)
    Auto-hides cleanly inside Fullscreen CBT Real Exam Mode (body.rex-open).
    Exposes window.CuteDecorations.
    ========================================================================== */
@@ -15,6 +16,26 @@
   'use strict';
 
   const STORAGE_KEY = 'ca_studio_decor_v1';
+  const NOTES_STORAGE_KEY = 'ca_studio_quick_notes_v1';
+
+  const NOTE_TAGS = [
+    { id: 'park', icon: '💭', label: 'Vướng bận', color: 'var(--violet)' },
+    { id: 'remind', icon: '⏰', label: 'Nhắc nhỏ', color: 'var(--amber)' },
+    { id: 'ask', icon: '❓', label: 'Hỏi sau', color: 'var(--cyan)' }
+  ];
+
+  const NOTE_CHEERS = [
+    'Đã tạm gác lại! Giờ học nhẹ đầu nhé ☁️',
+    'Ghi lại rồi, yên tâm quay về bài thôi ✨',
+    'Đầu óc thoáng hơn rồi đó — cố lên!',
+    'Sẽ nhớ nhắc bạn sau giờ học nha 💌'
+  ];
+
+  const NOTE_DONE_CHEERS = [
+    'Nhẹ đi 1 việc rồi! Giỏi quá ✨',
+    'Xong! Tâm trí gọn gàng thêm chút nữa 🌿',
+    'Tick xong thấy sướng ghê ha! 💚'
+  ];
 
   const QUOTES = [
     { text: 'Mỗi chu kỳ xung nhịp bạn ngồi học hôm nay đều làm tăng Speedup cho kỳ thi ngày mai!', tag: 'Ch1 · Động lực' },
@@ -81,17 +102,55 @@
     { id: 'quote', icon: '💬', label: 'Quote động lực' },
     { id: 'tea', icon: '🍵', label: 'Trà nóng chill' },
     { id: 'capy', icon: '🍊', label: 'Capy Pomodoro' },
-    { id: 'ambient', icon: '🌸', label: 'Hạt nền bay' }
+    { id: 'ambient', icon: '🌸', label: 'Hạt nền bay' },
+    { id: 'note', icon: '📝', label: 'Quick Note · Tạm gác việc vướng bận' }
   ];
 
   const DEFAULT_CFG = {
-    enabled: { cat: false, plant: false, quote: false, tea: false, capy: false, ambient: false },
+    enabled: { cat: false, plant: false, quote: false, tea: false, capy: false, ambient: false, note: false },
     ambientType: 'sakura',
     quoteIdx: 0,
     autoQuote: true,
     scale: 1,
     positions: {}
   };
+
+  const DEFAULT_NOTES = {
+    items: [],
+    scratch: '',
+    view: 'list',      // 'list' | 'scratch'
+    tag: 'park',       // 'park' | 'remind' | 'ask'
+    collapsed: false
+  };
+
+  function loadNotes() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return structuredCloneFallback(DEFAULT_NOTES);
+      const validTags = new Set(NOTE_TAGS.map(t => t.id));
+      const items = Array.isArray(raw.items)
+        ? raw.items
+            .filter(it => it && typeof it.text === 'string' && it.text.trim())
+            .slice(0, 100)
+            .map(it => ({
+              id: typeof it.id === 'string' ? it.id : ('n_' + Math.random().toString(36).slice(2, 9)),
+              text: it.text.trim().slice(0, 300),
+              tag: validTags.has(it.tag) ? it.tag : 'park',
+              done: !!it.done,
+              createdAt: Number(it.createdAt) || Date.now()
+            }))
+        : [];
+      return {
+        items,
+        scratch: typeof raw.scratch === 'string' ? raw.scratch.slice(0, 4000) : '',
+        view: raw.view === 'scratch' ? 'scratch' : 'list',
+        tag: validTags.has(raw.tag) ? raw.tag : 'park',
+        collapsed: !!raw.collapsed
+      };
+    } catch {
+      return structuredCloneFallback(DEFAULT_NOTES);
+    }
+  }
 
   function loadCfg() {
     try {
@@ -120,6 +179,7 @@
       cat:   { x: 18, y: Math.max(82, h - 196) },
       plant: { x: 196, y: Math.max(82, h - 202) },
       quote: { x: Math.max(16, w - 268), y: 80 },
+      note:  { x: Math.max(16, w - 292), y: Math.min(Math.max(80, h - 340), 238) },
       tea:   { x: Math.max(16, w - 166), y: Math.max(82, h - 340) },
       capy:  { x: 18, y: Math.max(82, h - 392) }
     };
@@ -339,6 +399,8 @@
   /* -------------------- MAIN RUNTIME -------------------- */
   function init() {
     let cfg = loadCfg();
+    let noteState = loadNotes();
+    let scratchSaveTimer = null;
     const widgetEls = {};
     let ambientLayer = null;
     let quoteTimer = null;
@@ -349,6 +411,107 @@
 
     function saveCfg() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+    }
+
+    function saveNotes() {
+      try { localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(noteState)); } catch {}
+    }
+
+    function notePendingCount() {
+      return noteState.items.filter(it => !it.done).length;
+    }
+
+    function updateQuickNoteUI() {
+      const el = widgetEls['note'];
+      if (!el) return;
+      const pending = notePendingCount();
+      const doneCount = noteState.items.length - pending;
+      el.classList.toggle('is-collapsed', !!noteState.collapsed);
+
+      const minBtn = el.querySelector('[data-note="collapse"]');
+      if (minBtn) {
+        minBtn.textContent = noteState.collapsed ? '▢' : '—';
+        minBtn.title = noteState.collapsed ? 'Mở rộng Quick Note' : 'Thu gọn thành nhãn nhắc nhỏ';
+      }
+
+      const titleEl = el.querySelector('.cw-title');
+      if (titleEl) {
+        titleEl.innerHTML = noteState.collapsed
+          ? `⠿ 📝 Tạm gác <span class="cw-note-badge">${pending}</span>`
+          : `⠿ 📝 Tạm gác lại`;
+      }
+
+      const viewTabs = el.querySelectorAll('[data-note-view]');
+      viewTabs.forEach(b => b.classList.toggle('active', b.dataset.noteView === noteState.view));
+
+      const listPane = el.querySelector('.cw-note-list-pane');
+      const scratchPane = el.querySelector('.cw-note-scratch-pane');
+      if (listPane) listPane.style.display = noteState.view === 'list' ? 'block' : 'none';
+      if (scratchPane) scratchPane.style.display = noteState.view === 'scratch' ? 'block' : 'none';
+
+      const tagBtn = el.querySelector('[data-note="tag"]');
+      if (tagBtn) {
+        const curTag = NOTE_TAGS.find(t => t.id === noteState.tag) || NOTE_TAGS[0];
+        tagBtn.textContent = curTag.icon;
+        tagBtn.title = `Nhãn: ${curTag.label} (nhấn để đổi)`;
+        tagBtn.style.borderColor = curTag.color;
+      }
+
+      const listEl = el.querySelector('.cw-note-items');
+      if (listEl) {
+        if (!noteState.items.length) {
+          listEl.innerHTML = `<div class="cw-note-empty">Tâm trí gọn gàng rồi!<br>Có điều gì vướng bận cứ gửi tạm vào đây nhé ☁️</div>`;
+        } else {
+          // Show pending first (newest on top), then done items softly at bottom
+          const ordered = [
+            ...noteState.items.filter(it => !it.done),
+            ...noteState.items.filter(it => it.done)
+          ];
+          listEl.innerHTML = ordered.map(it => {
+            const t = NOTE_TAGS.find(x => x.id === it.tag) || NOTE_TAGS[0];
+            return `
+              <div class="cw-note-item ${it.done ? 'is-done' : ''}" data-note-id="${esc(it.id)}">
+                <button type="button" class="cw-note-check" data-note-act="toggle" title="${it.done ? 'Mở lại' : 'Đánh dấu đã xử lý'}">${it.done ? '✓' : ''}</button>
+                <button type="button" class="cw-note-tag-dot" data-note-act="cycle-tag" title="Nhãn: ${esc(t.label)} (nhấn để đổi)" style="color:${t.color}">${t.icon}</button>
+                <span class="cw-note-item-txt">${esc(it.text)}</span>
+                <button type="button" class="cw-note-del" data-note-act="del" title="Xóa ghi chú">✕</button>
+              </div>`;
+          }).join('');
+        }
+      }
+
+      const countEl = el.querySelector('.cw-note-count');
+      if (countEl) {
+        countEl.textContent = noteState.view === 'scratch'
+          ? `${noteState.scratch.length} ký tự · tự lưu`
+          : (pending > 0 ? `Còn ${pending} việc đang gác` : (noteState.items.length ? 'Xong hết rồi! 🎉' : '0 việc đang gác'));
+      }
+      const clearBtn = el.querySelector('[data-note="clear-done"]');
+      if (clearBtn) {
+        clearBtn.style.display = (noteState.view === 'list' && doneCount > 0) ? 'inline-flex' : 'none';
+        clearBtn.textContent = `Dọn xong (${doneCount})`;
+      }
+
+      const ta = el.querySelector('.cw-note-textarea');
+      if (ta && ta !== document.activeElement && ta.value !== noteState.scratch) {
+        ta.value = noteState.scratch;
+      }
+    }
+
+    function addQuickNote(rawText) {
+      const text = String(rawText || '').trim().slice(0, 300);
+      if (!text) return;
+      noteState.items.unshift({
+        id: 'n_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        text,
+        tag: noteState.tag || 'park',
+        done: false,
+        createdAt: Date.now()
+      });
+      if (noteState.items.length > 100) noteState.items = noteState.items.slice(0, 100);
+      saveNotes();
+      updateQuickNoteUI();
+      showBubble(widgetEls['note'], NOTE_CHEERS[Math.floor(Math.random() * NOTE_CHEERS.length)]);
     }
 
     function showBubble(el, text) {
@@ -371,7 +534,7 @@
       let startX = 0, startY = 0, origX = 0, origY = 0;
 
       el.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button')) return;
+        if (e.target.closest('button, input, textarea, select, label, a, [data-no-drag]')) return;
         dragging = true;
         moved = false;
         startX = e.clientX;
@@ -557,12 +720,54 @@
           saveCfg();
           updateQuoteUI();
         };
+      } else if (id === 'note') {
+        title = '⠿ 📝 Tạm gác lại';
+        inner = `
+          <div class="cw-note-tape" aria-hidden="true"></div>
+          <div class="cw-stage cw-note-stage">
+            <div class="cw-note-body" data-no-drag>
+              <div class="cw-note-tabs">
+                <button type="button" class="cw-note-tab" data-note-view="list">☑ Gác lại</button>
+                <button type="button" class="cw-note-tab" data-note-view="scratch">✎ Sổ tay</button>
+              </div>
+              <div class="cw-note-list-pane">
+                <form class="cw-note-form">
+                  <button type="button" class="cw-note-tag-btn" data-note="tag" title="Đổi nhãn">💭</button>
+                  <input type="text" class="cw-note-input" placeholder="Vướng bận? Gõ để gác lại..." maxlength="300" autocomplete="off">
+                  <button type="submit" class="cw-btn cw-note-add" title="Thêm ghi chú">+</button>
+                </form>
+                <div class="cw-note-items"></div>
+              </div>
+              <div class="cw-note-scratch-pane" style="display:none">
+                <textarea class="cw-note-textarea" rows="5" maxlength="4000" placeholder="Viết nhanh điều đang nghĩ, nhắc nhở hoặc câu cần hỏi sau... (tự động lưu)"></textarea>
+              </div>
+              <div class="cw-note-foot">
+                <span class="cw-note-count">0 việc đang gác</span>
+                <button type="button" class="cw-btn" data-note="clear-done" style="display:none" title="Xóa các mục đã tick xong">Dọn xong</button>
+              </div>
+            </div>
+          </div>`;
+        onTap = () => {
+          if (noteState.collapsed) {
+            noteState.collapsed = false;
+            saveNotes();
+            updateQuickNoteUI();
+            applyPosition(el, 'note');
+          }
+        };
       }
+
+      const collapseBtn = id === 'note'
+        ? `<button type="button" class="cw-min" data-note="collapse" title="Thu gọn thành nhãn nhắc nhỏ">—</button>`
+        : '';
 
       el.innerHTML = `
         <div class="cw-bar">
           <span class="cw-title">${title}</span>
-          <button type="button" class="cw-close" title="Ẩn trang trí này (bật lại trong 🎨 Giao diện)">✕</button>
+          <div class="cw-bar-actions">
+            ${collapseBtn}
+            <button type="button" class="cw-close" title="Ẩn trang trí này (bật lại trong 🎨 Giao diện)">✕</button>
+          </div>
         </div>
         ${inner}
       `;
@@ -599,6 +804,83 @@
           updatePomoUI();
         });
       }
+      if (id === 'note') {
+        el.querySelector('[data-note="collapse"]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          noteState.collapsed = !noteState.collapsed;
+          saveNotes();
+          updateQuickNoteUI();
+          applyPosition(el, 'note');
+        });
+        el.querySelectorAll('[data-note-view]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            noteState.view = btn.dataset.noteView;
+            saveNotes();
+            updateQuickNoteUI();
+            if (noteState.view === 'scratch') el.querySelector('.cw-note-textarea')?.focus();
+            else el.querySelector('.cw-note-input')?.focus();
+          });
+        });
+        el.querySelector('[data-note="tag"]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const curIdx = NOTE_TAGS.findIndex(t => t.id === noteState.tag);
+          noteState.tag = NOTE_TAGS[(curIdx + 1) % NOTE_TAGS.length].id;
+          saveNotes();
+          updateQuickNoteUI();
+        });
+        el.querySelector('.cw-note-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = el.querySelector('.cw-note-input');
+          if (!inp) return;
+          const v = inp.value;
+          inp.value = '';
+          addQuickNote(v);
+          inp.focus();
+        });
+        el.querySelector('.cw-note-items')?.addEventListener('click', (e) => {
+          const actBtn = e.target.closest('[data-note-act]');
+          if (!actBtn) return;
+          e.stopPropagation();
+          const row = actBtn.closest('[data-note-id]');
+          const nid = row?.dataset.noteId;
+          const item = noteState.items.find(x => x.id === nid);
+          if (!item) return;
+          const act = actBtn.dataset.noteAct;
+          if (act === 'toggle') {
+            item.done = !item.done;
+            saveNotes();
+            updateQuickNoteUI();
+            if (item.done) showBubble(el, NOTE_DONE_CHEERS[Math.floor(Math.random() * NOTE_DONE_CHEERS.length)]);
+          } else if (act === 'cycle-tag') {
+            const ci = NOTE_TAGS.findIndex(t => t.id === item.tag);
+            item.tag = NOTE_TAGS[(ci + 1) % NOTE_TAGS.length].id;
+            saveNotes();
+            updateQuickNoteUI();
+          } else if (act === 'del') {
+            noteState.items = noteState.items.filter(x => x.id !== nid);
+            saveNotes();
+            updateQuickNoteUI();
+          }
+        });
+        el.querySelector('[data-note="clear-done"]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          noteState.items = noteState.items.filter(x => !x.done);
+          saveNotes();
+          updateQuickNoteUI();
+        });
+        el.querySelector('.cw-note-textarea')?.addEventListener('input', (e) => {
+          noteState.scratch = e.target.value.slice(0, 4000);
+          const countEl = el.querySelector('.cw-note-count');
+          if (countEl) countEl.textContent = `${noteState.scratch.length} ký tự · đang lưu...`;
+          if (scratchSaveTimer) clearTimeout(scratchSaveTimer);
+          scratchSaveTimer = setTimeout(() => {
+            saveNotes();
+            const c2 = el.querySelector('.cw-note-count');
+            if (c2 && noteState.view === 'scratch') c2.textContent = `${noteState.scratch.length} ký tự · tự lưu`;
+          }, 180);
+        });
+      }
 
       document.body.appendChild(el);
       makeDraggable(el, id, onTap);
@@ -606,12 +888,13 @@
     }
 
     function applyAll() {
-      ['cat', 'plant', 'quote', 'tea', 'capy'].forEach(id => {
+      ['cat', 'plant', 'quote', 'tea', 'capy', 'note'].forEach(id => {
         if (cfg.enabled[id]) {
           if (!widgetEls[id]) widgetEls[id] = createWidget(id);
-          applyPosition(widgetEls[id], id);
           if (id === 'quote') updateQuoteUI();
           if (id === 'capy') updatePomoUI();
+          if (id === 'note') updateQuickNoteUI();
+          applyPosition(widgetEls[id], id);
         } else if (widgetEls[id]) {
           widgetEls[id].remove();
           delete widgetEls[id];
@@ -708,12 +991,12 @@
         btn.addEventListener('click', () => {
           const p = btn.dataset.decorPreset;
           if (p === 'chill') {
-            cfg.enabled = { cat: true, plant: true, quote: true, tea: false, capy: false, ambient: true };
+            cfg.enabled = { cat: true, plant: true, quote: true, tea: false, capy: false, ambient: true, note: cfg.enabled.note };
             cfg.ambientType = 'sakura';
           } else if (p === 'zen') {
-            cfg.enabled = { cat: false, plant: true, quote: true, tea: true, capy: true, ambient: false };
+            cfg.enabled = { cat: false, plant: true, quote: true, tea: true, capy: true, ambient: false, note: true };
           } else if (p === 'off') {
-            cfg.enabled = { cat: false, plant: false, quote: false, tea: false, capy: false, ambient: false };
+            cfg.enabled = { cat: false, plant: false, quote: false, tea: false, capy: false, ambient: false, note: false };
           } else if (p === 'reset-pos') {
             cfg.positions = {};
           }
@@ -743,7 +1026,17 @@
         saveCfg();
         applyAll();
         syncPanelUI();
-      }
+      },
+      openQuickNote() {
+        cfg.enabled.note = true;
+        noteState.collapsed = false;
+        saveCfg();
+        saveNotes();
+        applyAll();
+        syncPanelUI();
+        setTimeout(() => widgetEls['note']?.querySelector('.cw-note-input')?.focus(), 50);
+      },
+      getNotes: () => structuredCloneFallback(noteState)
     };
   }
 
