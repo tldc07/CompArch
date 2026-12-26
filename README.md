@@ -126,13 +126,22 @@ Cả 9 phòng Lab được sắp xếp **liền mạch theo thứ tự học t�
 
 ---
 
-### 6. 🎨 Appearance & Theme Studio (Tùy biến Giao diện 4 Trục)
+### 6. 🎨 Appearance & Theme Studio (10 Phong cách × 16 Bảng màu × 8 Font) & 🎀 Trang trí Dễ thương
 
-Bấm nút `🎨 Giao diện` trên thanh tiêu đề để phối hợp tự do 4 trục độc lập (lưu vĩnh viễn trên trình duyệt):
-- **5 Phong cách hiển thị:** `⚡ Hiện đại`, `🎨 Hoạt hình (Comic)`, `◻ Minimalism`, `✏️ Tranh vẽ (Sketch)`, `📐 Technical (Blueprint)`.
-- **8 Bảng màu tương phản cao:** 4 giao diện tối (*Midnight Tech, CAD Blueprint, Cyber Violet, Terminal Hacker*) + 4 giao diện sáng (*Daylight Clean, Giấy Vintage, Pastel Hoạt hình, Nordic Minimal*).
-- **6 Bộ Font chữ chuẩn tiếng Việt:** `Inter`, `Baloo 2`, `Patrick Hand`, `Merriweather`, `JetBrains Mono`, `Be Vietnam Pro` (có font hệ thống dự phòng khi offline).
-- **3 Cỡ chữ (`Nhỏ / Vừa / Lớn`)** cùng **6 Combo Preset bấm 1 chạm**, tối ưu chống tràn viền trên cả màn hình rộng lẫn chia đôi cửa sổ.
+Bấm nút `Giao diện` trên thanh tiêu đề (hoặc nút `🎨` trong Giảng đường toàn màn hình) để phối hợp tự do 4 trục độc lập và bật/tắt các **widget trang trí kéo thả được** (tất cả tự lưu trên trình duyệt):
+- **10 Phong cách hiển thị độc đáo:** `⚡ Hiện đại`, `🎨 Hoạt hình (Comic)`, `◻ Minimalism`, `✏️ Tranh vẽ (Sketch)`, `📐 Technical (Blueprint)`, **`🫧 Kính mờ (Glassmorphism)`**, **`💾 Retro Win98`**, **`📰 Báo In Cổ điển`**, **`🎀 Kawaii Gingham`**, **`📺 Arcade CRT`**.
+- **16 Bảng màu tương phản cao:**
+  - *8 Tối:* `Midnight Tech`, `CAD Blueprint`, `Cyber Violet`, `Terminal Hacker`, **`Hoàng hôn Synthwave`**, **`Thủy cung Sâu`**, **`Cà phê Đêm Ấm`**, **`Tokyo Neon 2099`**.
+  - *8 Sáng:* `Daylight Clean`, `Giấy Vintage`, `Pastel Hoạt hình`, `Nordic Minimal`, **`Matcha Latte`**, **`Sakura Mochi`**, **`Thảo nguyên Ghibli`**, **`Oải hương Mơ`**.
+- **8 Bộ Font chữ chuẩn tiếng Việt:** `Inter`, `Baloo 2`, `Patrick Hand`, `Quicksand`, `Merriweather`, `Playfair Display`, `JetBrains Mono`, `Be Vietnam Pro` + **3 Cỡ chữ** + **12 Combo Preset 1 chạm**.
+- **🎀 6 Tính năng Trang trí Dễ thương (Tắt/mở riêng & Kéo thả tự do — `cute-decorations.js`):**
+  1. **🐱 Mèo uống sữa:** Mèo mướp động SVG tự cúi đầu liếm sữa, vẫy đuôi, gợn sữa & tim bay (click để vuốt ve!).
+  2. **🌱 Cây xanh tưới nước:** Chậu cây có mặt cười & bình tưới tự nghiêng rót giọt nước (click để tưới thêm!).
+  3. **💬 Quote động lực:** Giấy note dán 22 câu cổ vũ ấm áp & hài hước chuẩn Kiến trúc Máy tính, tự xoay vòng.
+  4. **🍵 Matcha chill:** Ly matcha latte bốc khói nhắc uống nước & nghỉ mắt.
+  5. **🍊 Capybara Pomodoro:** Capybara đội quả cam kèm đồng hồ tập trung `25p / 5p` (`▶ / ⏸ / ↺`) thật.
+  6. **🌸 Hạt nền bay:** 5 hiệu ứng nền nhẹ không cản click (`Hoa đào`, `Đom đóm`, `Tuyết`, `Bong bóng`, `Lá thu`).
+  *(Hỗ trợ chọn cỡ `Nhỏ / Vừa / Lớn`, nút `Combo Chill` / `Góc Tĩnh` / `Tắt hết` / `Xếp lại`, và tự động ẩn sạch khi vào **Phòng Thi thật CBT**!)*
 
 ---
 
@@ -181,6 +190,7 @@ Bấm nút `🎨 Giao diện` trên thanh tiêu đề để phối hợp tự do
 │       ├── lecture-studio.js       # Controller Giảng đường (4 chế độ: Giảng / Mẹo SVG / MIPS / Nâng cao)
 │       ├── progress-tree-ui.js     # Cây Tiến độ Học tập SVG (2 thanh Cơ bản & Nâng cao)
 │       ├── real-exam-ui.js         # Phòng Thi thật CBT toàn màn hình & Kho Câu gắn cờ (ExamFlags)
+│       ├── cute-decorations.js     # 6 widget trang trí dễ thương SVG kéo thả & Pomodoro mini
 │       └── app.js                  # Controller trung tâm, AppBridge, 4 Drawers & Theme Studio
 ├── Introduction.pdf                # Slide giới thiệu môn học
 ├── Chapter1-2.pdf → Chapter5.pdf   # Slide bài giảng Chương 1 → Chương 5

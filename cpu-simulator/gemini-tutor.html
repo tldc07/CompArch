@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/themes.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Merriweather:wght@400;700&family=Patrick+Hand&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Merriweather:wght@400;700&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Quicksand:wght@500;700&display=swap">
 </head>
 <body data-default-tab="gemini" data-default-subtab="perf" data-style="modern" data-palette="midnight" data-font="sans" data-fontsize="md">
 
@@ -48,23 +48,25 @@
       </div>
     </div>
 
+    <div class="ts-group ts-decor-group" id="ts-decor-wrap"></div>
+
     <div class="ts-group">
       <div class="ts-label"><span>✨ Combo nhanh (1 chạm đổi trọn bộ)</span></div>
       <div class="ts-presets-row" id="ts-presets-row"></div>
     </div>
 
     <div class="ts-group">
-      <div class="ts-label"><span>🖼 Phong cách Hiển thị</span><span id="ts-style-cur" style="color:var(--cyan)"></span></div>
+      <div class="ts-label"><span>🖼 Phong cách Hiển thị (10 kiểu)</span><span id="ts-style-cur" style="color:var(--cyan)"></span></div>
       <div class="ts-grid-styles" id="ts-styles-grid"></div>
     </div>
 
     <div class="ts-group">
-      <div class="ts-label"><span>🎨 Bảng Màu (4 Tối • 4 Sáng)</span><span id="ts-palette-cur" style="color:var(--cyan)"></span></div>
+      <div class="ts-label"><span>🎨 Bảng Màu (8 Tối • 8 Sáng)</span><span id="ts-palette-cur" style="color:var(--cyan)"></span></div>
       <div class="ts-grid-palettes" id="ts-palettes-grid"></div>
     </div>
 
     <div class="ts-group">
-      <div class="ts-label"><span>🔤 Bộ Font chữ (Hỗ trợ Tiếng Việt)</span></div>
+      <div class="ts-label"><span>🔤 Bộ Font chữ (8 font Tiếng Việt)</span></div>
       <div class="ts-grid-fonts" id="ts-fonts-grid"></div>
     </div>
 
@@ -886,6 +888,7 @@
         <button type="button" class="btn btn-sm btn-emerald" id="lec-pt-btn" title="Mở Cây Tiến độ Học tập SVG">🌳 0%</button>
         <button type="button" class="btn btn-sm btn-emerald" id="lec-goto-lab-btn" title="Mở Phòng Lab tương ứng để tự thử nghiệm toàn bộ tính năng">🧪 Mở Phòng Lab</button>
         <button type="button" class="btn btn-sm btn-amber" id="lec-mips-btn" title="Mở Bảng Tra cứu Tập lệnh MIPS-32 song song">📋 Lệnh MIPS</button>
+        <button type="button" class="btn btn-sm" id="lec-theme-btn" title="Đổi Giao diện, Màu sắc &amp; Bật/Tắt Trang trí dễ thương">🎨</button>
         <button type="button" class="btn btn-sm btn-rose" id="lec-close-btn" title="Thoát chế độ Toàn màn hình (Esc)">✕ Thoát toàn màn hình</button>
       </div>
     </div>
@@ -1082,6 +1085,7 @@
   <script src="js/lecture-studio.js"></script>
   <script src="js/progress-tree-ui.js"></script>
   <script src="js/real-exam-ui.js"></script>
+  <script src="js/cute-decorations.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

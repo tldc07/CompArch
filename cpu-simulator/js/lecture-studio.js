@@ -857,6 +857,11 @@
       if (Bridge.openMipsRef) Bridge.openMipsRef('');
     });
 
+    $('lec-theme-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('theme-studio-btn')?.click();
+    });
+
     ptBtn?.addEventListener('click', () => {
       if (global.ProgressTreeUI && typeof global.ProgressTreeUI.open === 'function') {
         global.ProgressTreeUI.open(currentModuleId);

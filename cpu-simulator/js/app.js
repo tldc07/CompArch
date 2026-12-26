@@ -3085,9 +3085,14 @@ add $t5, $t1, $t4`
     const STYLES = [
       { id: 'modern', icon: '⚡', name: 'Hiện đại' },
       { id: 'cartoon', icon: '🎨', name: 'Hoạt hình' },
-      { id: 'minimal', icon: '◻', name: 'Minimalism' },
+      { id: 'minimal', icon: '◻', name: 'Minimal' },
       { id: 'sketch', icon: '✏️', name: 'Tranh vẽ' },
-      { id: 'technical', icon: '📐', name: 'Technical' }
+      { id: 'technical', icon: '📐', name: 'Technical' },
+      { id: 'glass', icon: '🫧', name: 'Kính mờ' },
+      { id: 'retro98', icon: '💾', name: 'Win98' },
+      { id: 'newspaper', icon: '📰', name: 'Báo in cổ' },
+      { id: 'kawaii', icon: '🎀', name: 'Kawaii' },
+      { id: 'crt', icon: '📺', name: 'Arcade CRT' }
     ];
 
     const PALETTES = [
@@ -3095,28 +3100,44 @@ add $t5, $t1, $t4`
       { id: 'blueprint', name: 'CAD Blueprint', light: false, swatches: ['#07142b', '#5eead4', '#3466ad'] },
       { id: 'dracula', name: 'Cyber Violet', light: false, swatches: ['#12101c', '#e879f9', '#50fa7b'] },
       { id: 'matrix', name: 'Terminal Hacker', light: false, swatches: ['#050d0a', '#22c55e', '#facc15'] },
+      { id: 'sunset', name: 'Hoàng hôn Synth', light: false, swatches: ['#1b1026', '#ff758f', '#ffd166'] },
+      { id: 'ocean', name: 'Thủy cung Sâu', light: false, swatches: ['#041923', '#2ef2d6', '#ff7aa2'] },
+      { id: 'chocolate', name: 'Cà phê Đêm Ấm', light: false, swatches: ['#19120e', '#e8b87d', '#9ec98f'] },
+      { id: 'cyberpunk', name: 'Tokyo Neon 2099', light: false, swatches: ['#0b0614', '#fcee09', '#ff2a85'] },
       { id: 'daylight', name: 'Daylight Clean', light: true, swatches: ['#f1f5f9', '#0284c7', '#0f172a'] },
       { id: 'parchment', name: 'Giấy Vintage', light: true, swatches: ['#f4ecdc', '#a8500c', '#2b2118'] },
       { id: 'pastel', name: 'Pastel Hoạt hình', light: true, swatches: ['#fff7ed', '#f97316', '#7c3aed'] },
-      { id: 'nord-light', name: 'Nordic Minimal', light: true, swatches: ['#eef1f5', '#2563eb', '#1e293b'] }
+      { id: 'nord-light', name: 'Nordic Minimal', light: true, swatches: ['#eef1f5', '#2563eb', '#1e293b'] },
+      { id: 'matcha', name: 'Matcha Latte', light: true, swatches: ['#edf3e4', '#3d7a38', '#b84a62'] },
+      { id: 'sakura', name: 'Sakura Mochi', light: true, swatches: ['#fff0f4', '#d63d72', '#805ad5'] },
+      { id: 'ghibli', name: 'Thảo nguyên Ghibli', light: true, swatches: ['#eef5e6', '#1c77a3', '#2f7d41'] },
+      { id: 'lavender', name: 'Oải hương Mơ', light: true, swatches: ['#f3efff', '#6d28d9', '#be185d'] }
     ];
 
     const FONTS = [
       { id: 'sans', title: 'Inter / Sans', sub: 'Hiện đại, sắc nét', preview: "'Inter', -apple-system, sans-serif" },
       { id: 'comic', title: 'Baloo 2 / Comic', sub: 'Tròn trịa, hoạt hình', preview: "'Baloo 2', 'Chalkboard SE', cursive" },
       { id: 'handwritten', title: 'Patrick Hand', sub: 'Nét viết tay sổ vở', preview: "'Patrick Hand', 'Bradley Hand', cursive" },
+      { id: 'rounded', title: 'Quicksand', sub: 'Mềm mại, dễ thương', preview: "'Quicksand', 'Nunito', sans-serif" },
       { id: 'serif', title: 'Merriweather', sub: 'Sách giáo khoa cổ điển', preview: "'Merriweather', Georgia, serif" },
+      { id: 'editorial', title: 'Playfair Display', sub: 'Tạp chí / Báo in cổ', preview: "'Playfair Display', Georgia, serif" },
       { id: 'mono', title: 'JetBrains Mono', sub: 'Kỹ thuật / Lập trình', preview: "'JetBrains Mono', monospace" },
       { id: 'geometric', title: 'Be Vietnam Pro', sub: 'Tối giản, thanh thoát', preview: "'Be Vietnam Pro', sans-serif" }
     ];
 
     const PRESETS = [
-      { label: '⚡ Chuẩn Studio', style: 'modern', palette: 'midnight', font: 'sans' },
-      { label: '🎨 Hoạt hình Comic', style: 'cartoon', palette: 'pastel', font: 'comic' },
-      { label: '✏️ Tranh vẽ Sổ tay', style: 'sketch', palette: 'parchment', font: 'handwritten' },
-      { label: '📐 Blueprint Kỹ thuật', style: 'technical', palette: 'blueprint', font: 'mono' },
-      { label: '◻ Minimal Tối giản', style: 'minimal', palette: 'nord-light', font: 'geometric' },
-      { label: '🟢 Hacker Terminal', style: 'technical', palette: 'matrix', font: 'mono' }
+      { label: '⚡ Studio', style: 'modern', palette: 'midnight', font: 'sans' },
+      { label: '🌸 Sakura Kawaii', style: 'kawaii', palette: 'sakura', font: 'rounded' },
+      { label: '🍵 Matcha Sổ tay', style: 'sketch', palette: 'matcha', font: 'handwritten' },
+      { label: '🫧 Hoàng hôn Kính', style: 'glass', palette: 'sunset', font: 'geometric' },
+      { label: '🌊 Thủy cung Kính', style: 'glass', palette: 'ocean', font: 'rounded' },
+      { label: '💾 Win98 Hoài cổ', style: 'retro98', palette: 'daylight', font: 'mono' },
+      { label: '📰 Báo In Cổ điển', style: 'newspaper', palette: 'parchment', font: 'editorial' },
+      { label: '📺 Arcade CRT', style: 'crt', palette: 'cyberpunk', font: 'mono' },
+      { label: '☕ Cà phê Đêm', style: 'minimal', palette: 'chocolate', font: 'serif' },
+      { label: '🌿 Rừng Ghibli', style: 'kawaii', palette: 'ghibli', font: 'comic' },
+      { label: '🪻 Oải hương Mơ', style: 'glass', palette: 'lavender', font: 'rounded' },
+      { label: '📐 Blueprint', style: 'technical', palette: 'blueprint', font: 'mono' }
     ];
 
     const DEFAULT_CFG = { style: 'modern', palette: 'midnight', font: 'sans', fontsize: 'md' };
@@ -3258,6 +3279,7 @@ add $t5, $t1, $t4`
     if (window.LectureStudio) window.LectureStudio.init();
     if (window.ProgressTreeUI) window.ProgressTreeUI.init();
     if (window.RealExamUI) window.RealExamUI.init();
+    if (window.CuteDecorations) window.CuteDecorations.init();
     if (window.ExamFlags && typeof window.ExamFlags.onChanged === 'function') {
       window.ExamFlags.onChanged(() => appBridge.notifyExamAnswers());
     }

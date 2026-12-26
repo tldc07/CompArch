@@ -1,9 +1,11 @@
 /* ==========================================================================
-   Appearance & Theme Studio — Styles, Color Palettes & Vietnamese Fonts
+   Appearance & Theme Studio — Styles, Color Palettes, Fonts & Cute Decorations
    Independent axes on <body>:
      • data-style   : modern | cartoon | minimal | sketch | technical
-     • data-palette : midnight | blueprint | dracula | matrix | daylight | parchment | pastel | nord-light
-     • data-font    : sans | comic | handwritten | serif | mono | geometric
+                      | glass | retro98 | newspaper | kawaii | crt
+     • data-palette : midnight | blueprint | dracula | matrix | sunset | ocean | chocolate | cyberpunk
+                      | daylight | parchment | pastel | nord-light | matcha | sakura | ghibli | lavender
+     • data-font    : sans | comic | handwritten | serif | mono | geometric | rounded | editorial
      • data-fontsize: sm | md | lg
    ========================================================================== */
 
@@ -28,6 +30,12 @@ body[data-font="mono"] {
 body[data-font="geometric"] {
   --font-sans: 'Be Vietnam Pro', 'Space Grotesk', 'Avenir Next', -apple-system, sans-serif;
 }
+body[data-font="rounded"] {
+  --font-sans: 'Quicksand', 'Nunito', 'Segoe UI Rounded', -apple-system, sans-serif;
+}
+body[data-font="editorial"] {
+  --font-sans: 'Playfair Display', 'Merriweather', Georgia, 'Times New Roman', serif;
+}
 
 /* Font Sizes */
 body[data-fontsize="sm"] { font-size: 13px; }
@@ -37,16 +45,16 @@ body[data-fontsize="lg"] .theory-drawer-body,
 body[data-fontsize="lg"] .mr-desc { font-size: 14.5px; }
 
 /* ==========================================================================
-   2. COLOR PALETTES (4 Dark + 4 Light — High Contrast on Every Element)
+   2. COLOR PALETTES (8 Dark + 8 Light — Distinct & High Contrast)
    ========================================================================== */
 
-/* Dark 1: Midnight Tech (Default) */
+/* --- Dark 1: Midnight Tech (Default) --- */
 body[data-palette="midnight"] {
   --border-ink: #38bdf8;
   --svg-bg: #0b1220;
 }
 
-/* Dark 2: CAD Blueprint */
+/* --- Dark 2: CAD Blueprint --- */
 body[data-palette="blueprint"] {
   --bg-base: #07142b;
   --bg-surface: #0b1d3d;
@@ -71,7 +79,7 @@ body[data-palette="blueprint"] .app-header {
   background: rgba(11, 29, 61, 0.94);
 }
 
-/* Dark 3: Cyber Violet (Dracula-inspired) */
+/* --- Dark 3: Cyber Violet (Dracula-inspired) --- */
 body[data-palette="dracula"] {
   --bg-base: #12101c;
   --bg-surface: #1a1628;
@@ -104,7 +112,7 @@ body[data-palette="dracula"] .btn-primary {
   background: linear-gradient(135deg, #9333ea, #ec4899);
 }
 
-/* Dark 4: Terminal Hacker (Emerald Phosphor) */
+/* --- Dark 4: Terminal Hacker (Emerald Phosphor) --- */
 body[data-palette="matrix"] {
   --bg-base: #050d0a;
   --bg-surface: #091712;
@@ -136,7 +144,145 @@ body[data-palette="matrix"] .btn-primary {
   background: linear-gradient(135deg, #15803d, #0d9488);
 }
 
-/* Shared Light-Mode High Contrast Adjustments */
+/* --- Dark 5 (NEW): Hoàng hôn Synthwave (Sunset Twilight) --- */
+body[data-palette="sunset"] {
+  --bg-base: #1b1026;
+  --bg-surface: #251633;
+  --bg-elevated: #311d42;
+  --bg-card: #281737;
+  --bg-input: #1d1129;
+  --border: #4e2d62;
+  --border-strong: #7a3e7f;
+  --text-primary: #fff1e6;
+  --text-secondary: #f2bdd2;
+  --text-muted: #c28bb0;
+  --cyan: #ff758f;
+  --cyan-dim: rgba(255, 117, 143, 0.17);
+  --emerald: #ffd166;
+  --emerald-dim: rgba(255, 209, 102, 0.16);
+  --amber: #ff9f1c;
+  --amber-dim: rgba(255, 159, 28, 0.18);
+  --rose: #ff4d6d;
+  --rose-dim: rgba(255, 77, 109, 0.18);
+  --violet: #c77dff;
+  --violet-dim: rgba(199, 125, 255, 0.18);
+  --border-ink: #ff9e80;
+  --svg-bg: #1a0f26;
+}
+body[data-palette="sunset"] .app-header {
+  background: rgba(37, 22, 51, 0.92);
+}
+body[data-palette="sunset"] .main-tab-btn.active,
+body[data-palette="sunset"] .btn-primary,
+body[data-palette="sunset"] .brand-icon {
+  background: linear-gradient(135deg, #ff5e78, #ff9f1c);
+  color: #1b1026;
+}
+
+/* --- Dark 6 (NEW): Thủy cung Sâu thẳm (Deep Reef Ocean) --- */
+body[data-palette="ocean"] {
+  --bg-base: #041923;
+  --bg-surface: #072634;
+  --bg-elevated: #0c3547;
+  --bg-card: #082b3b;
+  --bg-input: #051e2a;
+  --border: #175269;
+  --border-strong: #23748f;
+  --text-primary: #e8fffc;
+  --text-secondary: #98ded9;
+  --text-muted: #5ca5ad;
+  --cyan: #2ef2d6;
+  --cyan-dim: rgba(46, 242, 214, 0.15);
+  --emerald: #6ee7b7;
+  --emerald-dim: rgba(110, 231, 183, 0.14);
+  --amber: #ffe08a;
+  --amber-dim: rgba(255, 224, 138, 0.15);
+  --rose: #ff7aa2;
+  --rose-dim: rgba(255, 122, 162, 0.16);
+  --violet: #7dd3fc;
+  --violet-dim: rgba(125, 211, 252, 0.16);
+  --border-ink: #2ef2d6;
+  --svg-bg: #041620;
+}
+body[data-palette="ocean"] .app-header {
+  background: rgba(7, 38, 52, 0.9);
+}
+body[data-palette="ocean"] .main-tab-btn.active,
+body[data-palette="ocean"] .btn-primary,
+body[data-palette="ocean"] .brand-icon {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+}
+
+/* --- Dark 7 (NEW): Cà phê Đêm Ấm (Espresso Mocha) --- */
+body[data-palette="chocolate"] {
+  --bg-base: #19120e;
+  --bg-surface: #231914;
+  --bg-elevated: #2f221b;
+  --bg-card: #261b15;
+  --bg-input: #1c140f;
+  --border: #4a3529;
+  --border-strong: #6d4f3d;
+  --text-primary: #fbf3e8;
+  --text-secondary: #dcc3a6;
+  --text-muted: #a88d73;
+  --cyan: #e8b87d;
+  --cyan-dim: rgba(232, 184, 125, 0.16);
+  --emerald: #9ec98f;
+  --emerald-dim: rgba(158, 201, 143, 0.15);
+  --amber: #f4a261;
+  --amber-dim: rgba(244, 162, 97, 0.16);
+  --rose: #e07a7a;
+  --rose-dim: rgba(224, 122, 122, 0.16);
+  --violet: #d8a7b1;
+  --violet-dim: rgba(216, 167, 177, 0.16);
+  --border-ink: #e8b87d;
+  --svg-bg: #17100c;
+}
+body[data-palette="chocolate"] .app-header {
+  background: rgba(35, 25, 20, 0.94);
+}
+body[data-palette="chocolate"] .main-tab-btn.active,
+body[data-palette="chocolate"] .btn-primary,
+body[data-palette="chocolate"] .brand-icon {
+  background: linear-gradient(135deg, #b07443, #7c4a2d);
+}
+
+/* --- Dark 8 (NEW): Tokyo Neon 2099 (Cyberpunk High Voltage) --- */
+body[data-palette="cyberpunk"] {
+  --bg-base: #0b0614;
+  --bg-surface: #130b24;
+  --bg-elevated: #1e1238;
+  --bg-card: #150c29;
+  --bg-input: #0e071c;
+  --border: #3d1d66;
+  --border-strong: #ff2a85;
+  --text-primary: #fdfdfd;
+  --text-secondary: #c9f7ff;
+  --text-muted: #9a80bd;
+  --cyan: #00f0ff;
+  --cyan-dim: rgba(0, 240, 255, 0.15);
+  --emerald: #fcee09;
+  --emerald-dim: rgba(252, 238, 9, 0.15);
+  --amber: #ffae00;
+  --amber-dim: rgba(255, 174, 0, 0.16);
+  --rose: #ff2a85;
+  --rose-dim: rgba(255, 42, 133, 0.18);
+  --violet: #b84dff;
+  --violet-dim: rgba(184, 77, 255, 0.18);
+  --border-ink: #fcee09;
+  --svg-bg: #080412;
+}
+body[data-palette="cyberpunk"] .app-header {
+  background: rgba(19, 11, 36, 0.94);
+}
+body[data-palette="cyberpunk"] .main-tab-btn.active,
+body[data-palette="cyberpunk"] .btn-primary,
+body[data-palette="cyberpunk"] .brand-icon {
+  background: linear-gradient(135deg, #ff2a85, #00f0ff);
+  color: #0b0614;
+}
+
+/* --- Shared Light-Mode High Contrast Adjustments --- */
 body.light-theme {
   --cyan: #0284c7;
   --cyan-dim: rgba(2, 132, 199, 0.11);
@@ -162,7 +308,7 @@ body.light-theme .stage-tag-EX { background: rgba(180, 83, 9, 0.14); color: #924
 body.light-theme .stage-tag-MEM { background: rgba(4, 120, 87, 0.14); color: #065f46; }
 body.light-theme .stage-tag-WB { background: rgba(190, 24, 93, 0.14); color: #9d174d; }
 
-/* Light 1: Daylight Clean */
+/* --- Light 1: Daylight Clean --- */
 body[data-palette="daylight"] {
   --bg-base: #f1f5f9;
   --bg-surface: #ffffff;
@@ -177,7 +323,7 @@ body[data-palette="daylight"] {
   --border-ink: #0f172a;
 }
 
-/* Light 2: Vintage Parchment (Tranh vẽ / Sổ tay giấy cổ) */
+/* --- Light 2: Vintage Parchment (Sổ tay giấy cổ) --- */
 body[data-palette="parchment"] {
   --bg-base: #f4ecdc;
   --bg-surface: #fbf6eb;
@@ -210,7 +356,7 @@ body[data-palette="parchment"] .btn-primary {
   background: linear-gradient(135deg, #2b5973, #8c4a1c);
 }
 
-/* Light 3: Pastel Pop (Hoạt hình tươi sáng) */
+/* --- Light 3: Pastel Pop --- */
 body[data-palette="pastel"] {
   --bg-base: #fff7ed;
   --bg-surface: #ffffff;
@@ -243,7 +389,7 @@ body[data-palette="pastel"] .btn-primary {
   background: linear-gradient(135deg, #f97316, #ec4899);
 }
 
-/* Light 4: Nordic Minimal (Xám băng dịu mắt) */
+/* --- Light 4: Nordic Minimal --- */
 body[data-palette="nord-light"] {
   --bg-base: #eef1f5;
   --bg-surface: #f9fafb;
@@ -268,11 +414,147 @@ body[data-palette="nord-light"] .app-header {
   background: rgba(249, 250, 251, 0.94);
 }
 
+/* --- Light 5 (NEW): Matcha Latte (Trà xanh dịu mắt) --- */
+body[data-palette="matcha"] {
+  --bg-base: #edf3e4;
+  --bg-surface: #f7faf2;
+  --bg-elevated: #e5edd8;
+  --bg-card: #fcfef8;
+  --bg-input: #f1f6e9;
+  --border: #b8cca0;
+  --border-strong: #7fa05d;
+  --text-primary: #21301b;
+  --text-secondary: #445b39;
+  --text-muted: #677f59;
+  --cyan: #2f6f4e;
+  --cyan-dim: rgba(47, 111, 78, 0.13);
+  --emerald: #3d7a38;
+  --emerald-dim: rgba(61, 122, 56, 0.14);
+  --amber: #9e6b21;
+  --amber-dim: rgba(158, 107, 33, 0.14);
+  --rose: #b84a62;
+  --rose-dim: rgba(184, 74, 98, 0.13);
+  --violet: #6b5b7b;
+  --violet-dim: rgba(107, 91, 123, 0.13);
+  --border-ink: #2c4a26;
+  --svg-bg: #182616;
+}
+body[data-palette="matcha"] .app-header {
+  background: rgba(247, 250, 242, 0.92);
+}
+body[data-palette="matcha"] .main-tab-btn.active,
+body[data-palette="matcha"] .btn-primary,
+body[data-palette="matcha"] .brand-icon {
+  background: linear-gradient(135deg, #3d7a38, #6b9a47);
+}
+
+/* --- Light 6 (NEW): Sakura Mochi (Hoa anh đào hồng kem) --- */
+body[data-palette="sakura"] {
+  --bg-base: #fff0f4;
+  --bg-surface: #fff7f9;
+  --bg-elevated: #ffe4ec;
+  --bg-card: #fffafb;
+  --bg-input: #fff2f6;
+  --border: #f3bccb;
+  --border-strong: #e3819f;
+  --text-primary: #3b1927;
+  --text-secondary: #6d3a4e;
+  --text-muted: #996179;
+  --cyan: #d63d72;
+  --cyan-dim: rgba(214, 61, 114, 0.13);
+  --emerald: #2f855a;
+  --emerald-dim: rgba(47, 133, 90, 0.13);
+  --amber: #c05621;
+  --amber-dim: rgba(192, 86, 33, 0.13);
+  --rose: #c53030;
+  --rose-dim: rgba(197, 48, 48, 0.12);
+  --violet: #805ad5;
+  --violet-dim: rgba(128, 90, 213, 0.13);
+  --border-ink: #9e2f56;
+  --svg-bg: #261421;
+}
+body[data-palette="sakura"] .app-header {
+  background: rgba(255, 247, 249, 0.92);
+}
+body[data-palette="sakura"] .main-tab-btn.active,
+body[data-palette="sakura"] .btn-primary,
+body[data-palette="sakura"] .brand-icon {
+  background: linear-gradient(135deg, #ec4899, #f472b6);
+}
+
+/* --- Light 7 (NEW): Thảo nguyên Ghibli (Sunlit Meadow) --- */
+body[data-palette="ghibli"] {
+  --bg-base: #eef5e6;
+  --bg-surface: #f7f9ef;
+  --bg-elevated: #e1f0fa;
+  --bg-card: #fcfdf6;
+  --bg-input: #f2f7ec;
+  --border: #a7c9b3;
+  --border-strong: #5fa078;
+  --text-primary: #243322;
+  --text-secondary: #415c45;
+  --text-muted: #647e67;
+  --cyan: #1c77a3;
+  --cyan-dim: rgba(28, 119, 163, 0.14);
+  --emerald: #2f7d41;
+  --emerald-dim: rgba(47, 125, 65, 0.14);
+  --amber: #c26d18;
+  --amber-dim: rgba(194, 109, 24, 0.14);
+  --rose: #c44a3d;
+  --rose-dim: rgba(196, 74, 61, 0.14);
+  --violet: #5f6aa3;
+  --violet-dim: rgba(95, 106, 163, 0.14);
+  --border-ink: #35543a;
+  --svg-bg: #182b24;
+}
+body[data-palette="ghibli"] .app-header {
+  background: rgba(247, 249, 239, 0.93);
+}
+body[data-palette="ghibli"] .main-tab-btn.active,
+body[data-palette="ghibli"] .btn-primary,
+body[data-palette="ghibli"] .brand-icon {
+  background: linear-gradient(135deg, #2589bd, #40916c);
+}
+
+/* --- Light 8 (NEW): Oải hương Mơ (Lavender Milk) --- */
+body[data-palette="lavender"] {
+  --bg-base: #f3efff;
+  --bg-surface: #faf8ff;
+  --bg-elevated: #eae3fc;
+  --bg-card: #ffffff;
+  --bg-input: #f4f0ff;
+  --border: #cbbdf2;
+  --border-strong: #9478d6;
+  --text-primary: #261b47;
+  --text-secondary: #4e3b7a;
+  --text-muted: #7664a1;
+  --cyan: #6d28d9;
+  --cyan-dim: rgba(109, 40, 217, 0.12);
+  --emerald: #0f766e;
+  --emerald-dim: rgba(15, 118, 110, 0.12);
+  --amber: #b45309;
+  --amber-dim: rgba(180, 83, 9, 0.12);
+  --rose: #be185d;
+  --rose-dim: rgba(190, 24, 93, 0.12);
+  --violet: #5b21b6;
+  --violet-dim: rgba(91, 33, 182, 0.13);
+  --border-ink: #4c1d95;
+  --svg-bg: #1e1635;
+}
+body[data-palette="lavender"] .app-header {
+  background: rgba(250, 248, 255, 0.93);
+}
+body[data-palette="lavender"] .main-tab-btn.active,
+body[data-palette="lavender"] .btn-primary,
+body[data-palette="lavender"] .brand-icon {
+  background: linear-gradient(135deg, #7c3aed, #db2777);
+}
+
 /* ==========================================================================
-   3. VISUAL DISPLAY STYLES (Hoạt hình · Minimalism · Tranh vẽ · Technical)
+   3. VISUAL DISPLAY STYLES (10 Distinct, Artistic & Creative Themes)
    ========================================================================== */
 
-/* --- Style A: CARTOON / COMIC NEO-BRUTALISM (Hoạt hình) --- */
+/* --- Style 1: CARTOON / COMIC NEO-BRUTALISM (Hoạt hình) --- */
 body[data-style="cartoon"] {
   --radius-sm: 10px;
   --radius-md: 15px;
@@ -289,7 +571,10 @@ body[data-style="cartoon"] .ex-type-card,
 body[data-style="cartoon"] .mr-inst-card,
 body[data-style="cartoon"] .sim-walkthrough-box,
 body[data-style="cartoon"] .lec-lesson-pane,
-body[data-style="cartoon"] .lec-sim-pane {
+body[data-style="cartoon"] .lec-sim-pane,
+body[data-style="cartoon"] .vt-card,
+body[data-style="cartoon"] .ch-card,
+body[data-style="cartoon"] .rex-paper-card {
   border: 2.5px solid var(--border-ink);
   box-shadow: 5px 5px 0 var(--border-ink);
 }
@@ -321,7 +606,8 @@ body[data-style="cartoon"] .theory-fab {
 }
 body[data-style="cartoon"] .theory-drawer,
 body[data-style="cartoon"] .ai-drawer,
-body[data-style="cartoon"] .mips-ref-drawer {
+body[data-style="cartoon"] .mips-ref-drawer,
+body[data-style="cartoon"] .pt-drawer {
   border-width: 3px;
   border-color: var(--border-ink);
 }
@@ -334,7 +620,7 @@ body[data-style="cartoon"] .badge {
   font-weight: 800;
 }
 
-/* --- Style B: MINIMALISM (Tối giản siêu sạch) --- */
+/* --- Style 2: MINIMALISM (Tối giản siêu sạch) --- */
 body[data-style="minimal"] {
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -367,23 +653,12 @@ body[data-style="minimal"] .brand-icon {
   background: var(--cyan);
   color: #ffffff;
 }
-body[data-style="minimal"] .theory-fab {
-  background: var(--emerald);
-  border-color: var(--emerald);
-}
-body[data-style="minimal"] .ai-fab {
-  background: var(--cyan);
-  border-color: var(--cyan);
-}
-body[data-style="minimal"] .theory-handbook-bar {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-}
-body[data-style="minimal"] .card-header {
-  border-bottom: 1px solid var(--border);
-}
+body[data-style="minimal"] .theory-fab { background: var(--emerald); border-color: var(--emerald); }
+body[data-style="minimal"] .ai-fab { background: var(--cyan); border-color: var(--cyan); }
+body[data-style="minimal"] .theory-handbook-bar { background: var(--bg-card); border: 1px solid var(--border); }
+body[data-style="minimal"] .card-header { border-bottom: 1px solid var(--border); }
 
-/* --- Style C: SKETCH / HAND-DRAWN (Tranh vẽ / Sổ tay phác thảo) --- */
+/* --- Style 3: SKETCH / HAND-DRAWN (Tranh vẽ / Sổ tay phác thảo) --- */
 body[data-style="sketch"] {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
@@ -397,7 +672,9 @@ body[data-style="sketch"] .mr-inst-card,
 body[data-style="sketch"] .sim-walkthrough-box,
 body[data-style="sketch"] .lec-lesson-pane,
 body[data-style="sketch"] .lec-sim-pane,
-body[data-style="sketch"] .callout {
+body[data-style="sketch"] .callout,
+body[data-style="sketch"] .vt-card,
+body[data-style="sketch"] .ch-card {
   border: 2px solid var(--border-ink);
   border-radius: 22px 6px 20px 8px / 7px 20px 6px 18px;
   box-shadow: 3px 3px 0 color-mix(in srgb, var(--border-ink) 32%, transparent);
@@ -433,11 +710,9 @@ body[data-style="sketch"] .svg-stage-wrap {
   border: 2px dashed var(--border-ink);
   border-radius: 18px 6px 16px 7px / 6px 16px 6px 18px;
 }
-body[data-style="sketch"] .app-header {
-  border-bottom: 2px dashed var(--border-ink);
-}
+body[data-style="sketch"] .app-header { border-bottom: 2px dashed var(--border-ink); }
 
-/* --- Style D: TECHNICAL / CAD BLUEPRINT (Kỹ thuật) --- */
+/* --- Style 4: TECHNICAL / CAD BLUEPRINT (Kỹ thuật) --- */
 body[data-style="technical"] {
   --radius-sm: 2px;
   --radius-md: 2px;
@@ -474,15 +749,338 @@ body[data-style="technical"] .prompt-chip {
   border-radius: 2px;
   font-family: var(--font-mono);
 }
-body[data-style="technical"] .ai-fab,
-body[data-style="technical"] .theory-fab {
-  border-radius: 3px;
-  font-family: var(--font-mono);
-  letter-spacing: 0.03em;
-}
 body[data-style="technical"] .svg-stage-wrap {
   border: 1px solid var(--cyan);
   box-shadow: inset 0 0 24px color-mix(in srgb, var(--cyan) 12%, transparent);
+}
+
+/* --- Style 5 (NEW!): GLASSMORPHISM / KÍNH MỜ CỰC QUANG --- */
+body[data-style="glass"] {
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--cyan) 34%, transparent), transparent 42%),
+    radial-gradient(circle at 86% 14%, color-mix(in srgb, var(--violet) 34%, transparent), transparent 40%),
+    radial-gradient(circle at 74% 85%, color-mix(in srgb, var(--rose) 28%, transparent), transparent 45%),
+    radial-gradient(circle at 18% 82%, color-mix(in srgb, var(--emerald) 26%, transparent), transparent 40%);
+  background-attachment: fixed;
+}
+body[data-style="glass"] .app-header {
+  background: color-mix(in srgb, var(--bg-surface) 56%, transparent) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 16%, transparent);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+}
+body[data-style="glass"] .card,
+body[data-style="glass"] .theory-handbook-bar,
+body[data-style="glass"] .lec-lesson-pane,
+body[data-style="glass"] .lec-sim-pane,
+body[data-style="glass"] .vt-card,
+body[data-style="glass"] .ch-card,
+body[data-style="glass"] .rex-paper-card,
+body[data-style="glass"] .rex-q-stage,
+body[data-style="glass"] .rex-nav-panel,
+body[data-style="glass"] .sim-walkthrough-box,
+body[data-style="glass"] .theme-studio-panel {
+  background: color-mix(in srgb, var(--bg-card) 58%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18), inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent);
+}
+body[data-style="glass"] .btn,
+body[data-style="glass"] .main-tab-btn,
+body[data-style="glass"] .sub-tab-btn,
+body[data-style="glass"] .badge {
+  border-radius: 999px;
+}
+body[data-style="glass"] .btn:not(.btn-primary):not(.btn-emerald):not(.btn-amber):not(.btn-rose) {
+  background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
+/* --- Style 6 (NEW!): RETRO WIN98 / HOÀI CỔ 90S --- */
+body[data-style="retro98"] {
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  background-image:
+    linear-gradient(45deg, color-mix(in srgb, var(--cyan) 9%, transparent) 25%, transparent 25%),
+    linear-gradient(-45deg, color-mix(in srgb, var(--cyan) 9%, transparent) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, color-mix(in srgb, var(--cyan) 9%, transparent) 75%),
+    linear-gradient(-45deg, transparent 75%, color-mix(in srgb, var(--cyan) 9%, transparent) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+body[data-style="retro98"] .app-header {
+  background: var(--bg-elevated) !important;
+  backdrop-filter: none;
+  border-bottom: 3px ridge var(--border-strong);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+body[data-style="retro98"] .card,
+body[data-style="retro98"] .theory-handbook-bar,
+body[data-style="retro98"] .vt-card,
+body[data-style="retro98"] .ch-card,
+body[data-style="retro98"] .rex-paper-card,
+body[data-style="retro98"] .sim-walkthrough-box,
+body[data-style="retro98"] .theme-studio-panel {
+  border-radius: 0 !important;
+  border-top: 2px solid color-mix(in srgb, #ffffff 70%, var(--border-strong));
+  border-left: 2px solid color-mix(in srgb, #ffffff 70%, var(--border-strong));
+  border-right: 2px solid color-mix(in srgb, #000000 55%, var(--border));
+  border-bottom: 2px solid color-mix(in srgb, #000000 55%, var(--border));
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
+}
+body[data-style="retro98"] .card-header {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 62%, #0f172a), color-mix(in srgb, var(--violet) 62%, #0f172a));
+  color: #ffffff !important;
+  margin: -16px -16px 14px -16px;
+  padding: 7px 12px !important;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.35);
+}
+body[data-style="retro98"] .card-header .card-title,
+body[data-style="retro98"] .card-header .card-title span {
+  color: #ffffff !important;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+  font-weight: 800;
+}
+body[data-style="retro98"] .btn,
+body[data-style="retro98"] .sub-tab-btn,
+body[data-style="retro98"] .main-tab-btn,
+body[data-style="retro98"] .badge,
+body[data-style="retro98"] input,
+body[data-style="retro98"] select,
+body[data-style="retro98"] textarea {
+  border-radius: 0 !important;
+}
+body[data-style="retro98"] .btn {
+  border-top: 2px solid rgba(255, 255, 255, 0.65);
+  border-left: 2px solid rgba(255, 255, 255, 0.65);
+  border-right: 2px solid rgba(0, 0, 0, 0.55);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.55);
+  box-shadow: none;
+}
+body[data-style="retro98"] .btn:active:not(:disabled) {
+  border-top-color: rgba(0, 0, 0, 0.55);
+  border-left-color: rgba(0, 0, 0, 0.55);
+  border-right-color: rgba(255, 255, 255, 0.65);
+  border-bottom-color: rgba(255, 255, 255, 0.65);
+  transform: translate(1px, 1px);
+}
+body[data-style="retro98"] input,
+body[data-style="retro98"] select,
+body[data-style="retro98"] textarea {
+  border-top: 2px solid rgba(0, 0, 0, 0.45);
+  border-left: 2px solid rgba(0, 0, 0, 0.45);
+  border-right: 2px solid rgba(255, 255, 255, 0.55);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+}
+
+/* --- Style 7 (NEW!): NEWSPAPER / BÁO IN CỔ ĐIỂN --- */
+body[data-style="newspaper"] {
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --shadow-md: none;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 3px,
+      color-mix(in srgb, var(--border-ink) 2.5%, transparent) 3px,
+      color-mix(in srgb, var(--border-ink) 2.5%, transparent) 4px
+    );
+}
+body[data-style="newspaper"] .app-header {
+  border-top: 3px double var(--border-ink);
+  border-bottom: 4px double var(--border-ink);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body[data-style="newspaper"] .brand-title {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+body[data-style="newspaper"] .brand-icon {
+  background: var(--text-primary) !important;
+  color: var(--bg-surface) !important;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+body[data-style="newspaper"] .card,
+body[data-style="newspaper"] .theory-handbook-bar,
+body[data-style="newspaper"] .vt-card,
+body[data-style="newspaper"] .ch-card,
+body[data-style="newspaper"] .rex-paper-card,
+body[data-style="newspaper"] .sim-walkthrough-box,
+body[data-style="newspaper"] .theme-studio-panel {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid color-mix(in srgb, var(--border-ink) 45%, transparent);
+  border-top: 3px double var(--border-ink);
+  border-bottom: 2px solid var(--border-ink);
+}
+body[data-style="newspaper"] .card-header {
+  border-bottom: 1.5px solid var(--border-ink);
+  padding-bottom: 8px;
+}
+body[data-style="newspaper"] .card-title,
+body[data-style="newspaper"] .lec-step-title {
+  font-style: italic;
+  letter-spacing: 0.01em;
+}
+body[data-style="newspaper"] .btn,
+body[data-style="newspaper"] .main-tab-btn,
+body[data-style="newspaper"] .sub-tab-btn,
+body[data-style="newspaper"] .badge,
+body[data-style="newspaper"] input,
+body[data-style="newspaper"] select,
+body[data-style="newspaper"] textarea {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+body[data-style="newspaper"] .main-tab-btn.active {
+  background: var(--text-primary) !important;
+  color: var(--bg-surface) !important;
+  border-bottom: 3px double var(--cyan);
+}
+body[data-style="newspaper"] .badge {
+  border: 1px solid currentColor;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 10.5px;
+}
+
+/* --- Style 8 (NEW!): KAWAII GINGHAM / SỔ STICKER --- */
+body[data-style="kawaii"] {
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--cyan) 9%, transparent) 50%, transparent 50%),
+    linear-gradient(color-mix(in srgb, var(--rose) 7%, transparent) 50%, transparent 50%);
+  background-size: 32px 32px;
+}
+body[data-style="kawaii"] .app-header {
+  border-bottom: 3px dotted var(--cyan);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--cyan) 14%, transparent);
+}
+body[data-style="kawaii"] .brand-icon {
+  border-radius: 50% !important;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--border-ink) 35%, transparent);
+  transform: rotate(-4deg);
+}
+body[data-style="kawaii"] .card,
+body[data-style="kawaii"] .theory-handbook-bar,
+body[data-style="kawaii"] .vt-card,
+body[data-style="kawaii"] .ch-card,
+body[data-style="kawaii"] .rex-paper-card,
+body[data-style="kawaii"] .sim-walkthrough-box,
+body[data-style="kawaii"] .lec-lesson-pane,
+body[data-style="kawaii"] .lec-sim-pane,
+body[data-style="kawaii"] .theme-studio-panel {
+  border: 2.5px solid color-mix(in srgb, var(--cyan) 55%, var(--border));
+  border-radius: 26px;
+  outline: 1.5px dashed color-mix(in srgb, var(--border-strong) 55%, transparent);
+  outline-offset: -6px;
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--cyan) 18%, transparent), 0 12px 24px rgba(0, 0, 0, 0.08);
+}
+body[data-style="kawaii"] .btn,
+body[data-style="kawaii"] .sub-tab-btn,
+body[data-style="kawaii"] .main-tab-btn,
+body[data-style="kawaii"] .badge,
+body[data-style="kawaii"] .prompt-chip {
+  border-radius: 999px !important;
+  font-weight: 800;
+}
+body[data-style="kawaii"] .btn {
+  border-width: 2px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--border-ink) 28%, transparent);
+}
+body[data-style="kawaii"] .btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+}
+body[data-style="kawaii"] .btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border-ink) 28%, transparent);
+}
+body[data-style="kawaii"] .badge {
+  transform: rotate(-1deg);
+  border: 1.5px dashed currentColor;
+}
+
+/* --- Style 9 (NEW!): ARCADE CRT / RETRO SYNTH --- */
+body[data-style="crt"] {
+  --radius-sm: 4px;
+  --radius-md: 10px 2px 10px 2px;
+  --radius-lg: 16px 4px 16px 4px;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb, var(--cyan) 7%, transparent) 100%
+    );
+  background-attachment: fixed;
+}
+body.light-theme[data-style="crt"] {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(15, 23, 42, 0.04) 0px,
+      rgba(15, 23, 42, 0.04) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+body[data-style="crt"] .app-header {
+  border-bottom: 2px solid var(--cyan);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--cyan) 32%, transparent);
+}
+body[data-style="crt"] .card,
+body[data-style="crt"] .theory-handbook-bar,
+body[data-style="crt"] .vt-card,
+body[data-style="crt"] .ch-card,
+body[data-style="crt"] .rex-paper-card,
+body[data-style="crt"] .sim-walkthrough-box,
+body[data-style="crt"] .theme-studio-panel {
+  border: 1.5px solid var(--cyan);
+  border-radius: 14px 3px 14px 3px;
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--cyan) 18%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--violet) 9%, transparent);
+}
+body[data-style="crt"] .card-title,
+body[data-style="crt"] .brand-title,
+body[data-style="crt"] .lec-step-title {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--cyan) 55%, transparent);
+  letter-spacing: 0.03em;
+}
+body[data-style="crt"] .btn,
+body[data-style="crt"] .sub-tab-btn,
+body[data-style="crt"] .main-tab-btn {
+  border-radius: 8px 2px 8px 2px;
+  font-family: var(--font-mono);
+}
+body[data-style="crt"] .main-tab-btn.active,
+body[data-style="crt"] .btn-primary {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 50%, transparent);
+}
+body[data-style="crt"] .svg-stage-wrap {
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--cyan) 28%, transparent);
 }
 
 /* ==========================================================================
@@ -495,15 +1093,15 @@ body[data-style="technical"] .svg-stage-wrap {
   position: fixed;
   top: 64px;
   right: 16px;
-  width: min(410px, 94vw);
-  max-height: calc(100vh - 82px);
+  width: min(440px, 94vw);
+  max-height: calc(100vh - 80px);
   overflow-y: auto;
-  z-index: 270;
+  z-index: 295;
   background: var(--bg-surface);
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
-  padding: 14px 15px 16px;
+  padding: 14px 15px 18px;
   display: none;
 }
 .theme-studio-panel.open {
@@ -535,6 +1133,7 @@ body[data-style="technical"] .svg-stage-wrap {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
 }
 .ts-presets-row {
   display: flex;
@@ -543,7 +1142,7 @@ body[data-style="technical"] .svg-stage-wrap {
 }
 .ts-preset-btn {
   padding: 5px 10px;
-  font-size: 11.5px;
+  font-size: 11.3px;
   font-weight: 700;
   border-radius: 99px;
   border: 1px solid var(--border);
@@ -559,11 +1158,14 @@ body[data-style="technical"] .svg-stage-wrap {
 }
 .ts-grid-styles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (max-width: 440px) {
+  .ts-grid-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .ts-style-card {
-  padding: 8px 6px;
+  padding: 7px 3px;
   border-radius: 8px;
   border: 1.5px solid var(--border);
   background: var(--bg-input);
@@ -572,69 +1174,51 @@ body[data-style="technical"] .svg-stage-wrap {
   cursor: pointer;
   transition: all 0.15s;
 }
-.ts-style-card:hover {
-  border-color: var(--cyan);
-}
+.ts-style-card:hover { border-color: var(--cyan); }
 .ts-style-card.active {
   border-color: var(--cyan);
   background: var(--cyan-dim);
   color: var(--cyan);
 }
-.ts-style-icon {
-  font-size: 16px;
-  display: block;
-  margin-bottom: 2px;
-}
-.ts-style-name {
-  font-size: 11.5px;
-  font-weight: 700;
-}
+.ts-style-icon { font-size: 15px; display: block; margin-bottom: 2px; }
+.ts-style-name { font-size: 10.2px; font-weight: 700; line-height: 1.2; display: block; }
 .ts-grid-palettes {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .ts-pal-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
+  gap: 7px;
+  padding: 6px 8px;
   border-radius: 8px;
   border: 1.5px solid var(--border);
   background: var(--bg-input);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 11.6px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
   transition: all 0.15s;
+  min-width: 0;
 }
-.ts-pal-btn:hover {
-  border-color: var(--cyan);
-}
-.ts-pal-btn.active {
-  border-color: var(--cyan);
-  background: var(--cyan-dim);
-}
-.ts-swatches {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
+.ts-pal-btn:hover { border-color: var(--cyan); }
+.ts-pal-btn.active { border-color: var(--cyan); background: var(--cyan-dim); }
+.ts-swatches { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .ts-dot {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   border: 1px solid rgba(128, 128, 128, 0.45);
 }
 .ts-grid-fonts {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .ts-font-btn {
-  padding: 7px 9px;
+  padding: 6px 9px;
   border-radius: 8px;
   border: 1.5px solid var(--border);
   background: var(--bg-input);
@@ -643,23 +1227,10 @@ body[data-style="technical"] .svg-stage-wrap {
   cursor: pointer;
   transition: all 0.15s;
 }
-.ts-font-btn:hover {
-  border-color: var(--cyan);
-}
-.ts-font-btn.active {
-  border-color: var(--cyan);
-  background: var(--cyan-dim);
-  color: var(--cyan);
-}
-.ts-font-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  display: block;
-}
-.ts-font-sub {
-  font-size: 10.5px;
-  color: var(--text-secondary);
-}
+.ts-font-btn:hover { border-color: var(--cyan); }
+.ts-font-btn.active { border-color: var(--cyan); background: var(--cyan-dim); color: var(--cyan); }
+.ts-font-title { font-size: 12.2px; font-weight: 700; display: block; }
+.ts-font-sub { font-size: 10.2px; color: var(--text-secondary); }
 .ts-size-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -679,4 +1250,369 @@ body[data-style="technical"] .svg-stage-wrap {
   border-color: var(--emerald);
   background: var(--emerald-dim);
   color: var(--emerald);
+}
+
+/* Cute Decorations Controls inside Theme Studio */
+.ts-decor-group {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1.5px dashed color-mix(in srgb, var(--rose) 48%, var(--border));
+}
+.ts-decor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ts-decor-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 11.6px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ts-decor-toggle:hover { border-color: var(--rose); }
+.ts-decor-toggle.on {
+  border-color: var(--emerald);
+  background: var(--emerald-dim, rgba(16, 185, 129, 0.14));
+  color: var(--emerald);
+}
+.ts-decor-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+.ts-decor-toggle.on .ts-decor-dot {
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+}
+.ts-ambient-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+.ts-amb-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.ts-amb-btn.active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+.ts-decor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+/* ==========================================================================
+   5. CUTE DRAGGABLE DESK-COMPANION WIDGETS & AMBIENT PARTICLES
+   ========================================================================== */
+.cute-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 261;
+  overflow: hidden;
+}
+.cute-particle {
+  position: fixed;
+  top: -32px;
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.8;
+  animation-name: cuteFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.cute-particle.is-float {
+  top: auto;
+  bottom: -24px;
+  animation-name: cuteFloatUp;
+  animation-timing-function: ease-in-out;
+}
+@keyframes cuteFall {
+  0% { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.88; }
+  50% { transform: translate3d(28px, 50vh, 0) rotate(180deg); opacity: 0.8; }
+  90% { opacity: 0.72; }
+  100% { transform: translate3d(-18px, 108vh, 0) rotate(360deg); opacity: 0; }
+}
+@keyframes cuteFloatUp {
+  0% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0; }
+  20% { opacity: 0.85; }
+  50% { transform: translate3d(22px, -50vh, 0) scale(1.1); opacity: 0.9; }
+  85% { opacity: 0.65; }
+  100% { transform: translate3d(-16px, -106vh, 0) scale(0.8); opacity: 0; }
+}
+
+.cute-widget {
+  position: fixed;
+  z-index: 266;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.8px solid color-mix(in srgb, var(--cyan) 42%, var(--border-strong));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  padding: 8px 10px 9px;
+  transform-origin: center center;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.cute-widget:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3);
+}
+.cute-widget.is-dragging {
+  cursor: grabbing;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+  border-color: var(--amber);
+  z-index: 269;
+}
+body.rex-open .cute-widget,
+body.rex-open .cute-ambient-layer {
+  display: none !important;
+}
+
+.cw-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.cw-title {
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.cw-close {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.45;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+.cute-widget:hover .cw-close,
+.cw-close:focus {
+  opacity: 1;
+}
+.cw-close:hover {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #ffffff;
+}
+.cw-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.cw-bubble {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--bg-card);
+  color: var(--rose);
+  border: 1.5px solid var(--rose);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  animation: cwBubblePop 1.9s ease forwards;
+}
+@keyframes cwBubblePop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  14% { opacity: 1; transform: translate(-50%, -2px) scale(1.04); }
+  75% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+}
+
+/* --- Cat Drinking Milk SVG Animations --- */
+.cw-cat-head { transform-origin: 76px 66px; animation: catSipHead 2.4s ease-in-out infinite; }
+.cw-cat-tail { transform-origin: 116px 84px; animation: catTailWag 2.1s ease-in-out infinite; }
+.cw-cat-tongue { transform-origin: 54px 77px; animation: catTongueLap 0.6s ease-in-out infinite alternate; }
+.cw-cat-heart { animation: heartRise 2.4s ease-out infinite; opacity: 0; }
+.cw-cat-heart.h2 { animation-delay: 1.2s; }
+.cw-milk-ripple { transform-origin: 47px 93px; animation: milkRipple 1.2s ease-in-out infinite; }
+.cute-widget.cw-excited .cw-cat-head { animation-duration: 0.7s; }
+.cute-widget.cw-excited .cw-cat-tail { animation-duration: 0.45s; }
+@keyframes catSipHead {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  38%, 62% { transform: translate(-11px, 11px) rotate(-14deg); }
+}
+@keyframes catTailWag {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(16deg); }
+}
+@keyframes catTongueLap {
+  0% { transform: scaleY(0.55); opacity: 0.55; }
+  100% { transform: scaleY(1.1); opacity: 1; }
+}
+@keyframes milkRipple {
+  0%, 100% { transform: scaleX(0.75); opacity: 0.4; }
+  50% { transform: scaleX(1.18); opacity: 0.95; }
+}
+@keyframes heartRise {
+  0% { transform: translateY(6px) scale(0.7); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-20px) scale(1.15); opacity: 0; }
+}
+
+/* --- Potted Plant Being Watered SVG Animations --- */
+.cw-can { transform-origin: 108px 42px; animation: canTilt 3.6s ease-in-out infinite; }
+.cw-drop { animation: dropFall 1.1s linear infinite; opacity: 0; }
+.cw-drop.d2 { animation-delay: 0.35s; }
+.cw-drop.d3 { animation-delay: 0.7s; }
+.cw-leaf-l { transform-origin: 60px 76px; animation: leafSwayL 2.8s ease-in-out infinite; }
+.cw-leaf-r { transform-origin: 60px 76px; animation: leafSwayR 2.8s ease-in-out infinite; }
+.cute-widget.cw-excited .cw-leaf-l,
+.cute-widget.cw-excited .cw-leaf-r { animation-duration: 0.7s; }
+@keyframes canTilt {
+  0%, 100% { transform: rotate(14deg) translate(2px, -2px); }
+  28%, 74% { transform: rotate(-18deg) translate(-6px, 2px); }
+}
+@keyframes dropFall {
+  0% { transform: translate(0, 0); opacity: 0; }
+  18% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: translate(-18px, 34px); opacity: 0; }
+}
+@keyframes leafSwayL {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes leafSwayR {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(-5deg); }
+}
+
+/* --- Cozy Tea / Matcha Mug Steam Animations --- */
+.cw-steam { animation: steamCurl 2.6s ease-in-out infinite; opacity: 0; }
+.cw-steam.s2 { animation-delay: 0.85s; }
+.cw-steam.s3 { animation-delay: 1.7s; }
+@keyframes steamCurl {
+  0% { transform: translateY(8px); opacity: 0; }
+  35% { opacity: 0.75; }
+  100% { transform: translateY(-16px) translateX(4px); opacity: 0; }
+}
+
+/* --- Capybara Pomodoro Buddy --- */
+.cw-capy-orange { transform-origin: 66px 34px; animation: orangeBob 2.8s ease-in-out infinite; }
+.cw-capy-zzz { animation: zzzDrift 2.8s ease-out infinite; opacity: 0; }
+@keyframes orangeBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-2.5px) rotate(3deg); }
+}
+@keyframes zzzDrift {
+  0% { transform: translate(0, 4px) scale(0.8); opacity: 0; }
+  35% { opacity: 0.95; }
+  100% { transform: translate(12px, -16px) scale(1.1); opacity: 0; }
+}
+.cw-pomo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.cw-pomo-time {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--emerald);
+  min-width: 48px;
+  text-align: center;
+}
+.cw-btn {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cw-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* --- Motivational Quote Sticky Card --- */
+.cute-widget[data-cw="quote"] {
+  width: 248px;
+  padding: 10px 13px 11px;
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--amber) 14%, var(--bg-card)),
+    color-mix(in srgb, var(--bg-card) 94%, transparent));
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--border));
+}
+.cw-quote-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  width: 58px;
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--amber) 45%, rgba(255, 255, 255, 0.35));
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+.cw-quote-text {
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  font-style: italic;
+  text-align: center;
+  padding: 4px 2px;
+  min-height: 44px;
+}
+.cw-quote-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
 }
