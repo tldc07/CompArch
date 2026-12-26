@@ -889,10 +889,6 @@
       }
     });
 
-    $('lecture-open-header-btn')?.addEventListener('click', () => {
-      const targetSub = Bridge.activeMainTab === 'theory' ? Bridge.activeSubTab : 'perf';
-      open(targetSub, 0, 'lesson');
-    });
     $('td-open-lecture-bar-btn')?.addEventListener('click', () => {
       open(Bridge.activeSubTab || 'perf', 0, 'lesson');
     });
