@@ -14,6 +14,76 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
+  const traceTimers = new Map();
+  function stopTraceTimer(key) {
+    if (key && traceTimers.has(key)) {
+      clearInterval(traceTimers.get(key));
+      traceTimers.delete(key);
+    }
+  }
+  function stopAllTimers(prefixFilter) {
+    Array.from(traceTimers.keys()).forEach(k => {
+      if (!prefixFilter || k.startsWith(prefixFilter)) stopTraceTimer(k);
+    });
+  }
+  function toggleTraceTimer(key, total, getIdx, onStep, ms = 1150) {
+    if (traceTimers.has(key)) {
+      stopTraceTimer(key);
+      onStep(getIdx());
+      return;
+    }
+    if (total <= 1) return;
+    let cur = getIdx();
+    if (cur >= total - 1) {
+      cur = 0;
+    }
+    const id = setInterval(() => {
+      cur++;
+      if (cur >= total) {
+        stopTraceTimer(key);
+        onStep(total - 1);
+        return;
+      }
+      onStep(cur);
+    }, ms);
+    traceTimers.set(key, id);
+    onStep(cur);
+  }
+  function scrollActiveRow(container) {
+    if (!container) return;
+    const row = container.querySelector('tr.trace-row-active, tr.trace-row-active-hit, tr.trace-row-active-miss');
+    const wrap = row?.closest('.trace-scroll-wrap');
+    if (row && wrap) {
+      const top = row.offsetTop - wrap.clientHeight / 2 + row.offsetHeight / 2;
+      wrap.scrollTop = Math.max(0, top);
+    }
+  }
+
+  function buildEndianPreset(state) {
+    if (state.wordHex) {
+      const w = (parseInt(String(state.wordHex).replace(/^0x/i, ''), 16) || 0) >>> 0;
+      const wEndian = state.wordEndian || state.endian || 'little';
+      const bytes = wEndian === 'big'
+        ? [(w >>> 24) & 0xFF, (w >>> 16) & 0xFF, (w >>> 8) & 0xFF, w & 0xFF]
+        : [w & 0xFF, (w >>> 8) & 0xFF, (w >>> 16) & 0xFF, (w >>> 24) & 0xFF];
+      const baseAddr = state.baseAddr !== undefined
+        ? (typeof state.baseAddr === 'string'
+            ? (/^0x/i.test(state.baseAddr.trim()) ? parseInt(state.baseAddr, 16) : parseInt(state.baseAddr, 10)) >>> 0
+            : state.baseAddr >>> 0)
+        : 0x10010000;
+      return {
+        name: `Word ${I.hex32(w)} (${wEndian === 'big' ? 'Big' : 'Little'}-Endian) @ ${I.hex32(baseAddr)}`,
+        endian: state.endian || wEndian,
+        baseAddr,
+        regS0: baseAddr,
+        bytes,
+        defaultOp: 'lw',
+        defaultOffset: 0
+      };
+    }
+    return I.MEMORY_PRESETS[state.preset] || I.MEMORY_PRESETS.exam201_clc;
+  }
+
   /* ------------------------------------------------------------------------
      Shared Visual Renderers (Used in BOTH Theory Labs & Side Visualizers!)
      ------------------------------------------------------------------------ */
@@ -57,21 +127,66 @@
     `;
   }
 
-  function renderCacheTraceHTML(trace) {
+  function renderCacheTraceHTML(trace, stepIdx = 0, opts = {}) {
     if (!trace || trace.steps.length === 0) return '<div class="text-muted">Nhập danh sách địa chỉ để mô phỏng Hit/Miss.</div>';
-    const last = trace.steps[trace.steps.length - 1];
+    const total = trace.steps.length;
+    const idx = Math.max(0, Math.min(total - 1, stepIdx ?? 0));
+    const cur = trace.steps[idx];
+    const isPlaying = !!(opts.timerKey && traceTimers.has(opts.timerKey));
+    const cumHitRate = cur.step > 0 ? +((cur.hitsSoFar / cur.step) * 100).toFixed(1) : 0;
+    const cumMissRate = cur.step > 0 ? +((cur.missesSoFar / cur.step) * 100).toFixed(1) : 0;
+
+    let reasonHtml = '';
+    if (cur.outcome === 'HIT') {
+      reasonHtml = `Địa chỉ <code>${cur.addr} (${cur.hex})</code> → <strong>Block B${cur.blockAddr}</strong> (Tag <strong style="color:var(--rose)">${cur.tag}</strong>, Set <strong style="color:var(--cyan)">${cur.index}</strong>, Offset <strong style="color:var(--emerald)">${cur.offset}</strong>). Tag <code>${cur.tag}</code> đã có sẵn trong <strong>Set ${cur.index}, Way ${cur.chosenWay}</strong> ⇒ <strong style="color:var(--emerald)">HIT!</strong> ${trace.replacement === 'LRU' ? `Cập nhật mốc dùng gần nhất = Bước #${cur.step}.` : '(Giữ nguyên thứ tự FIFO).'}`;
+    } else if (cur.evicted) {
+      reasonHtml = `Địa chỉ <code>${cur.addr} (${cur.hex})</code> → <strong>Block B${cur.blockAddr}</strong> (Tag <strong style="color:var(--rose)">${cur.tag}</strong>, Set <strong style="color:var(--cyan)">${cur.index}</strong>). Không thấy Tag khớp và <strong>Set ${cur.index} đã đầy</strong> ⇒ theo <strong>${trace.replacement}</strong>, đuổi <strong>Block B${cur.evicted.blockAddr}</strong> (Tag <code>${cur.evicted.tag}</code>) ở <strong>Way ${cur.chosenWay}</strong> và nạp <strong>B${cur.blockAddr}</strong>.`;
+    } else {
+      reasonHtml = `Địa chỉ <code>${cur.addr} (${cur.hex})</code> → <strong>Block B${cur.blockAddr}</strong> (Tag <strong style="color:var(--rose)">${cur.tag}</strong>, Set <strong style="color:var(--cyan)">${cur.index}</strong>). Chưa thấy Tag <code>${cur.tag}</code> trong Set ${cur.index} ⇒ <strong style="color:var(--rose)">Cold Miss</strong>, nạp Block <strong>B${cur.blockAddr}</strong> vào ô trống <strong>Way ${cur.chosenWay}</strong>.`;
+    }
+
+    const allSnap = cur.activeSetsSnapshot || [];
+    const dispSets = allSnap.length <= 12
+      ? allSnap
+      : (() => {
+          const active = allSnap.find(s => s.setIdx === cur.index);
+          const others = allSnap.filter(s => s.setIdx !== cur.index).slice(-11);
+          return (active ? [...others, active] : others).sort((a, b) => a.setIdx - b.setIdx);
+        })();
+
     return `
-      <div class="metrics-row mt-2">
-        <div class="metric-card"><div class="metric-label">Hits</div><div class="metric-value" style="color:var(--emerald)">${trace.hits} / ${trace.total}</div><div class="metric-sub">Hit Rate = ${trace.hitRate}%</div></div>
-        <div class="metric-card"><div class="metric-label">Misses</div><div class="metric-value" style="color:var(--rose)">${trace.misses} / ${trace.total}</div><div class="metric-sub">Miss Rate = ${trace.missRate}%</div></div>
-        <div class="metric-card"><div class="metric-label">Thay thế</div><div class="metric-value" style="color:var(--violet)">${trace.replacement}</div><div class="metric-sub">${trace.geom.mapping} (${trace.geom.blockSizeBytes}B/block)</div></div>
+      <div class="step-trace-bar">
+        <div class="step-trace-nav">
+          <button class="btn btn-sm" data-ctrace-first ${idx <= 0 ? 'disabled' : ''} title="Về bước đầu">⏮</button>
+          <button class="btn btn-sm" data-ctrace-prev ${idx <= 0 ? 'disabled' : ''} title="Bước trước">◀</button>
+          <span class="badge badge-cyan mono">Bước ${idx + 1}/${total}</span>
+          <button class="btn btn-sm" data-ctrace-next ${idx >= total - 1 ? 'disabled' : ''} title="Bước tiếp theo">▶</button>
+          <button class="btn btn-sm" data-ctrace-last ${idx >= total - 1 ? 'disabled' : ''} title="Tới bước cuối">⏭</button>
+          <button class="btn btn-sm ${isPlaying ? 'btn-amber' : 'btn-primary'}" data-ctrace-play>${isPlaying ? '⏸ Dừng' : '▶ Tự chạy'}</button>
+        </div>
+        <span class="text-sm text-muted">Cả chuỗi: <strong style="color:var(--emerald)">${trace.hits}</strong>/${trace.total} Hit (${trace.hitRate}%) · Nhấn dòng bất kỳ để nhảy bước</span>
       </div>
-      <div style="max-height:220px;overflow-y:auto" class="mb-2">
-        <table class="data-table mono text-sm">
+      <div class="step-trace-callout ${cur.outcome === 'HIT' ? 'is-hit' : 'is-miss'}">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="badge ${cur.outcome === 'HIT' ? 'badge-emerald' : 'badge-rose'}">${cur.outcome}</span>
+          <strong>Truy xuất #${cur.step}: ${cur.addr} (${cur.hex})</strong>
+          <span class="badge badge-violet">${trace.replacement}</span>
+        </div>
+        <div>${reasonHtml}</div>
+      </div>
+      <div class="metrics-row mt-2">
+        <div class="metric-card"><div class="metric-label">Hits tính đến #${cur.step}</div><div class="metric-value" style="color:var(--emerald)">${cur.hitsSoFar} / ${cur.step}</div><div class="metric-sub">Tích lũy = ${cumHitRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Misses tính đến #${cur.step}</div><div class="metric-value" style="color:var(--rose)">${cur.missesSoFar} / ${cur.step}</div><div class="metric-sub">Tích lũy = ${cumMissRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Ánh xạ / Thay thế</div><div class="metric-value" style="color:var(--violet)">${trace.replacement}</div><div class="metric-sub">${trace.geom.mapping} (${trace.geom.blockSizeBytes}B/block)</div></div>
+      </div>
+      <div class="trace-scroll-wrap mb-2" style="max-height:200px;overflow-y:auto">
+        <table class="data-table mono text-sm trace-clickable-table">
           <thead><tr><th>#</th><th>Địa chỉ</th><th>Block</th><th>Tag</th><th>Set</th><th>Off</th><th>Kết quả</th><th>Way / Ghi chú</th></tr></thead>
           <tbody>
-            ${trace.steps.map(s => `
-              <tr>
+            ${trace.steps.map((s, i) => {
+              const cls = i === idx ? (s.outcome === 'HIT' ? 'trace-row-active-hit' : 'trace-row-active-miss') : (i > idx ? 'trace-row-future' : '');
+              return `
+              <tr data-ctrace-step="${i}" class="${cls}" title="Nhấn để xem trạng thái Cache tại bước #${s.step}">
                 <td>${s.step}</td>
                 <td>${s.addr} <span class="text-muted">(${s.hex})</span></td>
                 <td>B${s.blockAddr}</td>
@@ -80,31 +195,66 @@
                 <td style="color:var(--emerald)">${s.offset}</td>
                 <td><span class="badge ${s.outcome==='HIT'?'badge-emerald':'badge-rose'}">${s.outcome}</span></td>
                 <td>Way ${s.chosenWay}${s.evicted ? ` (thay B${s.evicted.blockAddr})` : ''}</td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>
-      ${last && last.activeSetsSnapshot.length > 0 ? `
-        <div class="fw-700 text-sm mb-2">Trạng thái các Set trong Cache sau truy xuất cuối:</div>
-        <div style="max-height:170px;overflow-y:auto">
-          <table class="data-table mono text-sm">
-            <thead><tr><th>Set</th><th>Way</th><th>Valid</th><th>Tag</th><th>Block ID</th><th>Dải địa chỉ byte</th></tr></thead>
-            <tbody>
-              ${last.activeSetsSnapshot.slice(0, 12).flatMap(set =>
-                set.lines.filter(l => l.valid).map(l => `
-                  <tr>
-                    <td style="color:var(--cyan)">Set ${set.setIdx}</td>
-                    <td>W${l.way}</td>
-                    <td style="color:var(--emerald)">1</td>
-                    <td style="color:var(--rose)">${l.tag}</td>
-                    <td>B${l.blockAddr}</td>
-                    <td>[${l.blockStart} .. ${l.blockEnd}]</td>
-                  </tr>`)
-              ).join('')}
-            </tbody>
-          </table>
+      ${dispSets.length > 0 ? `
+        <div class="fw-700 text-sm mt-3 mb-2">Trạng thái trực quan Cache (Set × Way) <span style="color:var(--cyan)">ngay SAU bước #${cur.step}</span>${allSnap.length > 12 ? ` <span class="text-muted">(hiển thị ${dispSets.length}/${allSnap.length} set, luôn gồm Set ${cur.index})</span>` : ''}:</div>
+        <div class="cache-snapshot-grid">
+          ${dispSets.map(set => {
+            const isActiveSet = set.setIdx === cur.index;
+            return `
+            <div class="cache-set-row ${isActiveSet ? 'is-active-set' : ''}">
+              <div class="cache-set-label">Set ${set.setIdx}</div>
+              <div class="cache-ways-wrap">
+                ${set.lines.map(l => {
+                  const isTouched = isActiveSet && l.way === cur.chosenWay;
+                  const cellCls = [
+                    'cache-way-cell',
+                    !l.valid ? 'is-empty' : '',
+                    isTouched ? (cur.outcome === 'HIT' ? 'cache-way-hit' : 'cache-way-miss') : ''
+                  ].filter(Boolean).join(' ');
+                  const meta = l.valid
+                    ? (trace.replacement === 'FIFO' ? `Nạp #${l.insertedAt + 1}` : `Dùng #${l.lastUsedAt + 1}`)
+                    : 'Ô trống';
+                  const tagBadge = isTouched
+                    ? (cur.outcome === 'HIT' ? ' · ★ HIT' : (cur.evicted ? ` · ← Đuổi B${cur.evicted.blockAddr}` : ' · ← MỚI'))
+                    : '';
+                  return `
+                  <div class="${cellCls}">
+                    <div><strong>W${l.way}</strong> <span style="color:${l.valid ? 'var(--emerald)' : 'var(--text-muted)'}">V=${l.valid}</span>${tagBadge}</div>
+                    ${l.valid
+                      ? `<div>Tag=<span style="color:var(--rose)">${l.tag}</span> · <strong>B${l.blockAddr}</strong></div>
+                         <div class="cache-way-meta">[${l.blockStart}..${l.blockEnd}] · ${meta}</div>`
+                      : `<div class="cache-way-meta">(chưa nạp dữ liệu)</div>`}
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+          }).join('')}
         </div>` : ''}
     `;
+  }
+
+  function wireCacheTraceControls(container, trace, timerKey, getIdx, onStep) {
+    if (!container || !trace || !trace.steps.length) return;
+    const total = trace.steps.length;
+    container.querySelector('[data-ctrace-first]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(0); });
+    container.querySelector('[data-ctrace-prev]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(Math.max(0, getIdx() - 1)); });
+    container.querySelector('[data-ctrace-next]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(Math.min(total - 1, getIdx() + 1)); });
+    container.querySelector('[data-ctrace-last]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(total - 1); });
+    container.querySelector('[data-ctrace-play]')?.addEventListener('click', () => {
+      toggleTraceTimer(timerKey, total, getIdx, onStep, 1250);
+    });
+    container.querySelectorAll('[data-ctrace-step]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        stopTraceTimer(timerKey);
+        onStep(Number(tr.dataset.ctraceStep) || 0);
+      });
+    });
+    scrollActiveRow(container);
   }
 
   function renderCachePerfHTML(params, res) {
@@ -124,29 +274,102 @@
     `;
   }
 
-  function renderVMHTML(vm) {
+  function renderVMHTML(vm, stepIdx = 0, opts = {}) {
+    if (!vm || !vm.steps.length) return '<div class="text-muted">Nhập chuỗi trang để mô phỏng thay trang.</div>';
+    const total = vm.steps.length;
+    const idx = Math.max(0, Math.min(total - 1, stepIdx ?? 0));
+    const cur = vm.steps[idx];
+    const isPlaying = !!(opts.timerKey && traceTimers.has(opts.timerKey));
+    let hitsSoFar = 0, faultsSoFar = 0;
+    for (let i = 0; i <= idx; i++) {
+      if (vm.steps[i].status === 'HIT') hitsSoFar++; else faultsSoFar++;
+    }
+    const cumHitRate = +((hitsSoFar / (idx + 1)) * 100).toFixed(1);
+    const cumFaultRate = +((faultsSoFar / (idx + 1)) * 100).toFixed(1);
+    const isHit = cur.status === 'HIT';
+    const frameSlots = Array.from({ length: vm.numFrames }, (_, fIdx) => cur.frames[fIdx] !== undefined ? cur.frames[fIdx] : null);
+
     return `
+      <div class="step-trace-bar">
+        <div class="step-trace-nav">
+          <button class="btn btn-sm" data-vm-first ${idx <= 0 ? 'disabled' : ''}>⏮</button>
+          <button class="btn btn-sm" data-vm-prev ${idx <= 0 ? 'disabled' : ''}>◀</button>
+          <span class="badge badge-cyan mono">Bước ${idx + 1}/${total}</span>
+          <button class="btn btn-sm" data-vm-next ${idx >= total - 1 ? 'disabled' : ''}>▶</button>
+          <button class="btn btn-sm" data-vm-last ${idx >= total - 1 ? 'disabled' : ''}>⏭</button>
+          <button class="btn btn-sm ${isPlaying ? 'btn-amber' : 'btn-primary'}" data-vm-play>${isPlaying ? '⏸ Dừng' : '▶ Tự chạy'}</button>
+        </div>
+        <span class="text-sm text-muted">Cả chuỗi: <strong style="color:var(--rose)">${vm.faults}</strong> Faults / ${vm.total} · ${vm.algo}</span>
+      </div>
+      <div class="step-trace-callout ${isHit ? 'is-hit' : 'is-miss'}">
+        <span class="badge ${isHit ? 'badge-emerald' : 'badge-rose'}">${cur.status}</span>
+        <strong>Bước #${cur.step}: Truy cập Page ${cur.page}</strong> —
+        ${isHit
+          ? `Trang ảo <strong>Page ${cur.page}</strong> đã nằm sẵn trong RAM ⇒ không cần đọc ổ đĩa!${vm.algo === 'LRU' ? ' Cập nhật mốc dùng gần nhất.' : ''}`
+          : (cur.evicted !== null
+              ? `Không có trong RAM và các Frame đã đầy ⇒ theo <strong>${vm.algo}</strong>, đẩy <strong>Page ${cur.evicted}</strong> ra và nạp <strong>Page ${cur.page}</strong>.`
+              : `Không có trong RAM nhưng còn Frame trống ⇒ nạp thẳng <strong>Page ${cur.page}</strong> vào khung trống.`)}
+      </div>
+      <div class="fw-700 text-sm">Khung trang vật lý (Physical RAM Frames) sau bước #${cur.step}:</div>
+      <div class="vm-frames-row">
+        ${frameSlots.map((p, fIdx) => {
+          const isCur = p === cur.page;
+          const fCls = [
+            'vm-frame-box',
+            p === null ? 'is-empty' : '',
+            isCur ? (isHit ? 'vm-frame-hit' : 'vm-frame-fault') : ''
+          ].filter(Boolean).join(' ');
+          return `
+            <div class="${fCls}">
+              <div class="vm-frame-title">Frame ${fIdx}</div>
+              <div class="vm-frame-val">${p !== null ? 'P' + p : '—'}</div>
+              <div class="text-sm" style="font-size:10px;color:${isCur ? (isHit ? 'var(--emerald)' : 'var(--rose)') : 'var(--text-muted)'}">${isCur ? (isHit ? '★ HIT' : '← NẠP') : (p === null ? 'Trống' : 'Đang lưu')}</div>
+            </div>`;
+        }).join('')}
+      </div>
       <div class="metrics-row">
         <div class="metric-card"><div class="metric-label">Thuật toán</div><div class="metric-value" style="color:var(--violet)">${vm.algo}</div><div class="metric-sub">${vm.numFrames} Physical Frames</div></div>
-        <div class="metric-card"><div class="metric-label">Page Hits</div><div class="metric-value" style="color:var(--emerald)">${vm.hits}/${vm.total}</div><div class="metric-sub">Hit Rate = ${vm.hitRate}%</div></div>
-        <div class="metric-card"><div class="metric-label">Page Faults</div><div class="metric-value" style="color:var(--rose)">${vm.faults}/${vm.total}</div><div class="metric-sub">Fault Rate = ${vm.faultRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Hits đến #${cur.step}</div><div class="metric-value" style="color:var(--emerald)">${hitsSoFar}/${idx + 1}</div><div class="metric-sub">Tích lũy = ${cumHitRate}%</div></div>
+        <div class="metric-card"><div class="metric-label">Faults đến #${cur.step}</div><div class="metric-value" style="color:var(--rose)">${faultsSoFar}/${idx + 1}</div><div class="metric-sub">Tích lũy = ${cumFaultRate}%</div></div>
       </div>
-      <div style="max-height:220px;overflow-y:auto">
-        <table class="data-table mono text-sm">
+      <div class="trace-scroll-wrap" style="max-height:200px;overflow-y:auto">
+        <table class="data-table mono text-sm trace-clickable-table">
           <thead><tr><th>Bước</th><th>Trang ảo (VPN)</th><th>Trạng thái</th><th>Các Frame trong RAM</th><th>Trang bị đẩy ra</th></tr></thead>
           <tbody>
-            ${vm.steps.map(s => `
-              <tr>
+            ${vm.steps.map((s, i) => {
+              const cls = i === idx ? (s.status === 'HIT' ? 'trace-row-active-hit' : 'trace-row-active-miss') : (i > idx ? 'trace-row-future' : '');
+              return `
+              <tr data-vm-step="${i}" class="${cls}" title="Nhấn để xem RAM tại bước #${s.step}">
                 <td>#${s.step}</td>
                 <td><strong>Page ${s.page}</strong></td>
                 <td><span class="badge ${s.status==='HIT'?'badge-emerald':'badge-rose'}">${s.status}</span></td>
                 <td>[ ${s.frames.map(f => `<strong>${f}</strong>`).join(' | ')} ]</td>
                 <td>${s.evicted !== null ? 'Evict Page ' + s.evicted : '—'}</td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>
     `;
+  }
+
+  function wireVMControls(container, vm, timerKey, getIdx, onStep) {
+    if (!container || !vm || !vm.steps.length) return;
+    const total = vm.steps.length;
+    container.querySelector('[data-vm-first]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(0); });
+    container.querySelector('[data-vm-prev]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(Math.max(0, getIdx() - 1)); });
+    container.querySelector('[data-vm-next]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(Math.min(total - 1, getIdx() + 1)); });
+    container.querySelector('[data-vm-last]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(total - 1); });
+    container.querySelector('[data-vm-play]')?.addEventListener('click', () => {
+      toggleTraceTimer(timerKey, total, getIdx, onStep, 1150);
+    });
+    container.querySelectorAll('[data-vm-step]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        stopTraceTimer(timerKey);
+        onStep(Number(tr.dataset.vmStep) || 0);
+      });
+    });
+    scrollActiveRow(container);
   }
 
   function renderByteMemoryGridHTML(baseAddr, bytes, accessedIndices = []) {
@@ -299,7 +522,7 @@
       };
     }
 
-    let lastCacheState = {};
+    let lastCacheState = { cacheStep: 0, vmStep: 0 };
     function updateCacheWalkthrough() {
       if (!window.AppBridge?.renderWalkthroughBox || !$('cache-walkthrough')) return;
       const { geom, split, trace, cperfParams, cperfRes, vm } = lastCacheState;
@@ -342,16 +565,30 @@
       });
     }
 
+    function renderCacheTraceView() {
+      const trace = lastCacheState.trace;
+      if (!trace || !$('cache-trace-output')) return;
+      const total = Math.max(1, trace.steps.length);
+      lastCacheState.cacheStep = Math.max(0, Math.min(total - 1, lastCacheState.cacheStep || 0));
+      $('cache-trace-output').innerHTML = renderCacheTraceHTML(trace, lastCacheState.cacheStep, { timerKey: 'lab-cache-trace' });
+      wireCacheTraceControls($('cache-trace-output'), trace, 'lab-cache-trace', () => lastCacheState.cacheStep, (next) => {
+        lastCacheState.cacheStep = next;
+        renderCacheTraceView();
+      });
+    }
+
     function renderCache() {
+      stopTraceTimer('lab-cache-trace');
       const cfg = readGeomCfg();
       const geom = C.computeCacheGeometry(cfg);
       const split = C.splitAddress($('cache-sample-addr').value, geom);
       const trace = C.simulateCacheTrace(cfg, $('cache-trace-input').value, $('cache-repl').value);
       $('cache-geom-output').innerHTML = renderCacheGeometryHTML(geom, split);
-      $('cache-trace-output').innerHTML = renderCacheTraceHTML(trace);
       lastCacheState.geom = geom;
       lastCacheState.split = split;
       lastCacheState.trace = trace;
+      lastCacheState.cacheStep = 0;
+      renderCacheTraceView();
       updateCacheWalkthrough();
       window.AppBridge?.notifyContext();
     }
@@ -376,10 +613,24 @@
       updateCacheWalkthrough();
     }
 
+    function renderVMView() {
+      const vm = lastCacheState.vm;
+      if (!vm || !$('vm-output')) return;
+      const total = Math.max(1, vm.steps.length);
+      lastCacheState.vmStep = Math.max(0, Math.min(total - 1, lastCacheState.vmStep || 0));
+      $('vm-output').innerHTML = renderVMHTML(vm, lastCacheState.vmStep, { timerKey: 'lab-vm-trace' });
+      wireVMControls($('vm-output'), vm, 'lab-vm-trace', () => lastCacheState.vmStep, (next) => {
+        lastCacheState.vmStep = next;
+        renderVMView();
+      });
+    }
+
     function renderVM() {
+      stopTraceTimer('lab-vm-trace');
       const vm = C.simulatePageReplacement($('vm-pages-input').value, Number($('vm-frames-input').value) || 3, $('vm-algo-select').value);
-      $('vm-output').innerHTML = renderVMHTML(vm);
       lastCacheState.vm = vm;
+      lastCacheState.vmStep = 0;
+      renderVMView();
       updateCacheWalkthrough();
     }
 
@@ -702,16 +953,28 @@
       });
     });
 
+    function renderMultDivHWView() {
+      if (!lastHw || !$('hw-mult-output')) return;
+      const total = Math.max(1, lastHw.res.steps.length);
+      lastHw.step = Math.max(0, Math.min(total - 1, lastHw.step || 0));
+      $('hw-mult-output').innerHTML = renderMultDivHWHTML(lastHw.a, lastHw.b, lastHw.mode, lastHw.step, { timerKey: 'lab-hw-trace' });
+      wireHWControls($('hw-mult-output'), lastHw.res.steps.length, 'lab-hw-trace', () => lastHw.step, (next) => {
+        lastHw.step = next;
+        renderMultDivHWView();
+      });
+    }
+
     function renderMultDivHW() {
       if (!$('hw-mult-output')) return;
+      stopTraceTimer('lab-hw-trace');
       const a = Number($('hw-m-a')?.value) ?? 2;
       const b = Number($('hw-m-b')?.value) ?? 3;
       const mode = $('hw-m-mode')?.value || 'mul';
-      $('hw-mult-output').innerHTML = renderMultDivHWHTML(a, b, mode);
       lastHw = {
-        mode,
+        a, b, mode, step: 0,
         res: mode === 'div' ? A.simulateRestoringDivision(a, b, 4) : A.simulateShiftAddMultiply(a, b, 4)
       };
+      renderMultDivHWView();
       updateFPWalkthrough();
     }
 
@@ -890,6 +1153,8 @@
       const geom = C.computeCacheGeometry(cfg);
       const split = C.splitAddress(state.sampleAddr || '19012021', geom);
       const trace = C.simulateCacheTrace(cfg, state.traceAddrs || '100, 104, 112, 160, 164', state.replacement || 'LRU');
+      const timerKey = `${prefix}-cache-trace`;
+      state.cacheStep = Math.max(0, Math.min(Math.max(0, trace.steps.length - 1), state.cacheStep ?? 0));
 
       body.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-2 items-center">
@@ -899,14 +1164,23 @@
             <option value="4-way" ${cfg.mapping==='4-way'?'selected':''}>4-way</option>
             <option value="fully" ${cfg.mapping==='fully'?'selected':''}>Fully Assoc</option>
           </select>
-          <input type="text" id="${prefix}-cm-addr" value="${esc(state.sampleAddr || '19012021')}" style="width:130px;font-family:var(--font-mono)" placeholder="Địa chỉ tách">
+          <select id="${prefix}-cm-repl" class="btn-sm">
+            <option value="LRU" ${(state.replacement||'LRU')==='LRU'?'selected':''}>LRU</option>
+            <option value="FIFO" ${state.replacement==='FIFO'?'selected':''}>FIFO</option>
+          </select>
+          <input type="text" id="${prefix}-cm-addr" value="${esc(state.sampleAddr || '19012021')}" style="width:120px;font-family:var(--font-mono)" placeholder="Địa chỉ tách">
           <button class="btn btn-primary btn-sm" id="${prefix}-cm-go">Tách bit &amp; Trace</button>
         </div>
         ${renderCacheGeometryHTML(geom, split)}
-        ${renderCacheTraceHTML(trace)}
+        <div id="${prefix}-cm-trace-wrap">${renderCacheTraceHTML(trace, state.cacheStep, { timerKey })}</div>
       `;
-      $(prefix + '-cm-map')?.addEventListener('change', (e) => { state.mapping = e.target.value; onRerender(); });
-      $(prefix + '-cm-go')?.addEventListener('click', () => { state.sampleAddr = $(prefix + '-cm-addr').value; onRerender(); });
+      $(prefix + '-cm-map')?.addEventListener('change', (e) => { stopTraceTimer(timerKey); state.mapping = e.target.value; state.cacheStep = 0; onRerender(); });
+      $(prefix + '-cm-repl')?.addEventListener('change', (e) => { stopTraceTimer(timerKey); state.replacement = e.target.value; state.cacheStep = 0; onRerender(); });
+      $(prefix + '-cm-go')?.addEventListener('click', () => { stopTraceTimer(timerKey); state.sampleAddr = $(prefix + '-cm-addr').value; state.cacheStep = 0; onRerender(); });
+      wireCacheTraceControls($(prefix + '-cm-trace-wrap'), trace, timerKey, () => state.cacheStep, (next) => {
+        state.cacheStep = next;
+        onRerender();
+      });
       return true;
     }
 
@@ -922,33 +1196,45 @@
 
     if (state.mode === 'vm') {
       const vm = C.simulatePageReplacement(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3', state.frames || 3, state.algo || 'LRU');
+      const timerKey = `${prefix}-vm-trace`;
+      state.vmStep = Math.max(0, Math.min(Math.max(0, vm.steps.length - 1), state.vmStep ?? 0));
       body.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-2 items-center">
           <button class="btn btn-sm ${vm.algo==='LRU'?'btn-primary':''}" data-vm-algo="LRU">LRU</button>
           <button class="btn btn-sm ${vm.algo==='FIFO'?'btn-primary':''}" data-vm-algo="FIFO">FIFO</button>
           <span class="text-sm text-muted">Chuỗi: <code>${esc(state.pages || '7,0,1,2,0,3,0,4,2,3,0,3')}</code></span>
         </div>
-        ${renderVMHTML(vm)}
+        <div id="${prefix}-vm-trace-wrap">${renderVMHTML(vm, state.vmStep, { timerKey })}</div>
       `;
       body.querySelectorAll('[data-vm-algo]').forEach(b => b.addEventListener('click', () => {
-        state.algo = b.dataset.vmAlgo; onRerender();
+        stopTraceTimer(timerKey);
+        state.algo = b.dataset.vmAlgo; state.vmStep = 0; onRerender();
       }));
+      wireVMControls($(prefix + '-vm-trace-wrap'), vm, timerKey, () => state.vmStep, (next) => {
+        state.vmStep = next;
+        onRerender();
+      });
       return true;
     }
 
     if (state.mode === 'endian') {
-      const p = I.MEMORY_PRESETS[state.preset] || I.MEMORY_PRESETS.exam201_clc;
+      const p = buildEndianPreset(state);
       const op = state.op || p.defaultOp;
       const offset = state.offset !== undefined ? state.offset : p.defaultOffset;
       const endian = state.endian || p.endian;
       const res = I.executeMemOp({ op, baseAddr: p.baseAddr, bytes: p.bytes, regS0: p.regS0, offset, endian });
+      const offOpts = Array.from({ length: p.bytes.length }, (_, i) => `<option value="${i}" ${offset === i ? 'selected' : ''}>+${i}</option>`).join('');
 
       body.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-2 items-center">
           ${['lb', 'lbu', 'lh', 'lhu', 'lw'].map(o => `<button class="btn btn-sm ${op===o?'btn-primary':''}" data-end-op="${o}">${o}</button>`).join('')}
           <button class="btn btn-sm btn-amber" data-end-flip>${endian==='big'?'Big-Endian':'Little-Endian'} ⇄</button>
-          <span class="badge badge-cyan">offset=${offset} ($s0=${p.regS0})</span>
+          <label class="text-sm text-muted">offset:
+            <select id="${prefix}-end-off" class="btn-sm">${offOpts}</select>
+          </label>
+          <span class="badge badge-cyan mono">$s0=${p.baseAddr >= 0x1000 ? I.hex32(p.regS0) : p.regS0}</span>
         </div>
+        <div class="text-sm text-muted mb-1">${esc(p.name)}</div>
         ${renderByteMemoryGridHTML(p.baseAddr, p.bytes, res.accessedIndices)}
         ${res.ok
           ? `<div class="callout callout-emerald"><strong>${op} $t0, ${offset}($s0)</strong> ⇒ <code class="mono" style="font-size:15px">${res.resultHex}</code><div class="mt-2">${window.GeminiTutor.formatMarkdown(res.explanation)}</div></div>`
@@ -956,6 +1242,7 @@
       `;
       body.querySelectorAll('[data-end-op]').forEach(b => b.addEventListener('click', () => { state.op = b.dataset.endOp; onRerender(); }));
       body.querySelector('[data-end-flip]')?.addEventListener('click', () => { state.endian = endian === 'big' ? 'little' : 'big'; onRerender(); });
+      $(prefix + '-end-off')?.addEventListener('change', (e) => { state.offset = Number(e.target.value) || 0; onRerender(); });
       return true;
     }
 
@@ -986,7 +1273,8 @@
 
     if (state.mode === 'ieee754') {
       const prec = state.precision || 32;
-      const info = state.hex ? A.hexToIEEE754(state.hex, prec) : A.decimalToIEEE754(state.decimal ?? 12.625, prec);
+      const decVal = state.decimal !== undefined ? state.decimal : (state.value !== undefined ? Number(state.value) : 12.625);
+      const info = state.hex ? A.hexToIEEE754(state.hex, prec) : A.decimalToIEEE754(decVal, prec);
       body.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-2 items-center">
           <input type="text" id="${prefix}-fp-hex" value="${info.hex}" style="width:185px;font-family:var(--font-mono)">
@@ -1050,21 +1338,30 @@
       return true;
     }
 
-    if (state.mode === 'cs-decoder') {
-      const cs = C.decodeChipSelect(state.csAddr || '15128', state.csPreset || 'standard_16b');
+    if (state.mode === 'cs-decoder' || state.mode === 'chip-select') {
+      const addrIn = state.csAddr ?? state.addr ?? '15128';
+      const presetIn = state.csPreset ?? state.preset ?? 'standard_16b';
+      const cs = C.decodeChipSelect(addrIn, presetIn);
       body.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-2 items-center">
-          <input type="text" id="${prefix}-cs-in" value="${esc(state.csAddr || '15128')}" style="width:130px" class="mono">
+          <input type="text" id="${prefix}-cs-in" value="${esc(addrIn)}" style="width:110px" class="mono">
+          <select id="${prefix}-cs-preset" class="btn-sm">
+            <option value="standard_16b" ${presetIn==='standard_16b'?'selected':''}>Chuẩn 4×16KiB</option>
+            <option value="exam151_overlap" ${presetIn==='exam151_overlap'?'selected':''}>Đề 151 (8/8/32KiB)</option>
+          </select>
           <button class="btn btn-primary btn-sm" id="${prefix}-cs-go">Giải mã CS</button>
         </div>
         ${renderCSDecoderHTML(cs)}
       `;
       $(prefix + '-cs-go')?.addEventListener('click', () => { state.csAddr = $(prefix + '-cs-in').value; onRerender(); });
+      $(prefix + '-cs-preset')?.addEventListener('change', (e) => { state.csPreset = e.target.value; onRerender(); });
       return true;
     }
 
     if (state.mode === 'banks') {
-      const mb = C.analyzeMemoryBanks(state.bankAddr || '0x0FE12C3D', state.busBits || 32);
+      const bkAddr = state.bankAddr ?? state.addr ?? '0x0FE12C3D';
+      const bkBus = state.busBits ?? state.busWidth ?? 32;
+      const mb = C.analyzeMemoryBanks(bkAddr, bkBus);
       body.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-2 items-center">
           <button class="btn btn-sm ${mb.busBits===32?'btn-primary':''}" data-bk-bus="32">Bus 32-bit (4 Banks)</button>
@@ -1077,7 +1374,15 @@
     }
 
     if (state.mode === 'mult-hw') {
-      body.innerHTML = renderMultDivHWHTML(state.a ?? 2, state.b ?? 3, state.hwMode || 'mul');
+      const a = state.a ?? 2, b = state.b ?? 3, hwMode = state.hwMode || 'mul';
+      const res = hwMode === 'div' ? A.simulateRestoringDivision(a, b, 4) : A.simulateShiftAddMultiply(a, b, 4);
+      const timerKey = `${prefix}-hw-trace`;
+      state.hwStep = Math.max(0, Math.min(Math.max(0, res.steps.length - 1), state.hwStep ?? 0));
+      body.innerHTML = `<div id="${prefix}-hw-trace-wrap">${renderMultDivHWHTML(a, b, hwMode, state.hwStep, { timerKey })}</div>`;
+      wireHWControls($(prefix + '-hw-trace-wrap'), res.steps.length, timerKey, () => state.hwStep, (next) => {
+        state.hwStep = next;
+        onRerender();
+      });
       return true;
     }
 
@@ -1121,27 +1426,78 @@
     `;
   }
 
-  function renderMultDivHWHTML(a, b, mode) {
-    if (mode === 'div') {
-      const d = A.simulateRestoringDivision(a, b, 4);
+  function renderMultDivHWHTML(a, b, mode, stepIdx = 0, opts = {}) {
+    const isDiv = mode === 'div';
+    const d = isDiv ? A.simulateRestoringDivision(a, b, 4) : A.simulateShiftAddMultiply(a, b, 4);
+    const total = d.steps.length;
+    const idx = Math.max(0, Math.min(total - 1, stepIdx ?? 0));
+    const cur = d.steps[idx];
+    const isPlaying = !!(opts.timerKey && traceTimers.has(opts.timerKey));
+    const stepLabel = cur.iter === 0 ? `Khởi tạo (0/${total - 1})` : `Vòng ${cur.iter}/${total - 1}`;
+
+    const navBar = `
+      <div class="step-trace-bar">
+        <div class="step-trace-nav">
+          <button class="btn btn-sm" data-hw-first ${idx <= 0 ? 'disabled' : ''}>⏮</button>
+          <button class="btn btn-sm" data-hw-prev ${idx <= 0 ? 'disabled' : ''}>◀</button>
+          <span class="badge badge-cyan mono">${stepLabel}</span>
+          <button class="btn btn-sm" data-hw-next ${idx >= total - 1 ? 'disabled' : ''}>▶</button>
+          <button class="btn btn-sm" data-hw-last ${idx >= total - 1 ? 'disabled' : ''}>⏭</button>
+          <button class="btn btn-sm ${isPlaying ? 'btn-amber' : 'btn-primary'}" data-hw-play>${isPlaying ? '⏸ Dừng' : '▶ Tự chạy'}</button>
+        </div>
+        <span class="text-sm text-muted">Nhấn dòng bất kỳ để nhảy vòng lặp</span>
+      </div>`;
+
+    if (isDiv) {
       return `
         <div class="callout mb-2"><strong>Restoring Division (4-bit):</strong> <code>${d.dividend} ÷ ${d.divisor}</code> ⇒ Thương <strong>Q = ${d.quotient}</strong>, Số dư <strong>R = ${d.remainder}</strong></div>
-        <table class="data-table mono text-sm">
-          <thead><tr><th>Vòng</th><th>Thao tác phần cứng</th><th>Quotient</th><th>Divisor (8b)</th><th>Remainder (8b)</th></tr></thead>
-          <tbody>
-            ${d.steps.map(s => `<tr><td>${s.iter}</td><td style="font-family:var(--font-sans)">${esc(s.action)}</td><td style="color:var(--emerald)">${s.quotientBin}</td><td>${s.divisorBin}</td><td style="color:var(--cyan)">${s.remBin} (${s.remVal})</td></tr>`).join('')}
-          </tbody>
-        </table>`;
+        ${navBar}
+        <div class="step-trace-callout">
+          <strong>${stepLabel}:</strong> ${esc(cur.action)}<br>
+          <span class="mono text-sm">Quotient = <strong style="color:var(--emerald)">${cur.quotientBin}</strong> · Divisor = <strong>${cur.divisorBin}</strong> · Remainder = <strong style="color:var(--cyan)">${cur.remBin} (${cur.remVal})</strong></span>
+        </div>
+        <div class="trace-scroll-wrap" style="max-height:220px;overflow-y:auto">
+          <table class="data-table mono text-sm trace-clickable-table">
+            <thead><tr><th>Vòng</th><th>Thao tác phần cứng</th><th>Quotient</th><th>Divisor (8b)</th><th>Remainder (8b)</th></tr></thead>
+            <tbody>
+              ${d.steps.map((s, i) => `<tr data-hw-step="${i}" class="${i === idx ? 'trace-row-active' : (i > idx ? 'trace-row-future' : '')}"><td>${s.iter}</td><td style="font-family:var(--font-sans)">${esc(s.action)}</td><td style="color:var(--emerald)">${s.quotientBin}</td><td>${s.divisorBin}</td><td style="color:var(--cyan)">${s.remBin} (${s.remVal})</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
     }
-    const m = A.simulateShiftAddMultiply(a, b, 4);
     return `
-      <div class="callout mb-2"><strong>Shift-Add Multiplier (4-bit, Ch3 Slide 7–9):</strong> <code>${m.a} × ${m.b}</code> = <strong>${m.result}</strong> (<code>${m.resultBin}₂</code>)</div>
-      <table class="data-table mono text-sm">
-        <thead><tr><th>Vòng</th><th>Thao tác phần cứng</th><th>Mplier</th><th>Mcand (8b)</th><th>Product (8b)</th></tr></thead>
-        <tbody>
-          ${m.steps.map(s => `<tr><td>${s.iter}</td><td style="font-family:var(--font-sans)">${esc(s.action)}</td><td style="color:var(--amber)">${s.mplierBin}</td><td>${s.mcandBin}</td><td style="color:var(--emerald)">${s.productBin} (${s.productDec})</td></tr>`).join('')}
-        </tbody>
-      </table>`;
+      <div class="callout mb-2"><strong>Shift-Add Multiplier (4-bit, Ch3 Slide 7–9):</strong> <code>${d.a} × ${d.b}</code> = <strong>${d.result}</strong> (<code>${d.resultBin}₂</code>)</div>
+      ${navBar}
+      <div class="step-trace-callout">
+        <strong>${stepLabel}:</strong> ${esc(cur.action)}<br>
+        <span class="mono text-sm">Mplier = <strong style="color:var(--amber)">${cur.mplierBin}</strong> · Mcand = <strong>${cur.mcandBin}</strong> · Product = <strong style="color:var(--emerald)">${cur.productBin} (${cur.productDec})</strong></span>
+      </div>
+      <div class="trace-scroll-wrap" style="max-height:220px;overflow-y:auto">
+        <table class="data-table mono text-sm trace-clickable-table">
+          <thead><tr><th>Vòng</th><th>Thao tác phần cứng</th><th>Mplier</th><th>Mcand (8b)</th><th>Product (8b)</th></tr></thead>
+          <tbody>
+            ${d.steps.map((s, i) => `<tr data-hw-step="${i}" class="${i === idx ? 'trace-row-active' : (i > idx ? 'trace-row-future' : '')}"><td>${s.iter}</td><td style="font-family:var(--font-sans)">${esc(s.action)}</td><td style="color:var(--amber)">${s.mplierBin}</td><td>${s.mcandBin}</td><td style="color:var(--emerald)">${s.productBin} (${s.productDec})</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function wireHWControls(container, total, timerKey, getIdx, onStep) {
+    if (!container || !total) return;
+    container.querySelector('[data-hw-first]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(0); });
+    container.querySelector('[data-hw-prev]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(Math.max(0, getIdx() - 1)); });
+    container.querySelector('[data-hw-next]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(Math.min(total - 1, getIdx() + 1)); });
+    container.querySelector('[data-hw-last]')?.addEventListener('click', () => { stopTraceTimer(timerKey); onStep(total - 1); });
+    container.querySelector('[data-hw-play]')?.addEventListener('click', () => {
+      toggleTraceTimer(timerKey, total, getIdx, onStep, 1200);
+    });
+    container.querySelectorAll('[data-hw-step]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        stopTraceTimer(timerKey);
+        onStep(Number(tr.dataset.hwStep) || 0);
+      });
+    });
+    scrollActiveRow(container);
   }
 
   function getSideModeSummary(state) {
@@ -1180,14 +1536,14 @@
       };
     }
     if (state.mode === 'endian') {
-      const p = I.MEMORY_PRESETS[state.preset] || I.MEMORY_PRESETS.exam201_clc;
+      const p = buildEndianPreset(state);
       const op = state.op || p.defaultOp;
       const offset = state.offset !== undefined ? state.offset : p.defaultOffset;
       const endian = state.endian || p.endian;
       const res = I.executeMemOp({ op, baseAddr: p.baseAddr, bytes: p.bytes, regS0: p.regS0, offset, endian });
       return {
         badge: `Endian (${endian}) • ${op} ${offset}($s0) → ${res.ok ? res.resultHex : 'Alignment Error'}`,
-        summary: `Chế độ: Bộ nhớ Byte & Endianness (${endian}-endian, preset=${p.name}).\nLệnh: ${op} $t0, ${offset}($s0) (với $s0=${p.regS0}).\nKết quả: ${res.ok ? res.resultHex + ' (' + res.explanation + ')' : 'LỖI CĂN BIÊN: ' + res.error}`
+        summary: `Chế độ: Bộ nhớ Byte & Endianness (${endian}-endian, preset=${p.name}).\nLệnh: ${op} $t0, ${offset}($s0) (với $s0=${I.hex32(p.regS0)}).\nKết quả: ${res.ok ? res.resultHex + ' (' + res.explanation + ')' : 'LỖI CĂN BIÊN: ' + res.error}`
       };
     }
     if (state.mode === 'stack') {
@@ -1201,7 +1557,8 @@
     }
     if (state.mode === 'ieee754') {
       const prec = state.precision || 32;
-      const info = state.hex ? A.hexToIEEE754(state.hex, prec) : A.decimalToIEEE754(state.decimal ?? 12.625, prec);
+      const decVal = state.decimal !== undefined ? state.decimal : (state.value !== undefined ? Number(state.value) : 12.625);
+      const info = state.hex ? A.hexToIEEE754(state.hex, prec) : A.decimalToIEEE754(decVal, prec);
       return {
         badge: `IEEE 754 (${info.precision}b) • ${info.hex} = ${info.valueStr}`,
         summary: `Chế độ: Số thực IEEE 754 (${info.precision}-bit).\nHex=${info.hex}, Sign=${info.signBit}, Exp=${info.expStr} (raw=${info.expRaw}, unbiased=${info.expUnbiased}), Frac=${info.fracStr}.\nPhân loại: ${info.category}, Giá trị=${info.valueStr}, Công thức=${info.formula}, Đổi dấu=${info.flippedHex}.`
@@ -1223,15 +1580,15 @@
         summary: `Chế độ: Hiệu suất CPU & Định luật Amdahl (${p.name}).\nTổng IC=${res.totalIC}, f=${res.freqGHz}GHz, AvgCPI=${res.avgCPI}, Tổng chu kỳ=${res.totalCycles}, ExecTime=${res.execTimeNs}ns, TargetSpeedup=${res.targetSpeedup}x (TargetAvgCPI=${res.targetNewAvgCPI}).`
       };
     }
-    if (state.mode === 'cs-decoder') {
-      const cs = C.decodeChipSelect(state.csAddr || '15128', state.csPreset || 'standard_16b');
+    if (state.mode === 'cs-decoder' || state.mode === 'chip-select') {
+      const cs = C.decodeChipSelect(state.csAddr ?? state.addr ?? '15128', state.csPreset ?? state.preset ?? 'standard_16b');
       return {
         badge: `Chip Select • ${cs.hex} → ${cs.activeChips.join(',') || 'None'}`,
         summary: `Chế độ: Giải mã địa chỉ Chip nhớ (CS1/CS2/CS3).\nĐịa chỉ=${cs.addr} (${cs.hex} = ${cs.bin16}, A15=${cs.a15}, A14=${cs.a14}, A13=${cs.a13}).\nChip tích cực: ${cs.activeChips.join(', ') || 'Không có'}.`
       };
     }
     if (state.mode === 'banks') {
-      const mb = C.analyzeMemoryBanks(state.bankAddr || '0x0FE12C3D', state.busBits || 32);
+      const mb = C.analyzeMemoryBanks(state.bankAddr ?? state.addr ?? '0x0FE12C3D', state.busBits ?? state.busWidth ?? 32);
       return {
         badge: `Memory Banks (${mb.busBits}b) • ${mb.addrHex} → Bank ${mb.bankIdx}`,
         summary: `Chế độ: Tổ chức Băng nhớ (Memory Banks, Bus ${mb.busBits}-bit = ${mb.numBanks} băng).\nĐịa chỉ ${mb.addrHex} -> Bank ${mb.bankIdx}; Mảng 2D B[${mb.i},${mb.j}] -> ${mb.addr2DHex}.`
@@ -1265,6 +1622,8 @@
   global.ExtendedLabsUI = {
     initAll,
     renderSideMode,
-    getSideModeSummary
+    getSideModeSummary,
+    stopAllTimers,
+    buildEndianPreset
   };
 })(window);

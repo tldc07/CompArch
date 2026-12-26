@@ -580,7 +580,14 @@ add $t5, $t1, $t4`
       } else if (state.mode === 'branch') {
         const bp2 = M.simulateBranchPredictor(state.branchOutcomes, 2, state.branchInit);
         const bp1 = M.simulateBranchPredictor(state.branchOutcomes, 1, state.branchInit >= 2 ? 1 : 0);
-        body.innerHTML = renderBranchMiniHTML(bp2, bp1, state.branchOutcomes);
+        const total = bp2.history.length;
+        state.bpStep = Math.max(0, Math.min(Math.max(0, total - 1), state.bpStep ?? 0));
+        body.innerHTML = renderBranchMiniHTML(bp2, bp1, state.branchOutcomes, {
+          stepIdx: state.bpStep,
+          showFSM: true,
+          isPlaying: !!state.bpPlayTimer
+        });
+        wireBranchMiniControls(body, total, state, render);
 
       } else if (window.ExtendedLabsUI) {
         window.ExtendedLabsUI.renderSideMode(prefix, state, body, render);
@@ -591,6 +598,8 @@ add $t5, $t1, $t4`
     // Bind mode switch buttons in header
     root.querySelectorAll('.viz-mode-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (state.bpPlayTimer) { clearInterval(state.bpPlayTimer); state.bpPlayTimer = null; }
+        window.ExtendedLabsUI?.stopAllTimers?.(prefix + '-');
         state.mode = btn.dataset.mode;
         render();
       });
@@ -598,7 +607,13 @@ add $t5, $t1, $t4`
 
     function loadConfig(cfg) {
       if (!cfg) return;
-      if (cfg.mode) state.mode = cfg.mode;
+      // Stop any running autoplay timers before switching question/step
+      if (state.bpPlayTimer) { clearInterval(state.bpPlayTimer); state.bpPlayTimer = null; }
+      window.ExtendedLabsUI?.stopAllTimers?.(prefix + '-');
+
+      // Normalize legacy / alias keys cleanly
+      const normMode = cfg.mode === 'chip-select' ? 'cs-decoder' : cfg.mode;
+      if (normMode) state.mode = normMode;
       if (cfg.title) state.title = cfg.title;
       if (cfg.code) state.code = cfg.code;
       if (cfg.regPreset) state.regPreset = cfg.regPreset;
@@ -609,23 +624,51 @@ add $t5, $t1, $t4`
       if (cfg.forwarding !== undefined) state.forwarding = !!cfg.forwarding;
       if (cfg.sameCycleRegWB !== undefined) state.sameCycleRegWB = !!cfg.sameCycleRegWB;
       if (cfg.targetCycle) state.pipeCC = cfg.targetCycle;
+
+      // Reset mode-specific parameters so previous questions never leak stale values
+      ['wordHex', 'baseAddr', 'wordEndian', 'preset', 'op', 'offset', 'endian',
+       'pages', 'frames', 'algo', 'precision', 'decimal', 'value', 'a', 'b',
+       'csAddr', 'csPreset', 'bankAddr', 'busBits', 'hwMode', 'addrBits',
+       'cacheSizeBytes', 'blockSizeBytes', 'accessUnitBytes', 'addrIsByteSpace',
+       'mapping', 'writePolicy', 'sampleAddr', 'traceAddrs', 'replacement'].forEach(k => {
+        delete state[k];
+      });
+      state.cacheStep = 0;
+      state.vmStep = 0;
+      state.hwStep = 0;
+      state.bpStep = 0;
+      state.stackStep = 0;
+
       if (cfg.hex !== undefined) state.hex = cfg.hex;
-      else if (cfg.decimal !== undefined) state.hex = null;
+      else if (cfg.decimal !== undefined || cfg.value !== undefined) state.hex = null;
       if (cfg.pc !== undefined) state.pc = cfg.pc;
       if (cfg.delayPreset && M.DELAY_PRESETS[cfg.delayPreset]) {
         state.delays = { ...M.DELAY_PRESETS[cfg.delayPreset] };
       }
       if (cfg.delays) state.delays = { ...state.delays, ...cfg.delays };
-      if (cfg.outcomes) state.branchOutcomes = cfg.outcomes;
+      if (cfg.outcomes !== undefined) state.branchOutcomes = cfg.outcomes;
       if (cfg.bits) state.branchBits = cfg.bits;
       if (cfg.initState !== undefined) state.branchInit = cfg.initState;
+
       // Extended module properties (Cache, VM, Endian, Stack, IEEE 754, Arith, Amdahl, CS, Banks, MultHW)
       ['addrBits', 'cacheSizeBytes', 'blockSizeBytes', 'accessUnitBytes', 'addrIsByteSpace',
        'mapping', 'writePolicy', 'sampleAddr', 'traceAddrs', 'replacement', 'preset',
-       'pages', 'frames', 'algo', 'op', 'offset', 'endian', 'stackStep', 'precision',
-       'decimal', 'a', 'b', 'csAddr', 'csPreset', 'bankAddr', 'busBits', 'hwMode'].forEach(k => {
+       'pages', 'frames', 'algo', 'op', 'offset', 'endian', 'wordHex', 'baseAddr', 'wordEndian',
+       'stackStep', 'precision', 'decimal', 'value', 'a', 'b', 'csAddr', 'csPreset',
+       'bankAddr', 'busBits', 'hwMode', 'cacheStep', 'vmStep', 'hwStep', 'bpStep'].forEach(k => {
         if (cfg[k] !== undefined) state[k] = cfg[k];
       });
+      // Defensive alias mapping for legacy exam configs
+      if (cfg.modeEndian && state.endian === undefined) state.endian = cfg.modeEndian;
+      if (cfg.value !== undefined && state.decimal === undefined) state.decimal = Number(cfg.value);
+      if (normMode === 'cs-decoder') {
+        if (cfg.addr !== undefined && state.csAddr === undefined) state.csAddr = cfg.addr;
+        if (cfg.preset !== undefined && state.csPreset === undefined) state.csPreset = cfg.preset;
+      }
+      if (normMode === 'banks') {
+        if (cfg.addr !== undefined && state.bankAddr === undefined) state.bankAddr = cfg.addr;
+        if (cfg.busWidth !== undefined && state.busBits === undefined) state.busBits = cfg.busWidth;
+      }
       if (cfg.step !== undefined) state.stackStep = cfg.step;
       render();
     }
@@ -777,30 +820,126 @@ add $t5, $t1, $t4`
     `;
   }
 
-  function renderBranchMiniHTML(bp2, bp1, outcomes) {
+  function buildBranchFSMHTML(activeState, prevState = null) {
+    const states = [
+      { id: 0, code: '00', name: 'Strongly Not Taken', pred: 'Đoán: KHÔNG nhảy (N)' },
+      { id: 1, code: '01', name: 'Weakly Not Taken', pred: 'Đoán: KHÔNG nhảy (N)' },
+      { id: 2, code: '10', name: 'Weakly Taken', pred: 'Đoán: NHẢY (T)' },
+      { id: 3, code: '11', name: 'Strongly Taken', pred: 'Đoán: NHẢY (T)' }
+    ];
     return `
-      <div class="metrics-row">
-        <div class="metric-card"><div class="metric-label">Độ chính xác 2-Bit</div><div class="metric-value" style="color:var(--emerald)">${bp2.accuracy}%</div><div class="metric-sub">Đúng ${bp2.hits}/${bp2.total} (Sai ${bp2.misses})</div></div>
-        <div class="metric-card"><div class="metric-label">Độ chính xác 1-Bit</div><div class="metric-value" style="color:var(--amber)">${bp1.accuracy}%</div><div class="metric-sub">Đúng ${bp1.hits}/${bp1.total} (Sai ${bp1.misses})</div></div>
-        <div class="metric-card"><div class="metric-label">Chuỗi nhánh thực tế</div><div class="metric-value" style="font-size:13px;color:var(--cyan)">${esc(outcomes)}</div><div class="metric-sub">T=Taken, N=Not-Taken</div></div>
+      <div class="fsm-grid">
+        ${states.map(s => {
+          const isAct = activeState === s.id;
+          const isPrev = prevState !== null && prevState === s.id && prevState !== activeState;
+          return `
+          <div class="fsm-state ${isAct ? 'active-state' : (isPrev ? 'prev-state' : '')}">
+            <div class="badge ${s.id >= 2 ? 'badge-emerald' : 'badge-rose'}">${s.code}</div>
+            <div class="fw-700 mt-2" style="font-size:12.5px">${s.name}</div>
+            <div class="text-muted text-sm mt-2">${s.pred}</div>
+            ${isAct ? `<div class="text-sm fw-700 mt-1" style="color:var(--cyan)">● Hiện tại</div>` : (isPrev ? `<div class="text-sm mt-1" style="color:var(--amber)">↩ Trước đó</div>` : '')}
+          </div>`;
+        }).join('')}
       </div>
-      <div style="max-height:260px;overflow-y:auto">
-        <table class="data-table mono">
+    `;
+  }
+
+  function renderBranchMiniHTML(bp2, bp1, outcomes, opts = {}) {
+    const total = bp2.history.length;
+    if (total === 0) {
+      return `
+        ${opts.showFSM ? buildBranchFSMHTML(bp2.finalState) : ''}
+        <div class="text-muted">Nhập chuỗi kết quả nhánh (ví dụ: <code>T,T,T,N,T</code>) để mô phỏng từng bước.</div>`;
+    }
+    const idx = Math.max(0, Math.min(total - 1, opts.stepIdx ?? 0));
+    const h2 = bp2.history[idx];
+    const h1 = bp1.history[idx];
+    let hits2 = 0, hits1 = 0;
+    for (let i = 0; i <= idx; i++) {
+      if (bp2.history[i].correct) hits2++;
+      if (bp1.history[i].correct) hits1++;
+    }
+    const acc2 = +((hits2 / (idx + 1)) * 100).toFixed(1);
+    const acc1 = +((hits1 / (idx + 1)) * 100).toFixed(1);
+    const rescuedHere = h2 && h1 && h2.correct && !h1.correct;
+
+    return `
+      <div class="step-trace-bar">
+        <div class="step-trace-nav">
+          <button class="btn btn-sm" data-bp-first ${idx <= 0 ? 'disabled' : ''}>⏮</button>
+          <button class="btn btn-sm" data-bp-prev ${idx <= 0 ? 'disabled' : ''}>◀</button>
+          <span class="badge badge-cyan mono">Nhánh ${idx + 1}/${total}</span>
+          <button class="btn btn-sm" data-bp-next ${idx >= total - 1 ? 'disabled' : ''}>▶</button>
+          <button class="btn btn-sm" data-bp-last ${idx >= total - 1 ? 'disabled' : ''}>⏭</button>
+          <button class="btn btn-sm ${opts.isPlaying ? 'btn-amber' : 'btn-primary'}" data-bp-play>${opts.isPlaying ? '⏸ Dừng' : '▶ Tự chạy'}</button>
+        </div>
+        <span class="text-sm text-muted">Cả chuỗi: 2-bit <strong>${bp2.accuracy}%</strong> · 1-bit <strong>${bp1.accuracy}%</strong></span>
+      </div>
+      ${opts.showFSM ? buildBranchFSMHTML(h2.nextState, h2.prevState) : ''}
+      <div class="step-trace-callout ${h2.correct ? 'is-hit' : 'is-miss'}">
+        <span class="badge ${h2.correct ? 'badge-emerald' : 'badge-rose'}">${h2.correct ? '2-BIT ĐÚNG' : '2-BIT SAI (Flush)'}</span>
+        <strong>Nhánh #${h2.step}:</strong> Trạng thái <code>${h2.prevLabel}</code> → đoán <strong>${h2.predicted}</strong>, thực tế <strong>${h2.actual}</strong> → chuyển sang <code>${h2.nextLabel}</code>.
+        ${h1 ? `<div class="text-sm mt-1">So với <strong>1-bit</strong>: đoán <code>${h1.predicted}</code> (${h1.correct ? '✓ Đúng' : '✕ Sai'})${rescuedHere ? ' — <strong style="color:var(--emerald)">✨ 2-bit cứu được 1 lần sai kép của 1-bit nhờ bộ đệm trễ!</strong>' : ''}</div>` : ''}
+      </div>
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">2-Bit đến #${h2.step}</div><div class="metric-value" style="color:var(--emerald)">${acc2}%</div><div class="metric-sub">Đúng ${hits2}/${idx + 1} (Cả chuỗi: ${bp2.accuracy}%)</div></div>
+        <div class="metric-card"><div class="metric-label">1-Bit đến #${h2.step}</div><div class="metric-value" style="color:var(--amber)">${acc1}%</div><div class="metric-sub">Đúng ${hits1}/${idx + 1} (Cả chuỗi: ${bp1.accuracy}%)</div></div>
+        <div class="metric-card"><div class="metric-label">Chuỗi nhánh</div><div class="metric-value" style="font-size:13px;color:var(--cyan)">${esc(outcomes)}</div><div class="metric-sub">T=Taken, N=Not-Taken</div></div>
+      </div>
+      <div class="trace-scroll-wrap" style="max-height:240px;overflow-y:auto">
+        <table class="data-table mono trace-clickable-table">
           <thead><tr><th>Lần</th><th>Trạng thái 2-bit</th><th>Đoán</th><th>Thực tế</th><th>Kết quả</th><th>Trạng thái mới</th></tr></thead>
           <tbody>
-            ${bp2.history.map(h => `
-              <tr>
+            ${bp2.history.map((h, i) => {
+              const cls = i === idx ? (h.correct ? 'trace-row-active-hit' : 'trace-row-active-miss') : (i > idx ? 'trace-row-future' : '');
+              return `
+              <tr data-bp-step="${i}" class="${cls}" title="Nhấn để xem FSM tại nhánh #${h.step}">
                 <td>#${h.step}</td>
                 <td>${h.prevLabel}</td>
                 <td><strong>${h.predicted}</strong></td>
                 <td><strong>${h.actual}</strong></td>
                 <td style="color:${h.correct?'var(--emerald)':'var(--rose)'};font-weight:700">${h.correct?'✓ ĐÚNG':'✕ SAI (Flush)'}</td>
                 <td>${h.nextLabel}</td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>
     `;
+  }
+
+  function wireBranchMiniControls(container, total, st, rerender) {
+    if (!container || !total) return;
+    const stopPlay = () => {
+      if (st.bpPlayTimer) { clearInterval(st.bpPlayTimer); st.bpPlayTimer = null; }
+    };
+    container.querySelector('[data-bp-first]')?.addEventListener('click', () => { stopPlay(); st.bpStep = 0; rerender(); });
+    container.querySelector('[data-bp-prev]')?.addEventListener('click', () => { stopPlay(); st.bpStep = Math.max(0, (st.bpStep || 0) - 1); rerender(); });
+    container.querySelector('[data-bp-next]')?.addEventListener('click', () => { stopPlay(); st.bpStep = Math.min(total - 1, (st.bpStep || 0) + 1); rerender(); });
+    container.querySelector('[data-bp-last]')?.addEventListener('click', () => { stopPlay(); st.bpStep = total - 1; rerender(); });
+    container.querySelector('[data-bp-play]')?.addEventListener('click', () => {
+      if (st.bpPlayTimer) { stopPlay(); rerender(); return; }
+      if ((st.bpStep || 0) >= total - 1) st.bpStep = 0;
+      st.bpPlayTimer = setInterval(() => {
+        st.bpStep = (st.bpStep || 0) + 1;
+        if (st.bpStep >= total) {
+          st.bpStep = total - 1;
+          stopPlay();
+        }
+        rerender();
+      }, 1150);
+      rerender();
+    });
+    container.querySelectorAll('[data-bp-step]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        stopPlay();
+        st.bpStep = Number(tr.dataset.bpStep) || 0;
+        rerender();
+      });
+    });
+    const row = container.querySelector('tr.trace-row-active-hit, tr.trace-row-active-miss');
+    const wrap = row?.closest('.trace-scroll-wrap');
+    if (row && wrap) wrap.scrollTop = Math.max(0, row.offsetTop - wrap.clientHeight / 2 + row.offsetHeight / 2);
   }
 
   /* ========================================================================
@@ -1466,45 +1605,63 @@ add $t5, $t1, $t4`
 
     const state = {
       outcomes: 'T,T,T,T,N,T,T,T,T,N',
-      initState: 3
+      initState: 3,
+      bpStep: 0,
+      bpPlayTimer: null
+    };
+
+    const stopBpPlay = () => {
+      if (state.bpPlayTimer) { clearInterval(state.bpPlayTimer); state.bpPlayTimer = null; }
     };
 
     $('bp-outcomes-input').value = state.outcomes;
 
     $('bp-run-btn')?.addEventListener('click', () => {
+      stopBpPlay();
       state.outcomes = $('bp-outcomes-input').value;
       state.initState = Number($('bp-init-state').value) || 0;
+      state.bpStep = 0;
       render();
     });
 
     $('bp-add-t')?.addEventListener('click', () => {
+      stopBpPlay();
       state.outcomes = state.outcomes ? state.outcomes + ',T' : 'T';
       $('bp-outcomes-input').value = state.outcomes;
+      state.bpStep = state.outcomes.split(',').filter(Boolean).length - 1;
       render();
     });
     $('bp-add-n')?.addEventListener('click', () => {
+      stopBpPlay();
       state.outcomes = state.outcomes ? state.outcomes + ',N' : 'N';
       $('bp-outcomes-input').value = state.outcomes;
+      state.bpStep = state.outcomes.split(',').filter(Boolean).length - 1;
       render();
     });
     $('bp-clear')?.addEventListener('click', () => {
+      stopBpPlay();
       state.outcomes = '';
       $('bp-outcomes-input').value = '';
+      state.bpStep = 0;
       render();
     });
     $('bp-init-state')?.addEventListener('change', () => {
+      stopBpPlay();
       state.initState = Number($('bp-init-state').value) || 0;
+      state.bpStep = 0;
       render();
     });
 
     document.querySelectorAll('[data-bp-preset]').forEach(btn => {
       btn.addEventListener('click', () => {
+        stopBpPlay();
         state.outcomes = btn.dataset.bpPreset;
         if (btn.dataset.bpInit !== undefined) {
           state.initState = Number(btn.dataset.bpInit);
           if ($('bp-init-state')) $('bp-init-state').value = String(state.initState);
         }
         $('bp-outcomes-input').value = state.outcomes;
+        state.bpStep = 0;
         render();
       });
     });
@@ -1512,27 +1669,21 @@ add $t5, $t1, $t4`
     function render() {
       const bp2 = M.simulateBranchPredictor(state.outcomes, 2, state.initState);
       const bp1 = M.simulateBranchPredictor(state.outcomes, 1, state.initState >= 2 ? 1 : 0);
+      const total = bp2.history.length;
+      state.bpStep = Math.max(0, Math.min(Math.max(0, total - 1), state.bpStep || 0));
+      const curH = bp2.history[state.bpStep];
 
-      const states = [
-        { id: 0, code: '00', name: 'Strongly Not Taken', pred: 'Đoán: KHÔNG nhảy (N)' },
-        { id: 1, code: '01', name: 'Weakly Not Taken', pred: 'Đoán: KHÔNG nhảy (N)' },
-        { id: 2, code: '10', name: 'Weakly Taken', pred: 'Đoán: NHẢY (T)' },
-        { id: 3, code: '11', name: 'Strongly Taken', pred: 'Đoán: NHẢY (T)' }
-      ];
+      $('bp-fsm-display').innerHTML = buildBranchFSMHTML(
+        curH ? curH.nextState : state.initState,
+        curH ? curH.prevState : null
+      );
 
-      $('bp-fsm-display').innerHTML = `
-        <div class="fsm-grid">
-          ${states.map(s => `
-            <div class="fsm-state ${bp2.finalState === s.id ? 'active-state' : ''}">
-              <div class="badge ${s.id >= 2 ? 'badge-emerald' : 'badge-rose'}">${s.code}</div>
-              <div class="fw-700 mt-2" style="font-size:12.5px">${s.name}</div>
-              <div class="text-muted text-sm mt-2">${s.pred}</div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-
-      $('bp-table-wrap').innerHTML = renderBranchMiniHTML(bp2, bp1, state.outcomes || '(Trống)');
+      $('bp-table-wrap').innerHTML = renderBranchMiniHTML(bp2, bp1, state.outcomes || '(Trống)', {
+        stepIdx: state.bpStep,
+        showFSM: false,
+        isPlaying: !!state.bpPlayTimer
+      });
+      wireBranchMiniControls($('bp-table-wrap'), total, state, render);
 
       const initLabels2 = ['00 (Strongly Not Taken)', '01 (Weakly Not Taken)', '10 (Weakly Taken)', '11 (Strongly Taken)'];
       const misses2 = bp2.history.filter(h => !h.correct).map(h => `Bước #${h.step} (đoán \`${h.predicted}\`, thực tế \`${h.actual}\` → sang \`${h.nextLabel.slice(0, 2)}\`)`);

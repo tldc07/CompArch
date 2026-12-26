@@ -285,6 +285,12 @@
       freqGHz: 1, baseCPI: 2.0, lsRatioPct: 36,
       iMissPct: 2.0, dMissPct: 4.0, mainMemNs: 100,
       useL2: false, l2HitNs: 0, l2GlobalMissPct: 0, l2IsLocalRate: false
+    },
+    mock_gemini_l2: {
+      name: 'Đề thi thử #2 (Câu 28): CPI=1.0, L1 Miss 5% (10 CC), L2 Local 20% (100 CC)',
+      freqGHz: 1, baseCPI: 1.0, lsRatioPct: 0,
+      iMissPct: 5.0, dMissPct: 0, mainMemNs: 100,
+      useL2: true, l2HitNs: 10, l2GlobalMissPct: 20, l2IsLocalRate: true
     }
   };
 

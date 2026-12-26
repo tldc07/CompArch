@@ -3141,3 +3141,184 @@ body.rex-open {
   resize: vertical;
   font-size: 12.5px;
 }
+
+/* ==========================================================================
+   Step-by-Step Interactive Trace Controls & Live Snapshots
+   (Cache Trace, Virtual Memory Frames, Shift-Add/Div HW, Branch FSM)
+   ========================================================================== */
+.step-trace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 10px 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+.step-trace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.step-trace-callout {
+  padding: 9px 12px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--cyan);
+  background: var(--cyan-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.step-trace-callout.is-hit {
+  border-left-color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.step-trace-callout.is-miss {
+  border-left-color: var(--rose);
+  background: var(--rose-dim);
+}
+.trace-clickable-table tbody tr {
+  cursor: pointer;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+.trace-clickable-table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+.trace-clickable-table tbody tr.trace-row-active {
+  background: var(--cyan-dim) !important;
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.trace-clickable-table tbody tr.trace-row-active-hit {
+  background: var(--emerald-dim) !important;
+  outline: 2px solid var(--emerald);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.trace-clickable-table tbody tr.trace-row-active-miss {
+  background: var(--rose-dim) !important;
+  outline: 2px solid var(--rose);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.trace-clickable-table tbody tr.trace-row-future {
+  opacity: 0.48;
+}
+.cache-snapshot-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.cache-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+.cache-set-row.is-active-set {
+  border-color: var(--cyan);
+  background: var(--bg-elevated);
+}
+.cache-set-label {
+  min-width: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--cyan);
+  border-right: 1px solid var(--border);
+  padding-right: 8px;
+}
+.cache-ways-wrap {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+.cache-way-cell {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.38;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.cache-way-cell.is-empty {
+  opacity: 0.58;
+  border-style: dashed;
+}
+.cache-way-cell.cache-way-hit {
+  border-color: var(--emerald);
+  background: var(--emerald-dim);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+.cache-way-cell.cache-way-miss {
+  border-color: var(--rose);
+  background: var(--rose-dim);
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.18);
+}
+.cache-way-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.vm-frames-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.vm-frame-box {
+  padding: 10px 8px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  background: var(--bg-input);
+  text-align: center;
+  font-family: var(--font-mono);
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.vm-frame-box.is-empty {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.vm-frame-box.vm-frame-hit {
+  border-color: var(--emerald);
+  background: var(--emerald-dim);
+  transform: translateY(-2px);
+}
+.vm-frame-box.vm-frame-fault {
+  border-color: var(--rose);
+  background: var(--rose-dim);
+  transform: translateY(-2px);
+}
+.vm-frame-title {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.vm-frame-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 2px 0;
+}
+.fsm-state.prev-state {
+  border-style: dashed;
+  border-color: var(--amber);
+}

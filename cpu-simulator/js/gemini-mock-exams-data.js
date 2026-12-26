@@ -71,7 +71,7 @@
       choices: ['0x12 và 0x78', '0x78 và 0x12', '0x56 và 0x34', '0x78 và 0x56'],
       correct: 1,
       explanation: 'Theo **Little-Endian**, byte trọng số thấp nhất (**LSB = `0x78`**) nằm ở địa chỉ thấp nhất `0x10010000`, còn byte cao nhất (**MSB = `0x12`**) nằm ở địa chỉ cao nhất `0x10010003`.\n\n*(Đề thi thử #1 do Gemini biên soạn.)*',
-      simConfig: { mode: 'endian', wordHex: '0x12345678', baseAddr: '0x10010000', modeEndian: 'little' }
+      simConfig: { mode: 'endian', wordHex: '0x12345678', baseAddr: '0x10010000', endian: 'little', wordEndian: 'little', op: 'lw', offset: 0 }
     },
     {
       id: 'm1-q05', examSet: 'mock_gemini_1', topic: 'isa', lo: 'L.O.2',
@@ -86,7 +86,7 @@
       ],
       correct: 1,
       explanation: 'Byte `0x9A = 1001 1010₂` có bit dấu bằng `1`. Lệnh `lb` mở rộng dấu (**Sign-Extend**) nên chèn toàn bit `1` thành **`0xFFFFFF9A`**, còn `lbu` mở rộng số 0 (**Zero-Extend**) thành **`0x0000009A`**.\n\n*(Đề thi thử #1 do Gemini biên soạn.)*',
-      simConfig: { mode: 'endian', wordHex: '0x0000009A', baseAddr: '0x10010000', modeEndian: 'little' }
+      simConfig: { mode: 'endian', wordHex: '0x0000009A', baseAddr: '0x10010000', endian: 'little', wordEndian: 'little', op: 'lb', offset: 0 }
     },
     {
       id: 'm1-q06', examSet: 'mock_gemini_1', topic: 'isa', lo: 'L.O.2',
@@ -96,7 +96,7 @@
       choices: ['`$t0`', '`$v0`', '`$ra`', '`$zero`'],
       correct: 2,
       explanation: 'Lệnh `jal` luôn ghi đè địa chỉ trả về mới (`PC + 4`) vào thanh ghi **`$ra` (`$31`)**. Nếu hàm hiện tại không đẩy `$ra` cũ lên Stack trước khi gọi `jal`, nó sẽ mất vĩnh viễn địa chỉ quay về hàm cha!\n\n*(Đề thi thử #1 do Gemini biên soạn.)*',
-      simConfig: { mode: 'stack', modeStack: 'fact' }
+      simConfig: { mode: 'stack', step: 0 }
     },
     {
       id: 'm1-q07', examSet: 'mock_gemini_1', topic: 'isa', lo: 'L.O.2',
@@ -111,7 +111,7 @@
       ],
       correct: 1,
       explanation: 'Mỗi số `int` chiếm 4 byte nên độ lệch byte là `4 × k`, tính nhanh bằng **`sll $t2, $t0, 2`**, sau đó cộng địa chỉ gốc `$s0` rồi mới `lw $t1, 0($t2)`.\n\n*(Đề thi thử #1 do Gemini biên soạn.)*',
-      simConfig: { mode: 'endian', wordHex: '0x0000002A', baseAddr: '0x10010000', modeEndian: 'little' }
+      simConfig: { mode: 'endian', wordHex: '0x0000002A', baseAddr: '0x10010000', endian: 'little', wordEndian: 'little', op: 'lw', offset: 0 }
     },
     {
       id: 'm1-q08', examSet: 'mock_gemini_1', topic: 'decoder', lo: 'L.O.2',
@@ -171,7 +171,7 @@
       choices: ['`0xC1950000`', '`0x41950000`', '`0xC1940000`', '`0xC1850000`'],
       correct: 0,
       explanation: '• Dấu âm ⇒ `S = 1`.\n• $18.625_{10} = 10010.101_2 = 1.0010101_2 \\times 2^4$.\n• `Exp = 4 + 127 = 131 = 10000011₂`; `Frac = 0010101 0000...`.\n• Ghép 32 bit: `1 10000011 00101010000000000000000₂ =` **`0xC1950000`**.\n\n*(Đề thi thử #1 do Gemini biên soạn.)*',
-      simConfig: { mode: 'ieee754', value: '-18.625' }
+      simConfig: { mode: 'ieee754', decimal: -18.625, precision: 32 }
     },
     {
       id: 'm1-q13', examSet: 'mock_gemini_1', topic: 'ieee754', lo: 'L.O.2',
@@ -445,7 +445,7 @@
       ],
       correct: 0,
       explanation: '• **Big-Endian** đặt byte ở địa chỉ nhỏ nhất (`0xAA`) làm MSB ⇒ **`0xAABBCCDD`**.\n• **Little-Endian** đặt byte ở địa chỉ nhỏ nhất (`0xAA`) làm LSB ⇒ **`0xDDCCBBAA`**.\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'endian', wordHex: '0xAABBCCDD', baseAddr: '0x1000', modeEndian: 'big' }
+      simConfig: { mode: 'endian', wordHex: '0xAABBCCDD', baseAddr: '0x1000', endian: 'big', wordEndian: 'big', op: 'lw', offset: 0 }
     },
     {
       id: 'm2-q05', examSet: 'mock_gemini_2', topic: 'isa', lo: 'L.O.2',
@@ -455,17 +455,17 @@
       choices: ['`0x10010000`', '`0x10010002`', '`0x10010003`', '`0x10010008`'],
       correct: 1,
       explanation: '`lh` đòi hỏi địa chỉ chia hết cho 2 (bit cuối = 0), còn `lw` đòi hỏi chia hết cho 4 (2 bit cuối = `00`). Địa chỉ **`0x10010002`** chia hết cho 2 nhưng không chia hết cho 4!\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'endian', wordHex: '0x12345678', baseAddr: '0x10010000', modeEndian: 'little' }
+      simConfig: { mode: 'endian', wordHex: '0x12345678', baseAddr: '0x10010000', endian: 'little', wordEndian: 'little', op: 'lh', offset: 2 }
     },
     {
       id: 'm2-q06', examSet: 'mock_gemini_2', topic: 'isa', lo: 'L.O.2',
       source: S2,
       title: 'Thay đổi của con trỏ Stack $sp khi gọi đệ quy 3 cấp',
       prompt: 'Một hàm đệ quy MIPS dành **12 byte** khung Stack ở đầu hàm (`addi $sp, $sp, -12`) để lưu `$ra`, `$a0`, `$s0`. Nếu `$sp` ban đầu bằng `0x7FFFF000` và hàm tự gọi đệ quy sâu **3 lần liên tiếp** (chưa `jr $ra`), giá trị `$sp` tại tầng sâu nhất là:',
-      choices: ['`0x7FFFF024`', '`0x7FFFEFD C` (`0x7FFFEFDC`)', '`0x7FFFEFF4`', '`0x7FFFEFD0`'],
+      choices: ['`0x7FFFF024`', '`0x7FFFEFDC`', '`0x7FFFEFF4`', '`0x7FFFEFD0`'],
       correct: 1,
       explanation: 'Stack MIPS mọc xuống địa chỉ thấp! 3 lần trừ 12 byte $= 36\\text{ byte} = \\text{0x24}$ ⇒ `0x7FFFF000 - 0x24 =` **`0x7FFFEFDC`**.\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'stack', modeStack: 'fact' }
+      simConfig: { mode: 'stack', step: 1 }
     },
     {
       id: 'm2-q07', examSet: 'mock_gemini_2', topic: 'isa', lo: 'L.O.2',
@@ -480,7 +480,7 @@
       ],
       correct: 1,
       explanation: 'Nhóm `$s0..$s7` là **Callee-Saved (Saved Registers)**: hàm con nếu đụng tới chúng bắt buộc phải lưu vào Stack ở prologue và khôi phục ở epilogue để hàm gọi yên tâm giá trị `$s` được bảo toàn!\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'stack', modeStack: 'leaf' }
+      simConfig: { mode: 'stack', step: 0 }
     },
     {
       id: 'm2-q08', examSet: 'mock_gemini_2', topic: 'decoder', lo: 'L.O.2',
@@ -540,7 +540,7 @@
       choices: ['`0x3EC00000`', '`0xBEC00000`', '`0xBF400000`', '`0xBE400000`'],
       correct: 1,
       explanation: '• $0.375 = \\frac{3}{8} = 0.011_2 = 1.1_2 \\times 2^{-2}$.\n• `S = 1`, `Exp = -2 + 127 = 125 = 01111101₂`, `Frac = 1000...`.\n• Ghép 32 bit: `1 01111101 1000000...₂ = 1011 1110 1100 0000 ... =` **`0xBEC00000`**.\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'ieee754', value: '-0.375' }
+      simConfig: { mode: 'ieee754', decimal: -0.375, precision: 32 }
     },
     {
       id: 'm2-q13', examSet: 'mock_gemini_2', topic: 'ieee754', lo: 'L.O.2',
@@ -760,7 +760,7 @@
       choices: ['2.50', '3.50', '21.50', '2.00'],
       correct: 0,
       explanation: 'Vì `20%` là **Local Miss Rate** nên **Global Miss Rate L2** $= 0.05 \\times 0.20 = 0.01$ (1%).\n$CPI_{\\text{total}} = 1.0 + 0.05 \\times 10 + 0.01 \\times 100 = 1.0 + 0.5 + 1.0 =$ **`2.50`**! (Rất dễ sập bẫy cộng thẳng `0.20 × 100 = 20`!)\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'cache-perf', preset: 'exam151_l2' }
+      simConfig: { mode: 'cache-perf', preset: 'mock_gemini_l2' }
     },
     {
       id: 'm2-q29', examSet: 'mock_gemini_2', topic: 'cache', lo: 'L.O.4',
@@ -770,7 +770,7 @@
       choices: ['`CS1`', '`CS2`', '`CS3`', 'Không chip nào (ngoài dải địa chỉ)'],
       correct: 1,
       explanation: 'Vì $8192 \\le 15128 \\le 16383$, địa chỉ `15128` rơi trọn vào vùng của chip **`CS2`** (`8 KiB .. 16 KiB - 1`).\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'chip-select', addr: '15128', preset: 'exam151_overlap' }
+      simConfig: { mode: 'cs-decoder', csAddr: '15128', csPreset: 'exam151_overlap' }
     },
     {
       id: 'm2-q30', examSet: 'mock_gemini_2', topic: 'cache', lo: 'L.O.4',
@@ -785,7 +785,7 @@
       ],
       correct: 1,
       explanation: 'Với 4 Memory Banks: $\\text{Bank} = 103 \\bmod 4 =$ **`3`**, và $\\text{Offset} = \\lfloor 103 / 4 \\rfloor =$ **`25`** (vì $25 \\times 4 + 3 = 103$).\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
-      simConfig: { mode: 'banks', addr: '103', busWidth: 32 }
+      simConfig: { mode: 'banks', bankAddr: '103', busBits: 32 }
     }
   ];
 
