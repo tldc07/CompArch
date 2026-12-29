@@ -65,7 +65,7 @@ flowchart TB
     subgraph L2["LAYER 2: DOMAIN PLUGIN (Thay thế ~30% theo từng môn học)"]
         ENG["Pure Simulation Engines<br/>(MIPSCore · Cache · ISA · ArithPerf)"]
         RND["Visual Renderers<br/>(Datapath SVG · Pipeline Gantt · Lab UIs)"]
-        DAT["Course Datasets<br/>(191 Exam Qs · 45 Lecture Steps · 18 Tips · 18 MIPS Labs · 27 Challenges · 71 Ref Items)"]
+        DAT["Course Datasets<br/>(266 Exam Qs · 45 Lecture Steps · 18 Tips · 18 MIPS Labs · 27 Challenges · 71 Ref Items)"]
     end
 
     UI <--> BRG
@@ -105,7 +105,7 @@ Hệ thống tham chiếu gồm **28 tệp mã nguồn & tài liệu (~25.696 d�
 | `cpu-simulator/js/isa-memory-engine.js` | 241 | `window.ISAMemoryEngine` | `[DOMAIN]` | Engine Big/Little-Endian, căn lề byte (`lb/lbu/lh/lhu/lw/sb/sw`), mô phỏng Stack `$sp`/`jal`/`jr $ra`, tầm với Branch/Jump. |
 | `cpu-simulator/js/arithmetic-perf-engine.js` | 407 | `window.ArithmeticPerfEngine` | `[DOMAIN]` | Engine IEEE 754 (32/64-bit, NaN, `±∞`), tràn số bù 2, `mult/div` HI/LO, nhân dịch bit / chia phục hồi 4-bit, CPU Time & Amdahl. |
 | `cpu-simulator/js/exam-bank.js` | 835 | `window.ExamBank` | `[DOMAIN]` | Schema bộ đề + nhóm câu hỏi cốt lõi (Slide + Test 115 + Ôn tập) gắn `vizConfig` trực quan hóa tự động. |
-| `cpu-simulator/js/full-exams-data.js` | ~755 | *(nối vào `ExamBank`)* | `[DOMAIN]` | Đề cuối kỳ 201 CLC, 201, HK202, HK211, HK182/1922, 151/142, Slide & Chuyên sâu Mở rộng — kết hợp `exam-bank.js` & `gemini-mock-exams-data.js` thành **191 câu / 12 bộ đề** có đếm số câu động chính xác. |
+| `cpu-simulator/js/full-exams-data.js` | ~1,300 | *(nối vào `ExamBank`)* | `[DOMAIN]` | Đề cuối kỳ 201 CLC, 201, trọn bộ HK202 (29 câu), HK211 (32 câu), HK182/1922 (30 câu), 151/142, Slide & Chuyên sâu Mở rộng — kết hợp `exam-bank.js` & `gemini-mock-exams-data.js` thành **266 câu / 14 bộ đề** có đếm số câu động chính xác. |
 | `cpu-simulator/js/gemini-mock-exams-data.js` | ~815 | `window.GeminiMockExams` | `[DOMAIN]` | 2 Bộ Đề Thi Thử Cuối kỳ Mới (2×30 = 60 câu) có lời giải & `simConfig` đồng bộ. |
 | `cpu-simulator/js/real-exam-ui.js` | ~700 | `window.RealExamUI` | `[CORE]` | Phòng Thi thật CBT toàn màn hình (ẩn gợi ý/AI/widget, đếm ngược, chấm `/10`, phân tích chuyên đề) & Kho Câu Gắn Cờ (`ExamFlags`). |
 | `cpu-simulator/js/progress-tree-ui.js` | ~380 | `window.ProgressTreeUI` | `[CORE]` | Cây Tiến độ Học tập SVG (2 thanh Cơ bản 40/30/20/10 & Nâng cao 80/20). |

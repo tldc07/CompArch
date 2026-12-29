@@ -3,7 +3,7 @@
 > **Phòng thí nghiệm mô phỏng trực quan tương tác + Ngân hàng đề thi + Gia sư Gemini AI** cho môn **Kiến trúc Máy tính (Computer Architecture — ĐH Bách Khoa TP.HCM / HCMUT CO2007 & CO2008)**, đi kèm trọn bộ slide bài giảng, giáo trình, bài ôn tập và đề thi cuối kỳ.
 
 - **Zero-Build & Zero-Backend:** 100% HTML5 / CSS3 / JavaScript thuần — mở trực tiếp bằng trình duyệt qua `file://` hoặc GitHub Pages, không cần cài đặt thư viện hay chạy server.
-- **Bao phủ toàn diện L.O.1 → L.O.4 (Chương 1 → Chương 6):** **Giảng đường Toàn màn hình 45 bước từ gốc tới ngọn + 18 Mẹo SVG tương tác + 18 bài Thực hành MIPS-32 (90 testcases Run & Check tự động) + 27 Thử thách Nâng cao**, **9 phòng Lab mô phỏng sắp xếp chuẩn lộ trình Ch1 → Ch6 (đủ trace từng bước + sơ đồ SVG luồng phần cứng)**, **191 câu hỏi thi thật & đề thi thử (12 bộ đề gồm HK202, HK211, HK182/1922, 201 CLC, 201 Mã 2002, 151/142, Test 115, 2 Đề thi thử Gemini & Chuyên sâu Mở rộng)**, **Phòng Thi thật CBT toàn màn hình + Kho câu gắn cờ**, **Cây Tiến độ Học tập SVG**, **35 dạng bài tập hệ thống hóa**, **71 mục tra cứu lệnh MIPS-32**, **7 widget trang trí dễ thương kèm Quick Note "Tạm gác lại"**, và **Gia sư Gemini AI đồng bộ màn hình 2 chiều**.
+- **Bao phủ toàn diện L.O.1 → L.O.4 (Chương 1 → Chương 6):** **Giảng đường Toàn màn hình 45 bước từ gốc tới ngọn + 18 Mẹo SVG tương tác + 18 bài Thực hành MIPS-32 (90 testcases Run & Check tự động) + 27 Thử thách Nâng cao**, **9 phòng Lab mô phỏng sắp xếp chuẩn lộ trình Ch1 → Ch6 (đủ trace từng bước + sơ đồ SVG luồng phần cứng)**, **266 câu hỏi thi thật & đề thi thử (14 bộ đề gồm trọn bộ HK202, HK211, HK182/1922, 201 CLC, 201 Mã 2002, 151/142, Test 115, 2 Đề thi thử Gemini & Chuyên sâu Mở rộng)**, **Phòng Thi thật CBT toàn màn hình + Kho câu gắn cờ**, **Cây Tiến độ Học tập SVG**, **35 dạng bài tập hệ thống hóa**, **71 mục tra cứu lệnh MIPS-32**, **7 widget trang trí dễ thương kèm Quick Note "Tạm gác lại"**, và **Gia sư Gemini AI đồng bộ màn hình 2 chiều**.
 
 ---
 
@@ -21,7 +21,7 @@ Tải (hoặc `git clone`) repository về máy rồi mở trực tiếp một t
 | [`cpu-simulator/cache-memory.html`](cpu-simulator/cache-memory.html) | Mở thẳng **Chương 5–6:** Cache, AMAT, Virtual Memory, Chip Select & Memory Banks |
 | [`cpu-simulator/isa-memory.html`](cpu-simulator/isa-memory.html) | Mở thẳng **Chương 2:** Bộ nhớ từng Byte (Big/Little-Endian), Alignment & Stack `$sp` |
 | [`cpu-simulator/arithmetic-perf.html`](cpu-simulator/arithmetic-perf.html) | Mở thẳng **Chương 1 & 3:** IEEE 754, Tràn số bù 2, Nhân/Chia phần cứng, Hiệu suất & Amdahl |
-| [`cpu-simulator/exam-practice.html`](cpu-simulator/exam-practice.html) | Mở thẳng **Tab 2:** Ngân hàng 191 câu Đề thi HCMUT & Thi thử CBT kèm mô phỏng song song |
+| [`cpu-simulator/exam-practice.html`](cpu-simulator/exam-practice.html) | Mở thẳng **Tab 2:** Ngân hàng 266 câu Đề thi HCMUT & Thi thử CBT kèm mô phỏng song song |
 | [`cpu-simulator/gemini-tutor.html`](cpu-simulator/gemini-tutor.html) | Mở thẳng **Tab 3:** Gia sư Gemini AI kèm cửa sổ mô phỏng đồng bộ & Sổ tay bên phải |
 
 ---
@@ -84,9 +84,9 @@ Cả 9 phòng Lab được sắp xếp **liền mạch theo thứ tự học t�
 
 ---
 
-### 3. Tab 2 — Ngân hàng 191 Câu hỏi Đề thi, Phòng Thi thật CBT & Kho Câu gắn cờ
+### 3. Tab 2 — Ngân hàng 266 Câu hỏi Đề thi, Phòng Thi thật CBT & Kho Câu gắn cờ
 
-- Tập hợp **191 câu hỏi (12 bộ đề, hiển thị đúng số câu thực tế trên dropdown)** bao gồm **109 câu đề thi & slide thật HCMUT** (Slide Ch1–5, Practice Test 115, Đề 201 CLC, Đề 201 Mã 2002, Đề HK202, Đề HK211, Đề HK182/1922, Đề 151/142, Đề Anh Tuấn, Đáp án Ch6), **22 câu Chuyên sâu Mở rộng** (Branch, VM/TLB/Belady/OPT, Booth, IEEE 754 Add/Sub, Write-Allocate, Chip Select, Banks, I/O Polling/Interrupt/DMA/MMIO, RAID, Multicore/Cache Coherence/SIMD, Exception EPC/Cause), cộng thêm **2 Bộ Đề Thi Thử Cuối kỳ Mới (60 câu = 2×30) do Gemini biên soạn & kiểm chứng bằng Engine**.
+- Tập hợp **266 câu hỏi (14 bộ đề, hiển thị đúng số câu thực tế trên dropdown)** bao gồm **184 câu đề thi & slide thật HCMUT** (trọn bộ 29 câu Đề HK202, 32 câu Đề HK211, 30 câu Đề HK182/1922, cùng Slide Ch1–5, Practice Test 115, Đề 201 CLC, Đề 201 Mã 2002, Đề 151/142, Đề Anh Tuấn, Đáp án Ch6), **22 câu Chuyên sâu Mở rộng** (Branch, VM/TLB/Belady/OPT, Booth, IEEE 754 Add/Sub, Write-Allocate, Chip Select, Banks, I/O Polling/Interrupt/DMA/MMIO, RAID, Multicore/Cache Coherence/SIMD, Exception EPC/Cause), cộng thêm **2 Bộ Đề Thi Thử Cuối kỳ Mới (60 câu = 2×30) do Gemini biên soạn & kiểm chứng bằng Engine**.
 - **⏱ Phòng Thi thật Toàn màn hình CBT (`#real-exam-overlay`):**
   - Mở từ nút `⏱ Thi thử` trên thanh tiêu đề hoặc `⏱ Thi thật CBT` ở Tab 2 — mô phỏng nghiêm túc phòng thi BKEL/CBT (**ẩn hoàn toàn tên câu, chủ đề, gợi ý, mô phỏng & AI trong lúc thi**).
   - Đếm ngược thời gian, màn che **⏸ Tạm dừng**, bản đồ câu hỏi tương tác, gắn cờ xem lại, tự động lưu bài làm dở (`localStorage`), tự nộp khi `00:00`, chấm thang **`/10`**, biểu đồ **Độ chính xác theo từng Chuyên đề**, và chữa đề chi tiết có nút `🔬 Xem mô phỏng` + `🚩 Lưu câu sai vào Kho`.

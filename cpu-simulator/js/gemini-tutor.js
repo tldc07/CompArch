@@ -286,7 +286,7 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
     return [
       { type: 'theory', subTab: 'single-cycle', label: '⚡ Mô phỏng Single-Cycle CPU', reason: 'Ôn nền tảng 5 bước thực thi lệnh MIPS' },
       { type: 'mips-ref', query: '', label: '📋 Bảng Tra cứu Lệnh MIPS', reason: 'Tra nhanh tập lệnh, thanh ghi & opcode' },
-      { type: 'exam', examTopic: 'all', label: '📝 Ngân hàng 191 câu Đề thi (Tab 2)', reason: 'Luyện đề cuối kỳ kèm mô phỏng trực quan' }
+      { type: 'exam', examTopic: 'all', label: '📝 Ngân hàng 266 câu Đề thi (Tab 2)', reason: 'Luyện đề cuối kỳ kèm mô phỏng trực quan' }
     ];
   }
 
@@ -424,8 +424,8 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
             continue;
           }
         }
-        // Named commands
-        const cmdMatch = tex.slice(i).match(/^\\([a-zA-Z]+|[^a-zA-Z\s])/);
+        // Named commands (including escaped space "\ ")
+        const cmdMatch = tex.slice(i).match(/^\\([a-zA-Z]+|[^a-zA-Z\n])/);
         if (cmdMatch) {
           const full = cmdMatch[0];
           if (full in LATEX_SYMBOLS) {

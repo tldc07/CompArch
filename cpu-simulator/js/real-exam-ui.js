@@ -182,6 +182,33 @@
         questions: bySet('curated')
       },
       {
+        id: 'exam_202',
+        group: 'official',
+        name: '📄 Đề cuối kỳ HK202 (Thiếu Q14 bản gốc)',
+        badge: 'Đề thi thật',
+        durationMin: 60,
+        description: 'Trọn bộ 29 câu đề thi cuối kỳ HK202 (đủ đề thật, thiếu Q14 bản chụp gốc): Cache Direct/Fully/4-way, RAM 32M×8, 74139 Aliasing A16, L1+L2 CPI, Critical Path & Pipeline.',
+        questions: bySet('exam_202')
+      },
+      {
+        id: 'exam_211',
+        group: 'official',
+        name: '📄 Đề cuối kỳ HK211 (Full)',
+        badge: 'Đề thi thật',
+        durationMin: 60,
+        description: 'Trọn bộ 32 câu đề thi cuối kỳ HK211: Amdahl/CPI, vòng lặp MIPS, bẫy xori Zero-Extend, IEEE-754 Double NaN, Pipeline so sánh ID, Cache 2048×16B & AMAT.',
+        questions: bySet('exam_211')
+      },
+      {
+        id: 'exam_182',
+        group: 'official',
+        name: '📄 Đề cuối kỳ HK182 – Đề 1922 (Full)',
+        badge: 'Đề thi thật',
+        durationMin: 60,
+        description: 'Trọn bộ 30 câu đề thi cuối kỳ HK182 (Đề 1922): Single/Multi-Cycle Critical Path, Pipeline Forwarding Mux (ForwardA/B), 74139+7408 Chip Select, L1+L2 CPI & Cache 4-way 16KB.',
+        questions: bySet('exam_182')
+      },
+      {
         id: 'exam_201_clc',
         group: 'official',
         name: '📄 Đề cuối kỳ 201 CLC (Code 201F01)',
