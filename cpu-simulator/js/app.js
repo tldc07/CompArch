@@ -2023,6 +2023,73 @@ add $t5, $t1, $t4`
     }
 
     // Populate Exam Set selector with exact live question counts
+    const HIDE_TITLES_KEY = 'hcmut_cpu_sim_hide_titles_v1';
+    let hideAllTitles = false;
+    try { hideAllTitles = localStorage.getItem(HIDE_TITLES_KEY) === '1'; } catch {}
+    const revealedTitleIds = new Set();
+    const hiddenTitleIds = new Set();
+
+    function saveHideTitlesPref() {
+      try { localStorage.setItem(HIDE_TITLES_KEY, hideAllTitles ? '1' : '0'); } catch {}
+    }
+    function isTitleHidden(qid) {
+      return hideAllTitles ? !revealedTitleIds.has(qid) : hiddenTitleIds.has(qid);
+    }
+
+    // Inject global 1-click "Ẩn/Hiện tất cả tựa" button beside #exam-reset-btn
+    const resetBtnEl = $('exam-reset-btn');
+    let toggleAllTitlesBtn = $('exam-toggle-titles-btn');
+    if (resetBtnEl && resetBtnEl.parentElement && !toggleAllTitlesBtn) {
+      resetBtnEl.parentElement.classList.add('flex-wrap');
+      toggleAllTitlesBtn = document.createElement('button');
+      toggleAllTitlesBtn.type = 'button';
+      toggleAllTitlesBtn.id = 'exam-toggle-titles-btn';
+      toggleAllTitlesBtn.className = 'btn btn-sm';
+      resetBtnEl.parentElement.insertBefore(toggleAllTitlesBtn, resetBtnEl);
+    }
+
+    function syncToggleAllTitlesBtn() {
+      if (!toggleAllTitlesBtn) return;
+      const someHidden = hideAllTitles || hiddenTitleIds.size > 0;
+      if (hideAllTitles) {
+        const peeked = revealedTitleIds.size;
+        toggleAllTitlesBtn.textContent = peeked > 0
+          ? `👁 Hiện tất cả tựa (đang mở ${peeked})`
+          : '👁 Hiện tất cả tựa';
+        toggleAllTitlesBtn.title = 'Bấm 1 lần để hiện lại toàn bộ tựa câu hỏi';
+        toggleAllTitlesBtn.classList.add('btn-emerald');
+        toggleAllTitlesBtn.classList.remove('btn-amber');
+      } else if (someHidden) {
+        toggleAllTitlesBtn.textContent = `👁 Hiện tất cả tựa (đang ẩn ${hiddenTitleIds.size})`;
+        toggleAllTitlesBtn.title = 'Bấm 1 lần để mở lại tất cả tựa câu hỏi đang ẩn';
+        toggleAllTitlesBtn.classList.add('btn-emerald');
+        toggleAllTitlesBtn.classList.remove('btn-amber');
+      } else {
+        toggleAllTitlesBtn.textContent = '🙈 Ẩn tất cả tựa';
+        toggleAllTitlesBtn.title = 'Ẩn toàn bộ tựa câu hỏi để tránh lộ gợi ý cách giải';
+        toggleAllTitlesBtn.classList.remove('btn-emerald');
+      }
+    }
+
+    toggleAllTitlesBtn?.addEventListener('click', () => {
+      if (hideAllTitles || hiddenTitleIds.size > 0) {
+        // 1-click reveal ALL titles
+        hideAllTitles = false;
+        hiddenTitleIds.clear();
+        revealedTitleIds.clear();
+      } else {
+        // 1-click hide ALL titles
+        hideAllTitles = true;
+        hiddenTitleIds.clear();
+        revealedTitleIds.clear();
+      }
+      saveHideTitlesPref();
+      syncToggleAllTitlesBtn();
+      renderList();
+      renderQuestion();
+    });
+    syncToggleAllTitlesBtn();
+
     const setSel = $('exam-set-select');
     if (setSel && Array.isArray(EB.EXAM_SETS)) {
       setSel.innerHTML = EB.EXAM_SETS.map(s => {
@@ -2095,7 +2162,9 @@ add $t5, $t1, $t4`
                 ${chosen !== undefined ? (chosen === q.correct ? '<span class="badge badge-emerald">✓ Đúng</span>' : '<span class="badge badge-rose">✕ Sai</span>') : ''}
               </div>
             </div>
-            <div class="fw-700" style="font-size:13px">${i+1}. ${esc(q.title)}</div>
+            <div class="fw-700" style="font-size:13px">${isTitleHidden(q.id)
+              ? `${i+1}. <span class="exam-list-hidden-title">Tựa câu hỏi đang ẩn</span>`
+              : `${i+1}. ${esc(q.title)}`}</div>
           </div>`;
       }).join('');
 
@@ -2148,7 +2217,17 @@ add $t5, $t1, $t4`
             <button class="btn btn-sm btn-emerald" id="exam-sync-viz-btn">🔄 Đồng bộ lại mô phỏng bên phải</button>
           </div>
         </div>
-        <h3 style="font-size:15.5px;margin-bottom:10px">${esc(q.title)}</h3>
+        ${isTitleHidden(q.id) ? `
+          <div class="exam-title-hidden-bar">
+            <span>🙈 <em>Tựa câu hỏi đã ẩn để tránh gợi ý cách giải</em></span>
+            <button type="button" class="btn btn-sm" id="exam-toggle-this-title-btn">👁 Hiện tựa câu này</button>
+          </div>
+        ` : `
+          <div class="exam-title-shown-row">
+            <h3 style="font-size:15.5px;margin:0;flex:1 1 200px;min-width:0">${esc(q.title)}</h3>
+            <button type="button" class="btn btn-sm" id="exam-toggle-this-title-btn" title="Ẩn tựa câu này để không lộ gợi ý">🙈 Ẩn tựa</button>
+          </div>
+        `}
         <div style="margin-bottom:12px;line-height:1.65">${GT.formatMarkdown(q.prompt)}</div>
         <div>
           ${q.choices.map((ch, idx) => {
@@ -2191,6 +2270,19 @@ add $t5, $t1, $t4`
       $('exam-next-btn')?.addEventListener('click', () => navigateQuestion(1));
       $('exam-prev-top-btn')?.addEventListener('click', () => navigateQuestion(-1));
       $('exam-next-top-btn')?.addEventListener('click', () => navigateQuestion(1));
+
+      $('exam-toggle-this-title-btn')?.addEventListener('click', () => {
+        if (hideAllTitles) {
+          if (revealedTitleIds.has(q.id)) revealedTitleIds.delete(q.id);
+          else revealedTitleIds.add(q.id);
+        } else {
+          if (hiddenTitleIds.has(q.id)) hiddenTitleIds.delete(q.id);
+          else hiddenTitleIds.add(q.id);
+        }
+        syncToggleAllTitlesBtn();
+        renderList();
+        renderQuestion();
+      });
 
       $('exam-sync-viz-btn')?.addEventListener('click', () => {
         if (sideViz && q.simConfig) sideViz.loadConfig({ ...q.simConfig, title: 'Mô phỏng: ' + q.source });
@@ -2240,8 +2332,11 @@ add $t5, $t1, $t4`
         : `Đã chọn đáp án ${letters[chosen]} (${isRight ? 'ĐÚNG' : 'SAI'}).`;
       const refAnswer = `[ĐÁP ÁN & LỜI GIẢI CHUẨN — CHỈ DÙNG ĐỂ CHẤM/ĐỐI CHIẾU, KHÔNG LỘ NẾU NGƯỜI DÙNG MỚI XIN GỢI Ý]\nĐáp án đúng: ${letters[q.correct]} (${(q.choices && q.choices[q.correct]) || ''})\nGiải thích: ${q.explanation || ''}`;
       const filterDesc = `Bộ đề: ${currentSet} | Chủ đề: ${currentFilter}${searchQuery ? ` | Từ khóa: "${searchQuery}"` : ''} | Vị trí: Câu ${pos > 0 ? pos : '?'}/${filtered.length}`;
+      const hideInBadge = isTitleHidden(q.id) && chosen === undefined;
       return {
-        badge: `Câu ${pos > 0 ? pos : '?'}/${filtered.length} · ${q.source} — ${shortTitle}`,
+        badge: hideInBadge
+          ? `Câu ${pos > 0 ? pos : '?'}/${filtered.length} · ${q.source}`
+          : `Câu ${pos > 0 ? pos : '?'}/${filtered.length} · ${q.source} — ${shortTitle}`,
         summary: [
           `[CÂU HỎI ĐỀ THI ĐANG MỞ — Tab 2: Đề thi & Slide]`,
           filterDesc,
