@@ -32,32 +32,35 @@
       title: 'Tam giác CPU Time & Bảng Đổi nhanh GHz ↔ ps',
       tagline: 'Nhìn 1 lần thuộc trọn mối liên hệ IC · CPI · T_clk và tránh sai lệch 10³ khi đổi đơn vị.',
       renderSvg() {
-        return `<svg viewBox="0 0 600 220" width="600" height="220" role="img" aria-label="Tam giác CPU Time và bảng đổi đơn vị GHz sang ps">
-          ${box(14, 14, 286, 192, 'var(--bg-elevated)', 'var(--cyan)', 10)}
-          ${txt(157, 36, 'PHƯƠNG TRÌNH VÀNG HIỆU SUẤT', { fill: 'var(--cyan)', size: 11.5, weight: 800 })}
-          ${box(40, 50, 234, 42, 'var(--bg-card)', 'var(--emerald)', 8)}
-          ${txt(157, 75, 'CPU Time = IC × CPI × T_clk = (IC × CPI) / f', { fill: 'var(--emerald)', size: 10.5, mono: true, weight: 800 })}
-          ${box(28, 108, 82, 46, 'var(--bg-card)', 'var(--amber)', 7)}
-          ${txt(69, 127, 'IC', { fill: 'var(--amber)', size: 13, mono: true, weight: 800 })}
-          ${txt(69, 144, 'ISA + Compiler', { fill: 'var(--text-muted)', size: 9.2 })}
-          ${box(116, 108, 82, 46, 'var(--bg-card)', 'var(--violet)', 7)}
-          ${txt(157, 127, 'CPI', { fill: 'var(--violet)', size: 13, mono: true, weight: 800 })}
-          ${txt(157, 144, 'Vi kiến trúc', { fill: 'var(--text-muted)', size: 9.2 })}
-          ${box(204, 108, 82, 46, 'var(--bg-card)', 'var(--rose)', 7)}
-          ${txt(245, 127, 'T_clk (1/f)', { fill: 'var(--rose)', size: 11.5, mono: true, weight: 800 })}
-          ${txt(245, 144, 'Critical Path', { fill: 'var(--text-muted)', size: 9.2 })}
-          ${txt(157, 182, 'Speedup(A / B) = Time_B / Time_A = Perf_A / Perf_B', { fill: 'var(--text-primary)', size: 10.2, mono: true })}
+        return `<svg viewBox="0 0 640 236" width="640" height="236" role="img" aria-label="Tam giác CPU Time và bảng đổi đơn vị GHz sang ps">
+          ${box(12, 14, 314, 208, 'var(--bg-elevated)', 'var(--cyan)', 10)}
+          ${txt(169, 36, 'PHƯƠNG TRÌNH VÀNG HIỆU SUẤT', { fill: 'var(--cyan)', size: 11.2, weight: 800 })}
+          ${box(24, 48, 290, 48, 'var(--bg-card)', 'var(--emerald)', 8)}
+          ${txt(169, 68, 'CPU Time = IC × CPI × T_clk', { fill: 'var(--emerald)', size: 11, mono: true, weight: 800 })}
+          ${txt(169, 86, '= (IC × CPI) / f', { fill: 'var(--emerald)', size: 10.2, mono: true, weight: 700 })}
+          ${box(24, 110, 92, 50, 'var(--bg-card)', 'var(--amber)', 7)}
+          ${txt(70, 130, 'IC', { fill: 'var(--amber)', size: 13, mono: true, weight: 800 })}
+          ${txt(70, 148, 'ISA + Compiler', { fill: 'var(--text-muted)', size: 8.6 })}
+          ${box(123, 110, 92, 50, 'var(--bg-card)', 'var(--violet)', 7)}
+          ${txt(169, 130, 'CPI', { fill: 'var(--violet)', size: 13, mono: true, weight: 800 })}
+          ${txt(169, 148, 'Vi kiến trúc', { fill: 'var(--text-muted)', size: 8.8 })}
+          ${box(222, 110, 92, 50, 'var(--bg-card)', 'var(--rose)', 7)}
+          ${txt(268, 130, 'T_clk (1/f)', { fill: 'var(--rose)', size: 10.5, mono: true, weight: 800 })}
+          ${txt(268, 148, 'Critical Path', { fill: 'var(--text-muted)', size: 8.6 })}
+          ${txt(169, 184, 'Speedup(A / B) = Time_B / Time_A', { fill: 'var(--text-primary)', size: 9.8, mono: true })}
+          ${txt(169, 202, '= Perf_A / Perf_B  (nhanh hơn ⇒ > 1)', { fill: 'var(--text-muted)', size: 9.2, mono: true })}
 
-          ${box(314, 14, 272, 192, 'var(--bg-elevated)', 'var(--amber)', 10)}
-          ${txt(450, 36, 'ĐỔI NHANH f (GHz) ↔ T_clk (ps)', { fill: 'var(--amber)', size: 11.5, weight: 800 })}
-          ${txt(450, 58, 'T_clk (ps) = 1000 / f (GHz)', { fill: 'var(--emerald)', size: 12, mono: true, weight: 800 })}
-          ${box(330, 74, 240, 26, 'var(--bg-card)', 'var(--border)', 6)}
-          ${txt(450, 91, '1 GHz = 1000 ps = 1 ns', { size: 10.5, mono: true })}
-          ${box(330, 106, 240, 26, 'var(--bg-card)', 'var(--border)', 6)}
-          ${txt(450, 123, '2 GHz = 500 ps  ·  2.5 GHz = 400 ps', { size: 10.5, mono: true })}
-          ${box(330, 138, 240, 26, 'var(--bg-card)', 'var(--border)', 6)}
-          ${txt(450, 155, '4 GHz = 250 ps  ·  5 GHz = 200 ps', { size: 10.5, mono: true })}
-          ${txt(450, 188, 'Nhớ mẹo: 1 s = 10³ ms = 10⁶ µs = 10⁹ ns = 10¹² ps', { fill: 'var(--cyan)', size: 9.8, mono: true })}
+          ${box(338, 14, 290, 208, 'var(--bg-elevated)', 'var(--amber)', 10)}
+          ${txt(483, 36, 'ĐỔI NHANH f (GHz) ↔ T_clk (ps)', { fill: 'var(--amber)', size: 11.2, weight: 800 })}
+          ${txt(483, 58, 'T_clk (ps) = 1000 / f (GHz)', { fill: 'var(--emerald)', size: 11.5, mono: true, weight: 800 })}
+          ${box(354, 74, 258, 28, 'var(--bg-card)', 'var(--border)', 6)}
+          ${txt(483, 92, '1 GHz = 1000 ps = 1 ns', { size: 10.2, mono: true })}
+          ${box(354, 108, 258, 28, 'var(--bg-card)', 'var(--border)', 6)}
+          ${txt(483, 126, '2 GHz = 500 ps  ·  2.5 GHz = 400 ps', { size: 10.2, mono: true })}
+          ${box(354, 142, 258, 28, 'var(--bg-card)', 'var(--border)', 6)}
+          ${txt(483, 160, '4 GHz = 250 ps  ·  5 GHz = 200 ps', { size: 10.2, mono: true })}
+          ${txt(483, 190, '1 s = 10³ ms = 10⁶ µs = 10⁹ ns = 10¹² ps', { fill: 'var(--cyan)', size: 9.4, mono: true })}
+          ${txt(483, 207, '(Mỗi bậc cách nhau đúng 10³ lần)', { fill: 'var(--text-muted)', size: 8.8 })}
         </svg>`;
       },
       rules: [
@@ -122,19 +125,20 @@
         const bytes = isBig ? ['0x12', '0x34', '0x56', '0x78'] : ['0x78', '0x56', '0x34', '0x12'];
         const roles = isBig ? ['MSB (cao nhất)', 'Byte 2', 'Byte 1', 'LSB (thấp nhất)'] : ['LSB (thấp nhất)', 'Byte 1', 'Byte 2', 'MSB (cao nhất)'];
         const cols = isBig ? ['var(--rose)', 'var(--border)', 'var(--border)', 'var(--emerald)'] : ['var(--emerald)', 'var(--border)', 'var(--border)', 'var(--rose)'];
-        return `<svg viewBox="0 0 600 198" width="600" height="198" role="img" aria-label="Minh họa Little-Endian và Big-Endian">
-          ${txt(300, 22, `Thanh ghi 32-bit: 0x12345678  →  Chế độ: ${isBig ? 'BIG-ENDIAN (Đầu Lớn đứng trước)' : 'LITTLE-ENDIAN (Đầu Nhỏ đứng trước)'}`, { fill: 'var(--cyan)', size: 11.5, mono: true, weight: 800 })}
+        return `<svg viewBox="0 0 600 214" width="600" height="214" role="img" aria-label="Minh họa Little-Endian và Big-Endian">
+          ${txt(300, 22, `Thanh ghi 32-bit: 0x12345678  →  ${isBig ? 'BIG-ENDIAN (Đầu Lớn trước)' : 'LITTLE-ENDIAN (Đầu Nhỏ trước)'}`, { fill: 'var(--cyan)', size: 11, mono: true, weight: 800 })}
           ${bytes.map((b, i) => {
             const x = 36 + i * 136;
             return `
-              ${box(x, 42, 120, 88, 'var(--bg-elevated)', cols[i], 9)}
-              ${txt(x + 60, 62, `Addr 0x100${i}`, { fill: 'var(--text-muted)', size: 10, mono: true })}
-              ${txt(x + 60, 92, b, { fill: 'var(--text-primary)', size: 18, mono: true, weight: 800 })}
-              ${txt(x + 60, 118, roles[i], { fill: cols[i] === 'var(--border)' ? 'var(--text-muted)' : cols[i], size: 9.5 })}
+              ${box(x, 40, 120, 88, 'var(--bg-elevated)', cols[i], 9)}
+              ${txt(x + 60, 60, `Addr 0x100${i}`, { fill: 'var(--text-muted)', size: 10, mono: true })}
+              ${txt(x + 60, 90, b, { fill: 'var(--text-primary)', size: 18, mono: true, weight: 800 })}
+              ${txt(x + 60, 116, roles[i], { fill: cols[i] === 'var(--border)' ? 'var(--text-muted)' : cols[i], size: 9.2 })}
             `;
           }).join('')}
-          ${box(36, 146, 528, 38, 'var(--bg-card)', 'var(--amber)', 8)}
-          ${txt(300, 169, 'Alignment MIPS: lw/sw → Addr chia hết cho 4 (cuối 0,4,8,C) · lh/sh → chia hết cho 2 · lb/sb → mọi địa chỉ', { fill: 'var(--amber)', size: 10, mono: true })}
+          ${box(24, 144, 552, 54, 'var(--bg-card)', 'var(--amber)', 8)}
+          ${txt(300, 165, 'Alignment MIPS:  lw/sw → Addr ⋮ 4 (cuối 0, 4, 8, C)', { fill: 'var(--amber)', size: 9.8, mono: true, weight: 800 })}
+          ${txt(300, 185, 'lh/sh → Addr ⋮ 2 (chẵn)   ·   lb/sb → mọi địa chỉ byte', { fill: 'var(--amber)', size: 9.6, mono: true })}
         </svg>`;
       },
       rules: [
@@ -149,31 +153,32 @@
       title: 'Bản đồ Khung Stack ($sp mọc xuống) & Quy ước 32 Thanh ghi',
       tagline: 'Ghi nhớ chiều Push/Pop của Stack và phân biệt ngay Caller-Saved ($t) vs Callee-Saved ($s).',
       renderSvg() {
-        return `<svg viewBox="0 0 600 215" width="600" height="215" role="img" aria-label="Sơ đồ Stack MIPS và quy ước thanh ghi">
+        return `<svg viewBox="0 0 660 222" width="660" height="222" role="img" aria-label="Sơ đồ Stack MIPS và quy ước thanh ghi">
           <defs>${arrowDef('stk-dn', 'var(--rose)')}${arrowDef('stk-up', 'var(--emerald)')}</defs>
-          ${box(16, 14, 244, 188, 'var(--bg-elevated)', 'var(--violet)', 10)}
-          ${txt(138, 34, 'STACK MIPS (MỌC XUỐNG ĐỊA CHỈ THẤP)', { fill: 'var(--violet)', size: 10.2, weight: 800 })}
-          ${box(36, 46, 146, 32, 'var(--bg-card)', 'var(--border)', 6)}
-          ${txt(109, 66, '0x7FFFF000 (Cũ)', { size: 10, mono: true })}
-          ${box(36, 84, 146, 32, 'var(--bg-card)', 'var(--amber)', 6)}
-          ${txt(109, 104, '4($sp) ← Lưu $ra', { fill: 'var(--amber)', size: 10, mono: true })}
-          ${box(36, 122, 146, 32, 'var(--bg-card)', 'var(--cyan)', 6)}
-          ${txt(109, 142, '0($sp) ← Lưu $s0', { fill: 'var(--cyan)', size: 10, mono: true })}
-          <line x1="205" y1="54" x2="205" y2="148" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#stk-dn)"/>
-          ${txt(232, 86, 'PUSH', { fill: 'var(--rose)', size: 9.5, weight: 800 })}
-          ${txt(232, 100, '-8', { fill: 'var(--rose)', size: 10, mono: true })}
-          ${txt(138, 178, 'Push: addi $sp,$sp,-8  |  Pop: addi $sp,$sp,+8', { fill: 'var(--emerald)', size: 9.3, mono: true })}
+          ${box(14, 14, 274, 194, 'var(--bg-elevated)', 'var(--violet)', 10)}
+          ${txt(151, 34, 'STACK MIPS (MỌC XUỐNG THẤP)', { fill: 'var(--violet)', size: 10.2, weight: 800 })}
+          ${box(30, 46, 162, 32, 'var(--bg-card)', 'var(--border)', 6)}
+          ${txt(111, 66, '0x7FFFF000 (Cũ)', { size: 10, mono: true })}
+          ${box(30, 84, 162, 32, 'var(--bg-card)', 'var(--amber)', 6)}
+          ${txt(111, 104, '4($sp) ← Lưu $ra', { fill: 'var(--amber)', size: 10, mono: true })}
+          ${box(30, 122, 162, 32, 'var(--bg-card)', 'var(--cyan)', 6)}
+          ${txt(111, 142, '0($sp) ← Lưu $s0', { fill: 'var(--cyan)', size: 10, mono: true })}
+          <line x1="216" y1="54" x2="216" y2="148" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#stk-dn)"/>
+          ${txt(250, 86, 'PUSH', { fill: 'var(--rose)', size: 9.5, weight: 800 })}
+          ${txt(250, 102, '-8', { fill: 'var(--rose)', size: 10, mono: true })}
+          ${txt(151, 178, 'Push: addi $sp,$sp,-8', { fill: 'var(--emerald)', size: 9.4, mono: true })}
+          ${txt(151, 195, 'Pop : addi $sp,$sp,+8', { fill: 'var(--emerald)', size: 9.4, mono: true })}
 
-          ${box(276, 14, 308, 188, 'var(--bg-elevated)', 'var(--cyan)', 10)}
-          ${txt(430, 34, 'QUY ƯỚC THANH GHI KHI GỌI HÀM (jal)', { fill: 'var(--cyan)', size: 10.5, weight: 800 })}
-          ${box(290, 48, 280, 30, 'var(--bg-card)', 'var(--emerald)', 6)}
-          ${txt(430, 67, '$s0–$s7 (16..23): Callee-Saved (Hàm con PHẢI lưu)', { fill: 'var(--emerald)', size: 9.8 })}
-          ${box(290, 84, 280, 30, 'var(--bg-card)', 'var(--amber)', 6)}
-          ${txt(430, 103, '$t0–$t9 (8..15,24..25): Caller-Saved (Tạm thời)', { fill: 'var(--amber)', size: 9.8 })}
-          ${box(290, 120, 280, 30, 'var(--bg-card)', 'var(--violet)', 6)}
-          ${txt(430, 139, '$a0–$a3 (4..7): Tham số  ·  $v0–$v1 (2..3): Kết quả', { fill: 'var(--violet)', size: 9.8 })}
-          ${box(290, 156, 280, 30, 'var(--bg-card)', 'var(--rose)', 6)}
-          ${txt(430, 175, '$ra ($31): Địa chỉ về · Non-leaf PHẢI lưu $ra!', { fill: 'var(--rose)', size: 9.8 })}
+          ${box(302, 14, 344, 194, 'var(--bg-elevated)', 'var(--cyan)', 10)}
+          ${txt(474, 34, 'QUY ƯỚC THANH GHI KHI GỌI HÀM (jal)', { fill: 'var(--cyan)', size: 10.5, weight: 800 })}
+          ${box(314, 48, 320, 32, 'var(--bg-card)', 'var(--emerald)', 6)}
+          ${txt(474, 68, '$s0–$s7 (16..23): Callee-Saved (Hàm con PHẢI lưu)', { fill: 'var(--emerald)', size: 9.2 })}
+          ${box(314, 86, 320, 32, 'var(--bg-card)', 'var(--amber)', 6)}
+          ${txt(474, 106, '$t0–$t9 (8..15,24..25): Caller-Saved (Tạm thời)', { fill: 'var(--amber)', size: 9.2 })}
+          ${box(314, 124, 320, 32, 'var(--bg-card)', 'var(--violet)', 6)}
+          ${txt(474, 144, '$a0–$a3 (4..7): Tham số · $v0–$v1 (2..3): Kết quả', { fill: 'var(--violet)', size: 9.2 })}
+          ${box(314, 162, 320, 32, 'var(--bg-card)', 'var(--rose)', 6)}
+          ${txt(474, 182, '$ra ($31): Địa chỉ về · Non-leaf PHẢI lưu $ra!', { fill: 'var(--rose)', size: 9.2 })}
         </svg>`;
       },
       rules: [
@@ -197,46 +202,50 @@
       renderSvg(mode) {
         const m = mode || 'R';
         let fields = [];
-        let note = '';
+        let note1 = '', note2 = '';
         if (m === 'R') {
           fields = [
-            { name: 'opcode', bits: '6b (31:26)', sub: '= 000000', w: 92, c: 'var(--rose)' },
-            { name: 'rs', bits: '5b (25:21)', sub: 'Nguồn 1', w: 84, c: 'var(--cyan)' },
-            { name: 'rt', bits: '5b (20:16)', sub: 'Nguồn 2', w: 84, c: 'var(--emerald)' },
-            { name: 'rd', bits: '5b (15:11)', sub: 'Đích ghi', w: 84, c: 'var(--amber)' },
-            { name: 'shamt', bits: '5b (10:6)', sub: 'Dịch bit', w: 84, c: 'var(--violet)' },
-            { name: 'funct', bits: '6b (5:0)', sub: 'add=0x20', w: 96, c: 'var(--rose)' }
+            { name: 'opcode', bits: '6b (31:26)', sub: '= 000000', w: 104, c: 'var(--rose)' },
+            { name: 'rs', bits: '5b (25:21)', sub: 'Nguồn 1', w: 96, c: 'var(--cyan)' },
+            { name: 'rt', bits: '5b (20:16)', sub: 'Nguồn 2', w: 96, c: 'var(--emerald)' },
+            { name: 'rd', bits: '5b (15:11)', sub: 'Đích ghi', w: 96, c: 'var(--amber)' },
+            { name: 'shamt', bits: '5b (10:6)', sub: 'Dịch bit', w: 96, c: 'var(--violet)' },
+            { name: 'funct', bits: '6b (5:0)', sub: 'add=0x20', w: 112, c: 'var(--rose)' }
           ];
-          note = 'CẢNH BÁO LỆNH sll/srl: rs = 00000, thanh ghi nguồn đặt ở trường rt, đích ở rd, số bit dịch ở shamt!';
+          note1 = 'CẢNH BÁO LỆNH sll / srl:  rs = 00000, nguồn đặt ở trường rt,';
+          note2 = 'đích đặt ở trường rd và số bit dịch đặt ở trường shamt!';
         } else if (m === 'I') {
           fields = [
-            { name: 'opcode', bits: '6b (31:26)', sub: 'lw=0x23, sw=0x2B', w: 120, c: 'var(--rose)' },
-            { name: 'rs', bits: '5b (25:21)', sub: 'Base / Nguồn', w: 100, c: 'var(--cyan)' },
-            { name: 'rt', bits: '5b (20:16)', sub: 'Đích lw / Nguồn sw', w: 110, c: 'var(--emerald)' },
-            { name: 'immediate', bits: '16b (15:0)', sub: 'Bù 2 (addi/lw/beq) hoặc 0-ext (ori/andi)', w: 194, c: 'var(--amber)' }
+            { name: 'opcode', bits: '6b (31:26)', sub: 'lw=0x23, sw=0x2B', w: 132, c: 'var(--rose)' },
+            { name: 'rs', bits: '5b (25:21)', sub: 'Base / Nguồn', w: 112, c: 'var(--cyan)' },
+            { name: 'rt', bits: '5b (20:16)', sub: 'Đích lw / Nguồn sw', w: 128, c: 'var(--emerald)' },
+            { name: 'immediate', bits: '16b (15:0)', sub: 'Bù 2 (addi/lw/beq) · 0-ext (ori/andi)', w: 228, c: 'var(--amber)' }
           ];
-          note = 'Thứ tự hợp ngữ "lw $rt, imm($rs)" bị ĐẢO so với thứ tự bit trong máy: [op | rs | rt | imm]!';
+          note1 = 'Thứ tự hợp ngữ "lw $rt, imm($rs)" bị ĐẢO so với thứ tự bit:';
+          note2 = 'trong mã máy 32-bit luôn xếp [ opcode | rs | rt | immediate ]!';
         } else {
           fields = [
-            { name: 'opcode', bits: '6b (31:26)', sub: 'j=0x02, jal=0x03', w: 130, c: 'var(--rose)' },
-            { name: 'target address', bits: '26b (25:0)', sub: 'Địa chỉ Word (đã bỏ 4 bit cao PC+4 & 2 bit cuối 00)', w: 394, c: 'var(--violet)' }
+            { name: 'opcode', bits: '6b (31:26)', sub: 'j=0x02, jal=0x03', w: 148, c: 'var(--rose)' },
+            { name: 'target address', bits: '26b (25:0)', sub: 'Địa chỉ Word (bỏ 4 bit cao PC+4 & 2 bit cuối 00)', w: 452, c: 'var(--violet)' }
           ];
-          note = 'Đích nhảy thật 32-bit = (PC + 4)[31:28]  ||  (target26 << 2)  (gắn thêm 00 ở cuối!)';
+          note1 = 'Đích nhảy thật 32-bit = (PC + 4)[31:28]  ||  (target26 << 2)';
+          note2 = '(luôn ghép 4 bit cao của PC + 4 ở đầu và gắn 00 ở cuối!)';
         }
-        let cx = 38;
+        let cx = 22;
         const rects = fields.map(f => {
-          const out = `${box(cx, 50, f.w - 4, 82, 'var(--bg-elevated)', f.c, 8)}
-            ${txt(cx + (f.w - 4) / 2, 72, f.name, { fill: f.c, size: 12.5, mono: true, weight: 800 })}
-            ${txt(cx + (f.w - 4) / 2, 92, f.bits, { size: 9.8, mono: true })}
-            ${txt(cx + (f.w - 4) / 2, 114, f.sub, { fill: 'var(--text-muted)', size: 8.6 })}`;
+          const out = `${box(cx, 48, f.w - 4, 84, 'var(--bg-elevated)', f.c, 8)}
+            ${txt(cx + (f.w - 4) / 2, 70, f.name, { fill: f.c, size: 12.2, mono: true, weight: 800 })}
+            ${txt(cx + (f.w - 4) / 2, 91, f.bits, { size: 9.6, mono: true })}
+            ${txt(cx + (f.w - 4) / 2, 113, f.sub, { fill: 'var(--text-muted)', size: 8.3 })}`;
           cx += f.w;
           return out;
         }).join('');
-        return `<svg viewBox="0 0 600 190" width="600" height="190" role="img" aria-label="Thước cắt định dạng 32-bit MIPS">
-          ${txt(300, 26, `ĐỊNH DẠNG LỆNH MIPS 32-BIT: ${m}-TYPE (TỔNG ĐÚNG 32 BIT = 8 KÝ TỰ HEX)`, { fill: 'var(--cyan)', size: 11.5, weight: 800 })}
+        return `<svg viewBox="0 0 640 206" width="640" height="206" role="img" aria-label="Thước cắt định dạng 32-bit MIPS">
+          ${txt(320, 26, `ĐỊNH DẠNG LỆNH MIPS 32-BIT: ${m}-TYPE (TỔNG ĐÚNG 32 BIT = 8 KÝ TỰ HEX)`, { fill: 'var(--cyan)', size: 11.2, weight: 800 })}
           ${rects}
-          ${box(38, 146, 520, 32, 'var(--bg-card)', 'var(--amber)', 7)}
-          ${txt(298, 166, note, { fill: 'var(--amber)', size: 9.5 })}
+          ${box(22, 144, 596, 48, 'var(--bg-card)', 'var(--amber)', 7)}
+          ${txt(320, 163, note1, { fill: 'var(--amber)', size: 9.6, weight: 800 })}
+          ${txt(320, 181, note2, { fill: 'var(--amber)', size: 9.3 })}
         </svg>`;
       },
       rules: [
@@ -251,24 +260,24 @@
       title: 'Phân biệt Nhanh Branch (PC-Relative) vs Jump (Pseudo-Direct)',
       tagline: 'Hai công thức địa chỉ đích dễ mất điểm nhất — nhớ chữ "PC + 4" ở cả hai!',
       renderSvg() {
-        return `<svg viewBox="0 0 600 202" width="600" height="202" role="img" aria-label="So sánh địa chỉ đích Branch và Jump">
-          ${box(14, 14, 280, 174, 'var(--bg-elevated)', 'var(--emerald)', 10)}
-          ${txt(154, 36, '1. BRANCH (beq / bne) — PC-RELATIVE', { fill: 'var(--emerald)', size: 10.5, weight: 800 })}
-          ${box(28, 50, 252, 36, 'var(--bg-card)', 'var(--emerald)', 7)}
-          ${txt(154, 72, 'Target = (PC + 4) + SignExt(imm16) × 4', { fill: 'var(--emerald)', size: 10.2, mono: true, weight: 800 })}
-          ${txt(154, 110, '• Mốc tính luôn là PC + 4 (KHÔNG phải PC!)', { size: 9.8 })}
-          ${txt(154, 130, '• imm16 là số LỆNH (có dấu) cách PC + 4', { size: 9.8 })}
-          ${txt(154, 150, '• Tầm nhảy: ±2¹⁵ lệnh (±128 KB)', { fill: 'var(--text-muted)', size: 9.5 })}
-          ${txt(154, 172, 'VD: PC=0x400020, imm=6 → 0x400024 + 24 = 0x40003C', { fill: 'var(--cyan)', size: 9, mono: true })}
+        return `<svg viewBox="0 0 640 202" width="640" height="202" role="img" aria-label="So sánh địa chỉ đích Branch và Jump">
+          ${box(14, 14, 300, 174, 'var(--bg-elevated)', 'var(--emerald)', 10)}
+          ${txt(164, 36, '1. BRANCH (beq / bne) — PC-RELATIVE', { fill: 'var(--emerald)', size: 10.5, weight: 800 })}
+          ${box(28, 50, 272, 36, 'var(--bg-card)', 'var(--emerald)', 7)}
+          ${txt(164, 72, 'Target = (PC + 4) + SignExt(imm16) × 4', { fill: 'var(--emerald)', size: 10, mono: true, weight: 800 })}
+          ${txt(164, 110, '• Mốc tính luôn là PC + 4 (KHÔNG phải PC!)', { size: 9.6 })}
+          ${txt(164, 130, '• imm16 là số LỆNH (có dấu) cách PC + 4', { size: 9.6 })}
+          ${txt(164, 150, '• Tầm nhảy: ±2¹⁵ lệnh (±128 KB)', { fill: 'var(--text-muted)', size: 9.4 })}
+          ${txt(164, 172, 'VD: PC=0x400020, imm=6 → 0x400024+24 = 0x40003C', { fill: 'var(--cyan)', size: 8.8, mono: true })}
 
-          ${box(306, 14, 280, 174, 'var(--bg-elevated)', 'var(--violet)', 10)}
-          ${txt(446, 36, '2. JUMP (j / jal) — PSEUDO-DIRECT', { fill: 'var(--violet)', size: 10.5, weight: 800 })}
-          ${box(320, 50, 252, 36, 'var(--bg-card)', 'var(--violet)', 7)}
-          ${txt(446, 72, '(PC+4)[31:28]  ||  addr26  ||  00', { fill: 'var(--violet)', size: 10.5, mono: true, weight: 800 })}
-          ${txt(446, 110, '• 4 bit cao lấy từ PC + 4 (không cộng!)', { size: 9.8 })}
-          ${txt(446, 130, '• 26 bit giữa giữ nguyên, gắn 00 ở cuối (×4)', { size: 9.8 })}
-          ${txt(446, 150, '• Tầm nhảy: trong vùng 256 MB (2²⁸ B)', { fill: 'var(--text-muted)', size: 9.5 })}
-          ${txt(446, 172, '• Nhảy xa hơn 256 MB → dùng jr $reg!', { fill: 'var(--amber)', size: 9.5 })}
+          ${box(326, 14, 300, 174, 'var(--bg-elevated)', 'var(--violet)', 10)}
+          ${txt(476, 36, '2. JUMP (j / jal) — PSEUDO-DIRECT', { fill: 'var(--violet)', size: 10.5, weight: 800 })}
+          ${box(340, 50, 272, 36, 'var(--bg-card)', 'var(--violet)', 7)}
+          ${txt(476, 72, '(PC+4)[31:28]  ||  addr26  ||  00', { fill: 'var(--violet)', size: 10.2, mono: true, weight: 800 })}
+          ${txt(476, 110, '• 4 bit cao lấy từ PC + 4 (không cộng!)', { size: 9.6 })}
+          ${txt(476, 130, '• 26 bit giữa giữ nguyên, gắn 00 ở cuối (×4)', { size: 9.6 })}
+          ${txt(476, 150, '• Tầm nhảy: trong vùng 256 MB (2²⁸ B)', { fill: 'var(--text-muted)', size: 9.4 })}
+          ${txt(476, 172, '• Nhảy xa hơn 256 MB → dùng jr $reg!', { fill: 'var(--amber)', size: 9.4 })}
         </svg>`;
       },
       rules: [
@@ -285,30 +294,30 @@
       title: 'Chiêu Đổi dấu Bù 2 trong 2 giây & Bảng Ma trận Tràn số (Overflow)',
       tagline: 'Không cần đảo bit rồi cộng 1 dễ nhầm nhớ — dùng quy tắc "giữ từ bit 1 đầu tiên bên phải"!',
       renderSvg() {
-        return `<svg viewBox="0 0 600 205" width="600" height="205" role="img" aria-label="Mẹo đổi dấu Bù 2 và quy tắc tràn số">
-          ${box(14, 14, 276, 178, 'var(--bg-elevated)', 'var(--cyan)', 10)}
-          ${txt(152, 35, 'MẸO ĐỔI DẤU BÙ 2 SIÊU TỐC (-X)', { fill: 'var(--cyan)', size: 10.8, weight: 800 })}
-          ${txt(152, 58, 'Ví dụ: +20 = 0001 0100₂', { size: 11, mono: true })}
-          ${box(36, 70, 148, 30, 'var(--bg-card)', 'var(--rose)', 6)}
-          ${txt(110, 89, '0 0 0 1 0', { fill: 'var(--rose)', size: 12, mono: true, weight: 800 })}
-          ${box(188, 70, 80, 30, 'var(--bg-card)', 'var(--emerald)', 6)}
-          ${txt(228, 89, '1 0 0', { fill: 'var(--emerald)', size: 12, mono: true, weight: 800 })}
-          ${txt(110, 114, '↑ ĐẢO HẾT', { fill: 'var(--rose)', size: 9.5, weight: 800 })}
-          ${txt(228, 114, '↑ GIỮ NGUYÊN', { fill: 'var(--emerald)', size: 9.5, weight: 800 })}
-          ${box(36, 126, 232, 30, 'var(--bg-card)', 'var(--amber)', 6)}
-          ${txt(152, 145, '-20 = 1110 1100₂ (0xEC)', { fill: 'var(--amber)', size: 11.5, mono: true, weight: 800 })}
-          ${txt(152, 175, 'Miền n-bit: [ -2ⁿ⁻¹ ,  +2ⁿ⁻¹ - 1 ]', { fill: 'var(--text-muted)', size: 9.8, mono: true })}
+        return `<svg viewBox="0 0 650 208" width="650" height="208" role="img" aria-label="Mẹo đổi dấu Bù 2 và quy tắc tràn số">
+          ${box(14, 14, 282, 180, 'var(--bg-elevated)', 'var(--cyan)', 10)}
+          ${txt(155, 35, 'MẸO ĐỔI DẤU BÙ 2 SIÊU TỐC (-X)', { fill: 'var(--cyan)', size: 10.8, weight: 800 })}
+          ${txt(155, 58, 'Ví dụ: +20 = 0001 0100₂', { size: 11, mono: true })}
+          ${box(36, 70, 152, 30, 'var(--bg-card)', 'var(--rose)', 6)}
+          ${txt(112, 89, '0 0 0 1 0', { fill: 'var(--rose)', size: 12, mono: true, weight: 800 })}
+          ${box(192, 70, 82, 30, 'var(--bg-card)', 'var(--emerald)', 6)}
+          ${txt(233, 89, '1 0 0', { fill: 'var(--emerald)', size: 12, mono: true, weight: 800 })}
+          ${txt(112, 114, '↑ ĐẢO HẾT', { fill: 'var(--rose)', size: 9.5, weight: 800 })}
+          ${txt(233, 114, '↑ GIỮ NGUYÊN', { fill: 'var(--emerald)', size: 9.5, weight: 800 })}
+          ${box(36, 126, 238, 30, 'var(--bg-card)', 'var(--amber)', 6)}
+          ${txt(155, 145, '-20 = 1110 1100₂ (0xEC)', { fill: 'var(--amber)', size: 11.5, mono: true, weight: 800 })}
+          ${txt(155, 176, 'Miền n-bit: [ -2ⁿ⁻¹ ,  +2ⁿ⁻¹ - 1 ]', { fill: 'var(--text-muted)', size: 9.8, mono: true })}
 
-          ${box(304, 14, 282, 178, 'var(--bg-elevated)', 'var(--rose)', 10)}
-          ${txt(445, 35, 'MA TRẬN PHÁT HIỆN TRÀN SỐ (OVERFLOW)', { fill: 'var(--rose)', size: 10.5, weight: 800 })}
-          ${box(318, 48, 254, 30, 'var(--bg-card)', 'var(--rose)', 6)}
-          ${txt(445, 67, '(+) + (+) = (-)   hoặc   (-) + (-) = (+)  → TRÀN!', { fill: 'var(--rose)', size: 9.8, mono: true })}
-          ${box(318, 84, 254, 28, 'var(--bg-card)', 'var(--emerald)', 6)}
-          ${txt(445, 102, 'Cộng 2 số KHÁC DẤU → KHÔNG BAO GIỜ TRÀN', { fill: 'var(--emerald)', size: 9.6 })}
-          ${box(318, 118, 254, 30, 'var(--bg-card)', 'var(--rose)', 6)}
-          ${txt(445, 137, '(+) - (-) = (-)   hoặc   (-) - (+) = (+)  → TRÀN!', { fill: 'var(--rose)', size: 9.8, mono: true })}
-          ${box(318, 154, 254, 28, 'var(--bg-card)', 'var(--emerald)', 6)}
-          ${txt(445, 172, 'Trừ 2 số CÙNG DẤU → KHÔNG BAO GIỜ TRÀN', { fill: 'var(--emerald)', size: 9.6 })}
+          ${box(310, 14, 326, 180, 'var(--bg-elevated)', 'var(--rose)', 10)}
+          ${txt(473, 35, 'MA TRẬN PHÁT HIỆN TRÀN SỐ (OVERFLOW)', { fill: 'var(--rose)', size: 10.4, weight: 800 })}
+          ${box(322, 48, 302, 30, 'var(--bg-card)', 'var(--rose)', 6)}
+          ${txt(473, 67, '(+) + (+) = (-)  hoặc  (-) + (-) = (+) → TRÀN!', { fill: 'var(--rose)', size: 9.3, mono: true })}
+          ${box(322, 84, 302, 28, 'var(--bg-card)', 'var(--emerald)', 6)}
+          ${txt(473, 102, 'Cộng 2 số KHÁC DẤU → KHÔNG BAO GIỜ TRÀN', { fill: 'var(--emerald)', size: 9.3 })}
+          ${box(322, 118, 302, 30, 'var(--bg-card)', 'var(--rose)', 6)}
+          ${txt(473, 137, '(+) - (-) = (-)  hoặc  (-) - (+) = (+) → TRÀN!', { fill: 'var(--rose)', size: 9.3, mono: true })}
+          ${box(322, 154, 302, 28, 'var(--bg-card)', 'var(--emerald)', 6)}
+          ${txt(473, 172, 'Trừ 2 số CÙNG DẤU → KHÔNG BAO GIỜ TRÀN', { fill: 'var(--emerald)', size: 9.3 })}
         </svg>`;
       },
       rules: [
@@ -450,20 +459,20 @@
           { id: 'MEM', d: '200 ps', reg: 'MEM/WB' },
           { id: 'WB', d: '100 ps', reg: null }
         ];
-        return `<svg viewBox="0 0 600 202" width="600" height="202" role="img" aria-label="Sơ đồ 5 tầng Pipeline và 4 thanh ghi đường ống">
-          ${txt(300, 22, '5 TẦNG PIPELINE & 4 VÁCH NGĂN THANH GHI ĐƯỜNG ỐNG', { fill: 'var(--cyan)', size: 11.2, weight: 800 })}
+        return `<svg viewBox="0 0 650 212" width="650" height="212" role="img" aria-label="Sơ đồ 5 tầng Pipeline và 4 thanh ghi đường ống">
+          ${txt(325, 22, '5 TẦNG PIPELINE & 4 VÁCH NGĂN THANH GHI ĐƯỜNG ỐNG', { fill: 'var(--cyan)', size: 11.2, weight: 800 })}
           ${stages.map((st, i) => {
-            const x = 18 + i * 116;
+            const x = 32 + i * 120;
             const isMax = st.d === '200 ps';
-            return `${box(x, 42, 82, 74, 'var(--bg-elevated)', isMax ? 'var(--rose)' : 'var(--emerald)', 8)}
-              ${txt(x + 41, 68, st.id, { fill: isMax ? 'var(--rose)' : 'var(--emerald)', size: 14, mono: true, weight: 800 })}
-              ${txt(x + 41, 92, st.d, { size: 10.5, mono: true })}
-              ${st.reg ? `${box(x + 88, 36, 22, 86, 'var(--bg-card)', 'var(--amber)', 4)}
-                <text x="${x + 99}" y="79" text-anchor="middle" fill="var(--amber)" font-size="8.5" font-weight="800" font-family="var(--font-mono)" transform="rotate(-90 ${x + 99} 79)">${st.reg}</text>` : ''}`;
+            return `${box(x, 42, 86, 74, 'var(--bg-elevated)', isMax ? 'var(--rose)' : 'var(--emerald)', 8)}
+              ${txt(x + 43, 68, st.id, { fill: isMax ? 'var(--rose)' : 'var(--emerald)', size: 14, mono: true, weight: 800 })}
+              ${txt(x + 43, 92, st.d, { size: 10.5, mono: true })}
+              ${st.reg ? `${box(x + 92, 36, 22, 86, 'var(--bg-card)', 'var(--amber)', 4)}
+                <text x="${x + 103}" y="79" text-anchor="middle" fill="var(--amber)" font-size="8.5" font-weight="800" font-family="var(--font-mono)" transform="rotate(-90 ${x + 103} 79)">${st.reg}</text>` : ''}`;
           }).join('')}
-          ${box(18, 134, 564, 54, 'var(--bg-card)', 'var(--cyan)', 8)}
-          ${txt(300, 154, 'Single-Cycle: T = 200+100+200+200+100 = 800 ps  |  Pipeline: T_pipe = max(tầng) + T_reg = 200 ps', { fill: 'var(--cyan)', size: 10, mono: true })}
-          ${txt(300, 174, 'Quy tắc vàng: Các nhánh song song (VD RegFile 100ps // Control 50ps) lấy MAX = 100ps, KHÔNG cộng!', { fill: 'var(--amber)', size: 10 })}
+          ${box(16, 134, 618, 62, 'var(--bg-card)', 'var(--cyan)', 8)}
+          ${txt(325, 156, 'Single-Cycle: T = 200+100+200+200+100 = 800 ps  |  Pipeline: T_pipe = max(tầng) + T_reg = 200 ps', { fill: 'var(--cyan)', size: 9.2, mono: true })}
+          ${txt(325, 179, 'Quy tắc vàng: Các nhánh song song (RegFile 100ps // Control 50ps) lấy MAX = 100ps, KHÔNG cộng!', { fill: 'var(--amber)', size: 9.2 })}
         </svg>`;
       },
       rules: [
@@ -596,14 +605,14 @@
           { id: '10', sub: 'Weak T', x: 376, c: 'var(--cyan)' },
           { id: '11', sub: 'Strong T', x: 526, c: 'var(--emerald)' }
         ];
-        return `<svg viewBox="0 0 600 202" width="600" height="202" role="img" aria-label="Đồ thị Máy trạng thái 2-bit Saturating Counter">
+        return `<svg viewBox="0 0 640 218" width="640" height="218" role="img" aria-label="Đồ thị Máy trạng thái 2-bit Saturating Counter">
           <defs>${arrowDef('br-t', 'var(--emerald)')}${arrowDef('br-n', 'var(--rose)')}</defs>
-          ${txt(149, 24, '← ĐOÁN NOT-TAKEN (MSB = 0) →', { fill: 'var(--rose)', size: 10.5, weight: 800 })}
-          ${txt(451, 24, '← ĐOÁN TAKEN (MSB = 1) →', { fill: 'var(--emerald)', size: 10.5, weight: 800 })}
-          <line x1="300" y1="30" x2="300" y2="146" stroke="var(--border)" stroke-width="1.6" stroke-dasharray="5 4"/>
+          ${txt(160, 24, '← ĐOÁN NOT-TAKEN (MSB = 0) →', { fill: 'var(--rose)', size: 10.5, weight: 800 })}
+          ${txt(480, 24, '← ĐOÁN TAKEN (MSB = 1) →', { fill: 'var(--emerald)', size: 10.5, weight: 800 })}
+          <line x1="320" y1="30" x2="320" y2="146" stroke="var(--border)" stroke-width="1.6" stroke-dasharray="5 4"/>
 
           ${[0, 1, 2].map(i => {
-            const x1 = nodes[i].x + 36, x2 = nodes[i + 1].x - 36;
+            const x1 = nodes[i].x + 20 + 36, x2 = nodes[i + 1].x + 20 - 36;
             return `
               <path d="M ${x1} 74 Q ${(x1 + x2) / 2} 50 ${x2} 74" fill="none" stroke="var(--emerald)" stroke-width="2.2" marker-end="url(#br-t)"/>
               ${txt((x1 + x2) / 2, 54, 'T (+1)', { fill: 'var(--emerald)', size: 9.5, mono: true })}
@@ -612,13 +621,14 @@
           }).join('')}
 
           ${nodes.map(n => `
-            <circle cx="${n.x}" cy="88" r="32" fill="var(--bg-elevated)" stroke="${n.c}" stroke-width="2.4"/>
-            ${txt(n.x, 86, n.id, { fill: n.c, size: 15, mono: true, weight: 800 })}
-            ${txt(n.x, 102, n.sub, { fill: 'var(--text-muted)', size: 8.8 })}
+            <circle cx="${n.x + 20}" cy="88" r="32" fill="var(--bg-elevated)" stroke="${n.c}" stroke-width="2.4"/>
+            ${txt(n.x + 20, 86, n.id, { fill: n.c, size: 15, mono: true, weight: 800 })}
+            ${txt(n.x + 20, 102, n.sub, { fill: 'var(--text-muted)', size: 8.8 })}
           `).join('')}
 
-          ${box(22, 152, 556, 38, 'var(--bg-card)', 'var(--amber)', 8)}
-          ${txt(300, 175, 'Công thức 1 dòng: Gặp T → state = min(3, state+1)  |  Gặp N → state = max(0, state-1)  |  Đoán T khi state ≥ 2', { fill: 'var(--amber)', size: 9.8, mono: true })}
+          ${box(20, 152, 600, 52, 'var(--bg-card)', 'var(--amber)', 8)}
+          ${txt(320, 173, 'Gặp T → state = min(3, state + 1)   |   Gặp N → state = max(0, state - 1)', { fill: 'var(--amber)', size: 9.8, mono: true, weight: 800 })}
+          ${txt(320, 193, 'Quy tắc MSB:  state ≥ 2 (10, 11) → Đoán TAKEN   ·   state ≤ 1 (00, 01) → Đoán NOT-TAKEN', { fill: 'var(--text-primary)', size: 9.2 })}
         </svg>`;
       },
       rules: [
@@ -633,22 +643,22 @@
       title: 'Early Branch tại ID (Penalty 3 → 1) & Cặp bài trùng BHT + BTB',
       tagline: 'Phân biệt nhanh vai trò 2 bảng phần cứng giúp giảm phạt rẽ nhánh xuống gần 0.',
       renderSvg() {
-        return `<svg viewBox="0 0 600 186" width="600" height="186" role="img" aria-label="Early Branch ID và BHT cộng BTB">
-          ${box(14, 14, 278, 158, 'var(--bg-elevated)', 'var(--cyan)', 10)}
-          ${txt(153, 36, 'GIẢM BRANCH PENALTY: 3 → 1 CC', { fill: 'var(--cyan)', size: 10.5, weight: 800 })}
-          ${txt(153, 64, 'Quyết định ở MEM (CC4) → Flush 3 lệnh!', { fill: 'var(--rose)', size: 10, mono: true })}
-          ${txt(153, 88, 'Dời Adder + XOR/NOR về ID (CC2):', { fill: 'var(--emerald)', size: 10 })}
-          ${txt(153, 108, '→ Chỉ Flush đúng 1 lệnh (IF.Flush)!', { fill: 'var(--emerald)', size: 10.5, mono: true, weight: 800 })}
-          ${txt(153, 146, 'ΔCPI = f_branch × MispredictRate × Penalty', { fill: 'var(--amber)', size: 9.6, mono: true })}
+        return `<svg viewBox="0 0 640 188" width="640" height="188" role="img" aria-label="Early Branch ID và BHT cộng BTB">
+          ${box(14, 14, 298, 160, 'var(--bg-elevated)', 'var(--cyan)', 10)}
+          ${txt(163, 36, 'GIẢM BRANCH PENALTY: 3 → 1 CC', { fill: 'var(--cyan)', size: 10.5, weight: 800 })}
+          ${txt(163, 64, 'Quyết định ở MEM (CC4) → Flush 3 lệnh!', { fill: 'var(--rose)', size: 9.8, mono: true })}
+          ${txt(163, 88, 'Dời Adder + XOR/NOR về ID (CC2):', { fill: 'var(--emerald)', size: 9.8 })}
+          ${txt(163, 108, '→ Chỉ Flush đúng 1 lệnh (IF.Flush)!', { fill: 'var(--emerald)', size: 10.2, mono: true, weight: 800 })}
+          ${txt(163, 146, 'ΔCPI = f_branch × MispredictRate × Penalty', { fill: 'var(--amber)', size: 9.4, mono: true })}
 
-          ${box(308, 14, 278, 158, 'var(--bg-elevated)', 'var(--violet)', 10)}
-          ${txt(447, 36, 'BHT + BTB = 0 CHU KỲ PHẠT', { fill: 'var(--violet)', size: 10.5, weight: 800 })}
-          ${box(324, 52, 246, 44, 'var(--bg-card)', 'var(--emerald)', 7)}
-          ${txt(447, 70, 'BHT (Branch History Table)', { fill: 'var(--emerald)', size: 10.2, weight: 800 })}
-          ${txt(447, 86, 'Trả lời: CÓ NHẢY KHÔNG? (T / N)', { size: 9.6 })}
-          ${box(324, 108, 246, 44, 'var(--bg-card)', 'var(--amber)', 7)}
-          ${txt(447, 126, 'BTB (Branch Target Buffer)', { fill: 'var(--amber)', size: 10.2, weight: 800 })}
-          ${txt(447, 142, 'Trả lời: NHẢY TỚI ĐÂU? (PC đích ngay ở IF)', { size: 9.6 })}
+          ${box(328, 14, 298, 160, 'var(--bg-elevated)', 'var(--violet)', 10)}
+          ${txt(477, 36, 'BHT + BTB = 0 CHU KỲ PHẠT', { fill: 'var(--violet)', size: 10.5, weight: 800 })}
+          ${box(342, 52, 270, 44, 'var(--bg-card)', 'var(--emerald)', 7)}
+          ${txt(477, 70, 'BHT (Branch History Table)', { fill: 'var(--emerald)', size: 10.2, weight: 800 })}
+          ${txt(477, 86, 'Trả lời: CÓ NHẢY KHÔNG? (T / N)', { size: 9.3 })}
+          ${box(342, 108, 270, 44, 'var(--bg-card)', 'var(--amber)', 7)}
+          ${txt(477, 126, 'BTB (Branch Target Buffer)', { fill: 'var(--amber)', size: 10.2, weight: 800 })}
+          ${txt(477, 142, 'Trả lời: NHẢY TỚI ĐÂU? (PC đích ở IF)', { size: 9.3 })}
         </svg>`;
       },
       rules: [
@@ -711,25 +721,25 @@
       title: 'Hành trình 4 Tầng: VA → TLB → Cache L1/L2 → Chip Select & Banks',
       tagline: 'Gom gọn toàn bộ Chương 5 & Chương 6 vào 1 sơ đồ luồng duy nhất!',
       renderSvg() {
-        return `<svg viewBox="0 0 600 206" width="600" height="206" role="img" aria-label="Hành trình 4 tầng địa chỉ bộ nhớ">
+        return `<svg viewBox="0 0 650 212" width="650" height="212" role="img" aria-label="Hành trình 4 tầng địa chỉ bộ nhớ">
           <defs>${arrowDef('mem-cy', 'var(--cyan)')}</defs>
           ${[
-            { x: 14, w: 126, c: 'var(--cyan)', t: '1. CPU (VA)', s1: 'Địa chỉ Ảo', s2: 'VPN | PageOff' },
-            { x: 162, w: 126, c: 'var(--violet)', t: '2. TLB / VM', s1: 'Dịch VPN→PPN', s2: 'Miss→PageFault' },
-            { x: 310, w: 126, c: 'var(--emerald)', t: '3. Cache L1/L2', s1: 'Tag|Index|Off', s2: 'Local vs Global' },
-            { x: 458, w: 128, c: 'var(--amber)', t: '4. CS & Banks', s1: 'Chọn chip CS', s2: 'Bank = A % 4' }
+            { x: 14, w: 138, c: 'var(--cyan)', t: '1. CPU (VA)', s1: 'Địa chỉ Ảo', s2: 'VPN | PageOff' },
+            { x: 174, w: 138, c: 'var(--violet)', t: '2. TLB / VM', s1: 'Dịch VPN→PPN', s2: 'Miss→PageFault' },
+            { x: 334, w: 138, c: 'var(--emerald)', t: '3. Cache L1/L2', s1: 'Tag|Index|Off', s2: 'Local vs Global' },
+            { x: 494, w: 142, c: 'var(--amber)', t: '4. CS & Banks', s1: 'Chọn chip CS', s2: 'Bank = A % 4' }
           ].map((b, i) => `
-            ${box(b.x, 24, b.w, 82, 'var(--bg-elevated)', b.c, 9)}
-            ${txt(b.x + b.w / 2, 48, b.t, { fill: b.c, size: 11, weight: 800 })}
-            ${txt(b.x + b.w / 2, 70, b.s1, { size: 9.8, mono: true })}
-            ${txt(b.x + b.w / 2, 90, b.s2, { fill: 'var(--text-muted)', size: 9, mono: true })}
-            ${i < 3 ? `<line x1="${b.x + b.w}" y1="65" x2="${b.x + b.w + 18}" y2="65" stroke="var(--cyan)" stroke-width="2" marker-end="url(#mem-cy)"/>` : ''}
+            ${box(b.x, 22, b.w, 82, 'var(--bg-elevated)', b.c, 9)}
+            ${txt(b.x + b.w / 2, 46, b.t, { fill: b.c, size: 11, weight: 800 })}
+            ${txt(b.x + b.w / 2, 68, b.s1, { size: 9.8, mono: true })}
+            ${txt(b.x + b.w / 2, 88, b.s2, { fill: 'var(--text-muted)', size: 9, mono: true })}
+            ${i < 3 ? `<line x1="${b.x + b.w}" y1="63" x2="${b.x + b.w + 18}" y2="63" stroke="var(--cyan)" stroke-width="2" marker-end="url(#mem-cy)"/>` : ''}
           `).join('')}
 
-          ${box(14, 122, 572, 70, 'var(--bg-card)', 'var(--border)', 9)}
-          ${txt(300, 142, 'BẪY L1 + L2:  Global_L2 = MR_L1 × Local_L2  |  AMAT = t1 + MR1×t2 + Global_L2×PenRAM', { fill: 'var(--emerald)', size: 9.8, mono: true, weight: 800 })}
-          ${txt(300, 162, 'TLB Miss ≠ Page Fault! (TLB trượt chỉ cần tra Page Table trong RAM; trang vẫn có thể đã nằm ở RAM!)', { fill: 'var(--rose)', size: 9.6 })}
-          ${txt(300, 180, 'Bus 32-bit (4 Banks): Bank = Addr mod 4, Offset = ⌊Addr/4⌋  ·  Bus 64-bit: mod 8 & ⌊Addr/8⌋', { fill: 'var(--amber)', size: 9.6, mono: true })}
+          ${box(14, 120, 622, 76, 'var(--bg-card)', 'var(--border)', 9)}
+          ${txt(325, 141, 'BẪY L1 + L2:  Global_L2 = MR_L1 × Local_L2  |  AMAT = t1 + MR1×t2 + Global_L2×PenRAM', { fill: 'var(--emerald)', size: 9.4, mono: true, weight: 800 })}
+          ${txt(325, 162, 'TLB Miss ≠ Page Fault! (Trượt TLB chỉ cần tra Page Table; trang vẫn có thể nằm sẵn trong RAM!)', { fill: 'var(--rose)', size: 9.1 })}
+          ${txt(325, 183, 'Bus 32-bit (4 Banks): Bank = Addr mod 4, Offset = ⌊Addr/4⌋  ·  Bus 64-bit: mod 8 & ⌊Addr/8⌋', { fill: 'var(--amber)', size: 9.3, mono: true })}
         </svg>`;
       },
       rules: [
@@ -765,12 +775,70 @@
     return TIPS.slice();
   }
 
+  // Safety guard: ensure no SVG <text> overflows its enclosing <rect> or viewBox under any OS/theme font
+  function fitSvgTexts(rootEl) {
+    const scope = rootEl && rootEl.querySelectorAll ? rootEl : document;
+    if (!scope || !scope.querySelectorAll) return;
+    scope.querySelectorAll('.vt-svg-stage svg, .viz-svg-card svg').forEach(svg => {
+      const vbAttr = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      const vb = vbAttr.length === 4 ? { x: vbAttr[0], y: vbAttr[1], w: vbAttr[2], h: vbAttr[3] } : null;
+      const rects = Array.from(svg.querySelectorAll('rect')).map(r => {
+        try {
+          const b = r.getBBox();
+          return { x: b.x, y: b.y, w: b.width, h: b.height, area: b.width * b.height };
+        } catch (_) { return null; }
+      }).filter(r => r && r.w >= 28 && r.h >= 12);
+
+      svg.querySelectorAll('text').forEach(t => {
+        if ((t.getAttribute('transform') || '').includes('rotate')) return;
+        const origAttr = t.dataset.origFs || t.getAttribute('font-size');
+        if (!origAttr) return;
+        const origFs = parseFloat(origAttr);
+        if (!origFs || isNaN(origFs)) return;
+        t.dataset.origFs = String(origFs);
+        t.setAttribute('font-size', String(origFs));
+
+        let b;
+        try { b = t.getBBox(); } catch (_) { return; }
+        if (b.width <= 0) return;
+
+        const cx = b.x + b.width / 2;
+        const cy = b.y + b.height / 2;
+        const ax = parseFloat(t.getAttribute('x'));
+        const refX = isNaN(ax) ? cx : ax;
+        const anchor = (t.getAttribute('text-anchor') || 'start').toLowerCase();
+
+        const cand = rects.filter(r => {
+          const isBg = vb && r.w > vb.w * 0.92 && r.h > vb.h * 0.92;
+          return !isBg && cy >= r.y - 2 && cy <= r.y + r.h + 2 && refX >= r.x - 1 && refX <= r.x + r.w + 1;
+        }).sort((a, b2) => a.area - b2.area);
+
+        let availW = vb ? (vb.w - 16) : Infinity;
+        if (cand.length) {
+          const r = cand[0];
+          if (anchor === 'middle') {
+            availW = Math.min(availW, Math.min(refX - r.x, (r.x + r.w) - refX) * 2 - 10);
+          } else if (anchor === 'end') {
+            availW = Math.min(availW, (refX - r.x) - 8);
+          } else {
+            availW = Math.min(availW, (r.x + r.w - refX) - 8);
+          }
+        }
+        if (availW > 20 && b.width > availW) {
+          const scaled = Math.max(7.2, +(origFs * (availW / b.width) * 0.98).toFixed(2));
+          t.setAttribute('font-size', String(scaled));
+        }
+      });
+    });
+  }
+
   global.CAVisualTips = {
     STORAGE_KEY,
     TIPS,
     getByModule,
     getAll,
     getViewedSet,
-    markViewed
+    markViewed,
+    fitSvgTexts
   };
 })(window);

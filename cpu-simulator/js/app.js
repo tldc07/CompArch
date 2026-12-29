@@ -3855,6 +3855,9 @@ add $t5, $t1, $t4`
       document.body.dataset.font = cfg.font;
       document.body.dataset.fontsize = cfg.fontsize;
       document.body.classList.toggle('light-theme', !!pal.light);
+      if (window.CAVisualTips && typeof window.CAVisualTips.fitSvgTexts === 'function') {
+        requestAnimationFrame(() => window.CAVisualTips.fitSvgTexts(document));
+      }
 
       btn.textContent = `${sty.icon} Giao diện`;
       if ($('ts-style-cur')) $('ts-style-cur').textContent = sty.name;

@@ -269,17 +269,17 @@
           <rect x="6" y="34" width="74" height="46" rx="8" fill="var(--cyan-dim)" stroke="var(--cyan)" stroke-width="1.8"/>
           <text x="43" y="54" text-anchor="middle" fill="var(--cyan)" font-size="11.5" font-weight="800">CPU</text>
           <text x="43" y="69" text-anchor="middle" fill="var(--text-secondary)" font-size="9" font-family="var(--font-mono)">Base ${params.baseCPI}</text>
-          <line x1="80" y1="57" x2="112" y2="57" stroke="var(--cyan)" stroke-width="2"/>
-          <polygon points="112,53 120,57 112,61" fill="var(--cyan)"/>
+          <line x1="80" y1="57" x2="106" y2="57" stroke="var(--cyan)" stroke-width="2"/>
+          <polygon points="106,53 114,57 106,61" fill="var(--cyan)"/>
           <!-- L1 -->
-          <rect x="122" y="24" width="114" height="66" rx="9" fill="var(--emerald-dim)" stroke="var(--emerald)" stroke-width="1.8"/>
-          <text x="179" y="44" text-anchor="middle" fill="var(--emerald)" font-size="11.5" font-weight="800">L1 Cache</text>
-          <text x="179" y="60" text-anchor="middle" fill="var(--text-primary)" font-size="9.5" font-family="var(--font-mono)">Hit ≈ ${l1HitPct}% (1 CC)</text>
-          <text x="179" y="75" text-anchor="middle" fill="var(--rose)" font-size="9.5" font-weight="700" font-family="var(--font-mono)">Miss/Inst: ${l1MissPct}%</text>
+          <rect x="116" y="24" width="124" height="66" rx="9" fill="var(--emerald-dim)" stroke="var(--emerald)" stroke-width="1.8"/>
+          <text x="178" y="44" text-anchor="middle" fill="var(--emerald)" font-size="11.5" font-weight="800">L1 Cache</text>
+          <text x="178" y="60" text-anchor="middle" fill="var(--text-primary)" font-size="9" font-family="var(--font-mono)">Hit ≈ ${l1HitPct}% (1 CC)</text>
+          <text x="178" y="75" text-anchor="middle" fill="var(--rose)" font-size="9" font-weight="700" font-family="var(--font-mono)">Miss/Inst: ${l1MissPct}%</text>
           ${params.useL2 ? `
-            <line x1="236" y1="57" x2="274" y2="57" stroke="var(--rose)" stroke-width="2" stroke-dasharray="4 2"/>
+            <line x1="240" y1="57" x2="274" y2="57" stroke="var(--rose)" stroke-width="2" stroke-dasharray="4 2"/>
             <polygon points="274,53 282,57 274,61" fill="var(--rose)"/>
-            <text x="259" y="48" text-anchor="middle" fill="var(--rose)" font-size="9" font-weight="700">L1 Miss</text>
+            <text x="261" y="48" text-anchor="middle" fill="var(--rose)" font-size="8.8" font-weight="700">L1 Miss</text>
             <!-- L2 -->
             <rect x="284" y="24" width="122" height="66" rx="9" fill="var(--amber-dim)" stroke="var(--amber)" stroke-width="1.8"/>
             <text x="345" y="44" text-anchor="middle" fill="var(--amber)" font-size="11.5" font-weight="800">L2 Cache</text>
@@ -294,7 +294,7 @@
             <text x="503" y="60" text-anchor="middle" fill="var(--text-primary)" font-size="9.5" font-family="var(--font-mono)">Penalty: ${res.missPenaltyCycles} CC</text>
             <text x="503" y="75" text-anchor="middle" fill="var(--emerald)" font-size="9.5" font-weight="700" font-family="var(--font-mono)">CPI=${res.cpiWithL2}</text>
           ` : `
-            <line x1="236" y1="57" x2="366" y2="57" stroke="var(--rose)" stroke-width="2" stroke-dasharray="4 2"/>
+            <line x1="240" y1="57" x2="366" y2="57" stroke="var(--rose)" stroke-width="2" stroke-dasharray="4 2"/>
             <polygon points="366,53 374,57 366,61" fill="var(--rose)"/>
             <text x="304" y="48" text-anchor="middle" fill="var(--rose)" font-size="9.5" font-weight="700">L1 Miss → xuống thẳng RAM</text>
             <rect x="376" y="24" width="144" height="66" rx="9" fill="var(--rose-dim)" stroke="var(--rose)" stroke-width="1.8"/>

@@ -390,6 +390,9 @@
         </div>`;
 
       altStage.scrollTop = 0;
+      if (VT && typeof VT.fitSvgTexts === 'function') {
+        requestAnimationFrame(() => VT.fitSvgTexts(altStage));
+      }
       $('lec-back-lesson-btn')?.addEventListener('click', () => { currentMode = 'lesson'; renderCurrentView(true); });
       $('lec-goto-mips-btn')?.addEventListener('click', () => { currentMode = 'practice'; renderCurrentView(true); });
 
