@@ -55,17 +55,10 @@ $$\\text{Performance}_X = \\frac{1}{\\text{Execution Time}_X} \\quad\\Rightarrow
 Kết hợp 3 đại lượng trên, ta thu được **Phương trình Hiệu suất CPU cốt lõi**:
 $$T_{\\text{CPU}} = IC \\times CPI \\times T_{clk} = \\frac{IC \\times CPI}{f}$$`,
           codeBlock: {
-            title: 'Liên hệ thực tế: 3 yếu tố ảnh hưởng trực tiếp tới CPU Time',
             lang: 'text',
-            code: `Thuật toán & Trình biên dịch  ──► quyết định IC    (tổng số lệnh phải chạy)
-Tập lệnh ISA & Vi kiến trúc   ──► quyết định CPI   (số chu kỳ trung bình / 1 lệnh)
-Công nghệ bán dẫn & Pipeline  ──► quyết định T_clk (độ dài 1 chu kỳ = 1 / f)
-
-Ví dụ minh họa:
-  Một CPU chạy ở tần số f = 2 GHz => mỗi chu kỳ dài T_clk = 1 / (2 × 10^9) = 0.5 ns (500 ps).
-  Nếu chương trình có IC = 1.000 lệnh và CPI trung bình = 2.75 thì:
-    • Tổng số chu kỳ cần chạy = 1.000 × 2.75 = 2.750 chu kỳ.
-    • Thời gian thực thi CPU  = 2.750 × 0.5 ns = 1.375 ns.`
+            badge: "📝 Ví dụ minh họa",
+            title: "Liên hệ thực tế: 3 yếu tố ảnh hưởng trực tiếp tới CPU Time",
+            code: "- **Thuật toán & Trình biên dịch** → quyết định **IC** (tổng số lệnh phải chạy).\n- **Tập lệnh ISA & Vi kiến trúc** → quyết định **CPI** (số chu kỳ trung bình cho 1 lệnh).\n- **Công nghệ bán dẫn & Pipeline** → quyết định $T_{\\text{clk}} = \\frac{1}{f}$ (độ dài 1 chu kỳ xung nhịp).\n\n**Ví dụ tính trực tiếp:** Một CPU chạy ở tần số $f = 2\\text{ GHz} \\Rightarrow T_{\\text{clk}} = \\frac{1}{2 \\times 10^9} = 0.5\\text{ ns} = 500\\text{ ps}$. Nếu chương trình có $\\text{IC} = 1{,}000$ lệnh và $\\text{CPI}_{\\text{tb}} = 2.75$:\n- Tổng số chu kỳ cần chạy $= 1{,}000 \\times 2.75 = \\mathbf{2{,}750\\text{ chu kỳ}}$.\n- Thời gian thực thi CPU $= 2{,}750 \\times 0.5\\text{ ns} = \\mathbf{1{,}375\\text{ ns}}$."
           },
           simSpotlight: 'Hãy quan sát 3 thẻ chỉ số đầu tiên ở bảng bên phải: **CPI trung bình**, **Tổng số chu kỳ** và **Thời gian thực thi CPU**. Đây là 3 đại lượng nền tảng sẽ xuyên suốt từ Chương 1 đến Chương 5.',
           simConfig: { mode: 'amdahl', title: 'Phân tích Hiệu suất CPU (Đề 201)', preset: 'exam201_2002' },
@@ -203,14 +196,10 @@ Chẳng hạn, nếu một chương trình có 20% công việc phải chạy tu
 
 **Triết lý vàng của thiết kế máy tính — "Làm nhanh trường hợp phổ biến nhất" (Make the Common Case Fast):** Đây chính là ứng dụng trực tiếp của Định luật Amdahl vào mọi quyết định thiết kế phần cứng.`,
           codeBlock: {
-            title: 'Bản đồ kết nối các chương với Phương trình Hiệu suất CPU',
             lang: 'text',
-            code: `T_CPU  =  [ IC ]       ×   [ CPI_base + CPI_hazard + CPI_cache ]   ×   [ T_clk ]
-            │                   │            │            │                │
-            ▼                   ▼            ▼            ▼                ▼
-        Chương 2            Chương 3–4   Bài 7 & 8     Bài 9           Bài 5 & 6
-      (Tập lệnh ISA)      (Single-Cycle) (Forwarding  (Cache L1/L2     (Critical Path
-                                          & Branch)    & AMAT/VM)       & Pipeline)`
+            badge: "🗺 Bản đồ hệ thống",
+            title: "Bản đồ kết nối các chương với Phương trình Hiệu suất CPU",
+            code: "$$T_{\\text{CPU}} = \\text{IC} \\times \\left(\\text{CPI}_{\\text{base}} + \\text{CPI}_{\\text{hazard}} + \\text{CPI}_{\\text{cache}}\\right) \\times T_{\\text{clk}}$$\n\n| Thành phần trong phương trình | Học sâu ở đâu trong khóa? | Yếu tố quyết định |\n|---|---|---|\n| **IC** (Số lệnh thực thi) | **Bài 2 & 3** (Chương 2) | Tập lệnh MIPS, biên dịch, tối ưu mã máy |\n| **$\\text{CPI}_{\\text{base}}$** | **Bài 4 & 5** (Chương 3–4) | Số học ALU & kiến trúc Single-Cycle |\n| **$\\text{CPI}_{\\text{hazard}}$** | **Bài 7 & 8** (Chương 4) | Stall, Forwarding, Code Scheduling & Branch Predictor |\n| **$\\text{CPI}_{\\text{cache}}$** | **Bài 9** (Chương 5–6) | Cache L1/L2, AMAT & Virtual Memory / TLB |\n| **$T_{\\text{clk}}$** (Chu kỳ xung) | **Bài 5 & 6** (Chương 4) | Đường tới hạn (Critical Path) & chia tầng Pipeline |"
           },
           simSpotlight: 'Bạn đã hoàn thành trọn vẹn nền tảng Chương 1! Hãy bấm nút **Sang Bài 2** ở góc dưới để bắt đầu khám phá **Tập lệnh MIPS, Bộ nhớ theo Byte, Endianness và Cơ chế Stack**.',
           simConfig: { mode: 'amdahl', title: 'Tổng kết Hiệu suất CPU (Chương 1)', preset: 'exam201_2002' },
@@ -296,12 +285,10 @@ Một thanh ghi MIPS lại rộng **32 bit = 4 byte**, gọi là **1 từ (Word)
 
 Nếu cố tình dùng lệnh \`lw\` ở địa chỉ không chia hết cho 4 (ví dụ \`0x1002\`), dữ liệu sẽ bị vắt ngang qua hai hàng Word khác nhau, buộc phần cứng phải báo lỗi **Address Alignment Exception**.`,
           codeBlock: {
-            title: 'Ví dụ so sánh Big-Endian và Little-Endian trên cùng 4 byte RAM',
             lang: 'text',
-            code: `Giả sử 4 ô nhớ liên tiếp từ địa chỉ 0x1000 đến 0x1003 đang chứa: [AA] [BB] [CC] [DD]
-• Với máy Big-Endian:    lw $t0, 0($s0) đọc được $t0 = 0xAABBCCDD (ô đầu 0xAA là byte cao nhất)
-• Với máy Little-Endian: lw $t0, 0($s0) đọc được $t0 = 0xDDCCBBAA (ô đầu 0xAA là byte thấp nhất)
-• Nếu gọi lw $t0, 2($s0) (địa chỉ EA = 0x1002 không chia hết cho 4) ==> Lỗi Alignment Exception!`
+            badge: "📝 So sánh trực quan",
+            title: "Ví dụ so sánh Big-Endian và Little-Endian trên cùng 4 byte RAM",
+            code: "Giả sử 4 ô nhớ liên tiếp trong RAM (từ địa chỉ `0x1000` đến `0x1003`, đặt `$s0 = 0x1000`) đang lưu 4 byte sau:\n\n| Địa chỉ RAM | `0x1000` | `0x1001` | `0x1002` | `0x1003` |\n|---|---|---|---|---|\n| **Giá trị byte** | `0xAA` | `0xBB` | `0xCC` | `0xDD` |\n\n- **Máy Big-Endian:** `lw $t0, 0($s0)` đọc được `$t0 = 0xAABBCCDD` (ô đầu `0xAA` nằm ở byte cao nhất — MSB).\n- **Máy Little-Endian:** `lw $t0, 0($s0)` đọc được `$t0 = 0xDDCCBBAA` (ô đầu `0xAA` nằm ở byte thấp nhất — LSB).\n- **Kiểm tra căn biên (Alignment):** nếu gọi `lw $t0, 2($s0)` thì địa chỉ hiệu dụng $\\text{EA} = \\text{0x1002}$ **không chia hết cho 4** ⇒ CPU phát sinh lỗi **Alignment Exception**!"
           },
           simSpotlight: 'Bạn hãy bấm trực tiếp vào nút **`Big-Endian ⇄`** trên cửa sổ mô phỏng bên phải để quan sát giá trị lệnh `lh` đảo ngược thứ tự hai byte ngay lập tức. Sau đó hãy bấm thử nút `lw` tại `offset = 6` để xem hệ thống bắt lỗi Alignment.',
           simConfig: { mode: 'endian', title: 'So sánh Big-Endian vs Little-Endian', preset: 'exam201_clc', op: 'lh', offset: 6, endian: 'big' },
@@ -403,12 +390,10 @@ L1: addi $a0, $a0, -1     # Chuẩn bị tham số mới (n - 1)
    $$\\text{JumpTarget} = \\{ (PC + 4)[31:28],\\; \\text{addr}_{26},\\; 00_2 \\}$$
    Cách này cho tầm với lên tới $2^{28} = 256\\text{ MB}$. Nếu cần nhảy vượt ra ngoài phạm vi 256 MB đó, CPU chỉ cần nạp địa chỉ 32 bit đầy đủ vào một thanh ghi rồi dùng lệnh \`jr $rs\`.`,
           codeBlock: {
-            title: 'Ví dụ từng bước tính địa chỉ nhảy từ mã máy J-type (0x08090A0B tại PC = 0x40000080)',
             lang: 'text',
-            code: `Bước 1: Tính PC + 4 = 0x40000080 + 4 = 0x40000084 ==> 4 bit cao nhất là 0x4 (0100₂).
-Bước 2: Tách mã lệnh 0x08090A0B ==> 6 bit đầu là 000010 (lệnh j), 26 bit sau là addr26 = 0x0090A0B.
-Bước 3: Dịch trái addr26 đi 2 bit (nhân 4): 0x0090A0B << 2 = 0x024282C.
-Bước 4: Ghép 4 bit cao của PC + 4 vào đầu: 0x40000000 | 0x024282C = 0x4024282C.`
+            badge: "📝 Giải mẫu từng bước",
+            title: "Ví dụ từng bước tính địa chỉ nhảy từ mã máy J-type (0x08090A0B tại PC = 0x40000080)",
+            code: "**Bài toán:** Giải mã địa chỉ nhảy của lệnh máy J-type `0x08090A0B` nằm tại `PC = 0x40000080`:\n\n1. **Tính `PC + 4` và giữ 4 bit cao nhất:** `0x40000080 + 4 = 0x40000084` ⇒ 4 bit đầu là `0x4` (`0100₂`).\n2. **Tách trường mã lệnh `0x08090A0B`:** 6 bit đầu là `000010₂ = 2` (lệnh `j`), 26 bit sau là `addr26 = 0x0090A0B`.\n3. **Dịch trái 2 bit (nhân 4 để đổi sang byte):** `0x0090A0B << 2 = 0x024282C`.\n4. **Ghép 4 bit cao của `PC + 4` vào đầu:** `0x40000000 | 0x024282C` = **`0x4024282C`**."
           },
           simSpotlight: 'Hãy quan sát bộ giải mã 32-bit bên phải: nó đang tách trực tiếp mã máy `0x08090A0B` tại `PC = 0x40000080` thành lệnh `j` và tính ra đúng địa chỉ đích `0x4024282C`. Sang **Bài 3**, ta sẽ học chi tiết cách đóng gói mọi lệnh MIPS thành chuỗi 32 bit nhị phân!',
           simConfig: { mode: 'decoder', title: 'Giải mã lệnh j @ PC=0x40000080', hex: '0x08090A0B', pc: 0x40000080 },
@@ -453,18 +438,10 @@ Quy tắc chia 32 bit của một lệnh thành các ô mang ý nghĩa khác nha
   2. **Khuôn dạng I (I-type — Immediate):** Dành cho các lệnh cần mang theo một hằng số hoặc độ dời 16-bit đi kèm (như \`addi\`, \`lw\`, \`sw\`, \`beq\`).
   3. **Khuôn dạng J (J-type — Jump):** Dành cho lệnh nhảy không điều kiện (\`j\`, \`jal\`), dành trọn 26 bit sau cho địa chỉ đích.`,
           codeBlock: {
-            title: 'Bản đồ phân chia 32 bit của 3 khuôn dạng chuẩn MIPS',
             lang: 'text',
-            code: `Vị trí bit: 31..26   25..21   20..16   15..11   10..6    5..0
-           ┌────────┬────────┬────────┬────────┬────────┬────────┐
-R-type:    │ op (6) │ rs (5) │ rt (5) │ rd (5) │shamt(5)│funct(6)│  (add, sub, sll, jr...)
-           ├────────┼────────┼────────┼────────┴────────┴────────┤
-I-type:    │ op (6) │ rs (5) │ rt (5) │     immediate (16 bit)   │  (addi, lw, sw, beq...)
-           ├────────┼────────┴────────┴──────────────────────────┤
-J-type:    │ op (6) │           target address (26 bit)          │  (j, jal)
-           └────────┴────────────────────────────────────────────┘
-Điểm thiết kế rất thông minh: hai trường rs (25:21) và rt (20:16) nằm ở CÙNG MỘT VỊ TRÍ trên cả R-type và I-type!
-Nhờ đó, CPU có thể bắt đầu đọc Register File ngay trong lúc Control Unit còn đang giải mã opcode.`
+            badge: "📐 Cấu trúc 32-bit",
+            title: "Bản đồ phân chia 32 bit của 3 khuôn dạng chuẩn MIPS",
+            code: "| Khuôn dạng | `31..26` (6b) | `25..21` (5b) | `20..16` (5b) | `15..11` (5b) | `10..6` (5b) | `5..0` (6b) | Lệnh tiêu biểu |\n|---|---|---|---|---|---|---|---|\n| **R-type** | `op = 0` | `rs` | `rt` | `rd` | `shamt` | `funct` | `add, sub, sll, jr` |\n| **I-type** | `op` | `rs` | `rt` | `immediate` (16 bit: `15..0`) | *(gộp)* | *(gộp)* | `addi, lw, sw, beq` |\n| **J-type** | `op` | `target address` (26 bit: `25..0`) | *(gộp)* | *(gộp)* | *(gộp)* | *(gộp)* | `j, jal` |\n\n> **Điểm thiết kế cực thông minh:** hai trường `rs` (`25:21`) và `rt` (`20:16`) nằm ở **cùng một vị trí cố định** trên cả R-type và I-type — nhờ đó CPU có thể bắt đầu đọc Register File ngay trong lúc Control Unit còn đang giải mã `opcode`!"
           },
           simSpotlight: 'Hãy quan sát 6 hộp màu tách bit của lệnh R-type `add $t0, $s1, $s2` (`0x02324020`) ở bên phải: bạn sẽ thấy rõ `opcode = 000000`, hai thanh ghi nguồn `rs = 17 ($s1)`, `rt = 18 ($s2)`, thanh ghi đích `rd = 8 ($t0)`, `shamt = 0` và `funct = 100000 (0x20)`.',
           simConfig: { mode: 'decoder', title: 'Khuôn dạng R-type: add $t0, $s1, $s2', hex: '0x02324020', pc: 0x00400000 },
@@ -484,18 +461,10 @@ Nhờ đó, CPU có thể bắt đầu đọc Register File ngay trong lúc Cont
 - **Lưu ý rất dễ nhầm:** Lệnh \`sll\` và \`srl\` sử dụng **\`rt\`** làm thanh ghi nguồn cần dịch, còn trường \`rs\` không dùng đến nên luôn mang giá trị \`00000\`.
 - **Nguồn gốc thú vị của lệnh \`nop\` (No Operation):** Khi ta viết lệnh \`sll $zero, $zero, 0\`, cả 6 trường \`op, rs, rt, rd, shamt, funct\` đều bằng \`0\`, tạo nên từ mã máy \`0x00000000\`. Vì thanh ghi \`$zero\` không thể bị thay đổi, lệnh này không làm thay đổi bất kỳ trạng thái nào của máy tính, nên MIPS chọn chính \`0x00000000\` làm lệnh rỗng \`nop\` (dùng để tạo khoảng nghỉ trong Pipeline ở Bài 7).`,
           codeBlock: {
-            title: 'Từng bước mã hóa lệnh dịch bit: sll $a1, $s0, 2',
             lang: 'text',
-            code: `Cho lệnh: sll $a1, $s0, 2   (biết $a1 là $5, $s0 là $16, mã funct của sll là 0x00)
-  • op    = 000000 (0 — mọi lệnh R-type đều có op = 0)
-  • rs    = 00000  (0 — không sử dụng trong lệnh sll)
-  • rt    = 10000  (16 — thanh ghi nguồn $s0 cần dịch bit)
-  • rd    = 00101  (5  — thanh ghi đích $a1 nhận kết quả)
-  • shamt = 00010  (2  — dịch trái 2 bit, tương đương nhân 4)
-  • funct = 000000 (0x00 — mã định danh lệnh sll)
-
-Ghép đủ 32 bit: 0000 0000 0001 0000 0010 1000 1000 0000
-Đổi từng nhóm 4 bit sang hệ Hex: 0x00102880`
+            badge: "📝 Ví dụ mã hóa",
+            title: "Từng bước mã hóa lệnh dịch bit: sll $a1, $s0, 2",
+            code: "**Đề bài:** Mã hóa lệnh dịch bit `sll $a1, $s0, 2` (biết `$a1 = $5`, `$s0 = $16`, `funct` của `sll` là `0x00`):\n\n- **`op` (6 bit):** `000000` (`0` — mọi lệnh R-type đều có `op = 0`).\n- **`rs` (5 bit):** `00000` (`0` — không dùng trong lệnh dịch bit `sll`).\n- **`rt` (5 bit):** `10000` (`16` — thanh ghi nguồn `$s0` cần dịch bit).\n- **`rd` (5 bit):** `00101` (`5` — thanh ghi đích `$a1` nhận kết quả).\n- **`shamt` (5 bit):** `00010` (`2` — dịch trái 2 bit, tương đương nhân 4).\n- **`funct` (6 bit):** `000000` (`0x00` — mã định danh lệnh `sll`).\n\n**Ghép đủ 32 bit:** `0000 0000 0001 0000 0010 1000 1000 0000₂` ⇒ đổi từng nhóm 4 bit sang Hex được **`0x00102880`**."
           },
           simSpotlight: 'Hãy kiểm chứng ngay bên phải: mã máy `0x00102880` được tách thành `rt = 16 ($s0)`, `rd = 5 ($a1)`, `shamt = 2`, `funct = 0x0 (sll)`. Bạn có thể gõ thử `0x00000000` vào ô Hex và bấm **Giải mã 32-bit** để xem lệnh `nop`.',
           simConfig: { mode: 'decoder', title: 'R-type dịch bit: sll $a1, $s0, 2', hex: '0x00102880', pc: 0x00400000 },
@@ -518,16 +487,10 @@ Vì không còn trường \`rd\`, hai trường thanh ghi \`rs\` và \`rt\` đ�
 **Cách mã hóa một hằng số âm 16-bit (như \`-32\`) bằng hệ Bù 2:**
 Để biểu diễn số âm \`-32\` trên 16 bit, ta viết số dương \`+32\` ở dạng nhị phân 16 bit (\`0x0020\`), sau đó đảo toàn bộ bit \`0\` thành \`1\` và \`1\` thành \`0\` (thu được \`0xFFDF\`), rồi cộng thêm \`1\` để được kết quả cuối cùng là **\`0xFFE0\`**. Khi giải mã ngược lại, hễ thấy bit cao nhất (bit 15) của \`imm16\` bằng \`1\`, ta biết đó là số âm và tính được giá trị có dấu bằng \`imm16 - 65536\`.`,
           codeBlock: {
-            title: 'Quy trình giải mã lệnh I-type mang offset âm: 0x8E28FFE0',
             lang: 'text',
-            code: `Đổi sang nhị phân 32 bit: 0x8E28FFE0 = 1000 1110 0010 1000 1111 1111 1110 0000
-Chia theo cấu trúc I-type (6 bit | 5 bit | 5 bit | 16 bit):
-  • op    = 100011₂ = 35 (0x23) ==> đây là lệnh lw (Load Word)
-  • rs    = 10001₂  = 17        ==> thanh ghi nền $s1
-  • rt    = 01000₂  = 8         ==> thanh ghi đích $t0
-  • imm16 = 0xFFE0  (bit dấu = 1) ==> giá trị có dấu = 0xFFE0 - 0x10000 = -32
-
-Kết quả giải mã hợp ngữ: lw $t0, -32($s1)`
+            badge: "📝 Ví dụ giải mã",
+            title: "Quy trình giải mã lệnh I-type mang offset âm: 0x8E28FFE0",
+            code: "**Đề bài:** Giải mã lệnh I-type mang offset âm `0x8E28FFE0`:\n\n- Đổi sang nhị phân 32 bit: `1000 1110 0010 1000 1111 1111 1110 0000₂`.\n- Tách theo khuôn dạng **I-type** (`6 | 5 | 5 | 16` bit):\n  - **`op`** = `100011₂ = 35 (0x23)` ⇒ lệnh **`lw`** (Load Word).\n  - **`rs`** = `10001₂ = 17` ⇒ thanh ghi nền **`$s1`**.\n  - **`rt`** = `01000₂ = 8` ⇒ thanh ghi đích **`$t0`**.\n  - **`imm16`** = `0xFFE0` (bit dấu = `1`) ⇒ giá trị bù 2 có dấu $= \\text{0xFFE0} - \\text{0x10000} = \\mathbf{-32}$.\n\n**Kết quả hợp ngữ MIPS:** **`lw $t0, -32($s1)`**"
           },
           simSpotlight: 'Hãy quan sát khung giải mã `0x8E28FFE0` bên phải: ô màu xanh lá `immediate (16-bit)` hiển thị đồng thời chuỗi nhị phân `1111111111100000`, giá trị có dấu **`-32`** và mã Hex `0xFFE0` cùng bảng tín hiệu điều khiển của lệnh `lw`.',
           simConfig: { mode: 'decoder', title: 'I-type offset âm: lw $t0, -32($s1)', hex: '0x8E28FFE0', pc: 0x00400000 },
@@ -650,14 +613,10 @@ Vì thanh ghi chỉ có độ rộng hữu hạn $n$ bit, **tràn số** xảy r
 
 Trong tập lệnh MIPS, nhóm lệnh \`add\`, \`addi\`, \`sub\` sẽ **báo ngoại lệ (Exception)** khi xảy ra tràn số; còn nhóm \`addu\`, \`addiu\`, \`subu\` sẽ **bỏ qua tràn số** (ngôn ngữ C thường dùng nhóm này vì C không tự ném ngoại lệ khi tràn số nguyên).`,
           codeBlock: {
-            title: 'Ví dụ minh họa Tràn số 8-bit bù 2: (+80) + (+60) = +140 vượt quá +127',
             lang: 'text',
-            code: `  +80 = 0101 0000₂  (bit dấu = 0 -> số dương)
-+ +60 = 0011 1100₂  (bit dấu = 0 -> số dương)
-───────────────────
-  KQ  = 1000 1100₂  (bit dấu bật thành 1 -> máy hiểu nhầm là -116!)
-
-Dấu hiệu phần cứng: Hai số dương cộng nhau nhưng kết quả lại ra số âm (CarryIn vào bit dấu = 1, CarryOut = 0 => 1 XOR 0 = 1) ==> TRÀN SỐ!`
+            badge: "📝 Ví dụ tràn số",
+            title: "Ví dụ minh họa Tràn số 8-bit bù 2: (+80) + (+60) = +140 vượt quá +127",
+            code: "Xét phép cộng 2 số dương 8-bit bù 2 (phạm vi biểu diễn hợp lệ là $[-128, +127]$):\n\n- `+80` = `0101 0000₂` *(bit dấu = `0` → số dương)*\n- `+60` = `0011 1100₂` *(bit dấu = `0` → số dương)*\n- **Tổng nhị phân:** `1000 1100₂` *(bit dấu bị bật lên `1` → máy tính hiểu nhầm là **`-116`** thay vì `+140`!)*\n\n> **Dấu hiệu phát hiện bằng phần cứng:** hai số dương cộng nhau nhưng kết quả ra số âm — tương đương $\\text{CarryIn}_{\\text{dấu}} = 1$, $\\text{CarryOut}_{\\text{dấu}} = 0 \\Rightarrow 1 \\oplus 0 = 1$ (**Overflow!**)."
           },
           simSpotlight: 'Hãy quan sát khung mô phỏng ngay bên dưới đang tính phép cộng 8-bit `(+80) + (+60)` và báo động đỏ **TRÀN SỐ** (`lưu được -116` thay vì `+140`). Bạn có thể bấm các nút chọn phía dưới để thử ngay `(-90) - (-40)` (an toàn) hay `(-80) + (-60)` (tràn âm)!',
           simConfig: { mode: 'arith', title: 'Tràn số Bù 2 8-bit: (+80) + (+60)', a: 80, b: 60, op: 'add', bits: 8 },
@@ -773,21 +732,10 @@ Trong đó:
 1. **Bit ẩn \`1.\` (Implicit Leading 1):** Vì mọi số nhị phân chuẩn hóa khác 0 đều chắc chắn bắt đầu bằng \`1.\`, chuẩn IEEE 754 quy ước ngầm số \`1\` này mà **không cần lưu vào bộ nhớ**, giúp ta tiết kiệm và tăng thêm miễn phí 1 bit độ chính xác.
 2. **Dùng số mũ cộng \`Bias\` thay vì Bù 2:** Khi cộng thêm \`127\` (hoặc \`1023\`), mọi số mũ âm lẫn dương đều trở thành số nguyên không dấu tăng dần từ \`1\` đến \`254\`. Nhờ vậy phần cứng có thể so sánh hai số thực dương nhanh chóng bằng **chính mạch so sánh số nguyên không dấu**!`,
           codeBlock: {
-            title: 'Quy trình 4 bước chuyển đổi số thực 12.625 sang chuẩn IEEE 754 32-bit',
             lang: 'text',
-            code: `Bước 1 — Đổi riêng phần nguyên và phần lẻ sang nhị phân:
-  • Phần nguyên: 12    = 8 + 4       = 1100₂
-  • Phần lẻ:     0.625 = 0.5 + 0.125 = .101₂   ==>  12.625 = 1100.101₂
-
-Bước 2 — Chuẩn hóa về dạng 1.xxxx × 2^e (dịch dấu phẩy sang trái 3 hàng):
-  • 1100.101₂ = 1.100101₂ × 2^(+3)  ==>  số mũ thực e = 3,  Fraction F = 100101000...0 (23 bit)
-
-Bước 3 — Tính trường Exponent đã cộng Bias = 127:
-  • E = e + 127 = 3 + 127 = 130 = 10000010₂ (8 bit)
-
-Bước 4 — Ghép S (1 bit) | E (8 bit) | F (23 bit) rồi gom từng nhóm 4 bit đổi sang Hex:
-  • 0 | 10000010 | 10010100000000000000000
-  • 0100 0001 0100 1010 0000 0000 0000 0000  =  0x414A0000`
+            badge: "📝 Giải mẫu 4 bước",
+            title: "Quy trình 4 bước chuyển đổi số thực 12.625 sang chuẩn IEEE 754 32-bit",
+            code: "**Bài toán:** Biểu diễn số thực **$12.625$** theo chuẩn **IEEE 754 Single Precision (32-bit)**:\n\n1. **Đổi riêng phần nguyên và phần lẻ sang nhị phân:**\n   - Phần nguyên: $12 = 8 + 4 = \\mathbf{1100_2}$.\n   - Phần lẻ: $0.625 = 0.5 + 0.125 = \\mathbf{0.101_2} \\Rightarrow 12.625 = \\mathbf{1100.101_2}$.\n2. **Chuẩn hóa về dạng $1.\\text{xxxx}_2 \\times 2^e$** (dịch dấu phẩy sang trái 3 hàng):\n   - $1100.101_2 = 1.100101_2 \\times 2^{+3} \\Rightarrow$ số mũ thực $e = 3$, phần định trị `F = 100101000...0` (đủ 23 bit).\n3. **Tính trường Exponent đã cộng Bias = 127:**\n   - $E = e + 127 = 3 + 127 = 130 = \\mathbf{10000010_2}$ (8 bit).\n4. **Ghép `S (1b) | E (8b) | F (23b)` rồi gom 4 bit đổi sang Hex:**\n   - `0 | 10000010 | 10010100000000000000000`\n   - `0100 0001 0100 1010 0000 0000 0000 0000₂` = **`0x414A0000`**."
           },
           simSpotlight: 'Hãy quan sát 3 khối màu tách bit `Sign | Exponent | Fraction` của số `12.625` (`0x414A0000`) ở bên phải. Bạn có thể bấm nhanh các nút **`0x40C80000`** (`6.25`) hay **`20.0`** để xem trường Exponent và Fraction biến đổi trực quan.',
           simConfig: { mode: 'ieee754', title: 'Chuẩn IEEE 754 32-bit: 12.625', precision: 32, decimal: 12.625 },
@@ -897,12 +845,10 @@ Bây giờ, hãy theo dõi trọn vẹn đường đi của lệnh \`add $t0, $t
 3. **Ở giai đoạn MEM:** Lệnh \`add\` không đọc hay ghi RAM, nên hai tín hiệu bộ nhớ đều tắt: **\`MemRead = 0\`** và **\`MemWrite = 0\`**.
 4. **Ở giai đoạn WB:** Bộ chọn **\`MemtoReg = 0\`** đưa kết quả \`38\` từ ngõ ra ALU (thay vì từ RAM) vòng ngược về Tập thanh ghi, đồng thời tín hiệu **\`RegWrite = 1\`** cho phép ghi giá trị \`38\` vào thanh ghi đích \`$t0\` khi kết thúc chu kỳ.`,
           codeBlock: {
-            title: 'Tổng hợp luồng dữ liệu và tín hiệu điều khiển của lệnh add $t0, $t1, $t2',
             lang: 'text',
-            code: `Giá trị ban đầu: $t1 ($9) = 18,  $t2 ($10) = 20  ==>  Kết quả mong đợi: $t0 ($8) = 38
-• Giai đoạn ID/EX : RegDst = 1 (chọn đích rd=$t0), ALUSrc = 0 (lấy RD2=20), ALUOp = 10 -> ALUCtrl = 0010 (ADD)
-• Giai đoạn MEM/PC: Branch = 0, Jump = 0, PCSrc = 0 (lệnh kế tiếp là PC+4), MemRead = 0, MemWrite = 0
-• Giai đoạn WB    : MemtoReg = 0 (lấy kết quả từ ALU = 38), RegWrite = 1 (cho phép ghi vào $t0)`
+            badge: "📝 Truy vết lệnh",
+            title: "Tổng hợp luồng dữ liệu và tín hiệu điều khiển của lệnh add $t0, $t1, $t2",
+            code: "Giả sử giá trị ban đầu: `$t1` (`$9`) = `18`, `$t2` (`$10`) = `20` ⇒ kết quả mong đợi cho `add $t0, $t1, $t2` là **`$t0` (`$8`) = `38`**:\n\n- **Giai đoạn ID / EX:** `RegDst = 1` (chọn đích `rd = $t0`), `ALUSrc = 0` (toán hạng 2 lấy từ `RD2 = 20`), `ALUOp = 10` → `ALUCtrl = 0010` (**ADD**).\n- **Giai đoạn MEM / PC:** `Branch = 0`, `Jump = 0`, `PCSrc = 0` (lệnh kế tiếp là `PC + 4`), `MemRead = 0`, `MemWrite = 0` (không đụng Data Memory).\n- **Giai đoạn WB:** `MemtoReg = 0` (lấy kết quả từ ALU = `38`), `RegWrite = 1` (cho phép ghi vào `$t0`)."
           },
           simSpotlight: 'Hãy quan sát đường dây sáng màu xanh trên sơ đồ SVG bên phải cho lệnh `add $t0, $t1, $t2`: dữ liệu chạy xuyên suốt từ `PC → IMem → Registers → ALU (18+20=38) → MUX(0) → WriteData`, trong khi khối `Data Memory` tối mờ vì không được sử dụng.',
           simConfig: { mode: 'single-cycle', title: 'Đường dữ liệu hoàn chỉnh cho R-type (add)', code: 'add $t0, $t1, $t2', regPreset: '2x', stage: 'ALL' },
@@ -923,15 +869,10 @@ Bây giờ, hãy theo dõi trọn vẹn đường đi của lệnh \`add $t0, $t
 **Đối chiếu với lệnh ghi ra RAM \`sw $s0, 100($s2)\`:**
 Giai đoạn tính địa chỉ của \`sw\` giống hệt \`lw\` (\`ALUSrc = 1, ALUOp = 00\`). Tuy nhiên ở giai đoạn MEM, lệnh \`sw\` tắt đọc và bật ghi (**\`MemRead = 0, MemWrite = 1\`**), đồng thời lấy giá trị của \`$s0\` trực tiếp từ cổng \`Read Data 2 (RD2)\` đưa xuống chân \`Write Data\` của RAM. Vì \`sw\` không hề ghi vào Tập thanh ghi nên **\`RegWrite = 0\`** — và do không ghi thanh ghi, đầu ra của hai bộ chọn \`RegDst\` cùng \`MemtoReg\` không ảnh hưởng gì tới hệ thống nên chúng nhận giá trị **\`X\` (Don't Care — Không quan tâm)**.`,
           codeBlock: {
-            title: 'Bảng đối chiếu nhanh 12 tín hiệu điều khiển của lw và sw',
             lang: 'text',
-            code: `Tín hiệu  │ RegDst │ ALUSrc │ ALUOp │ ALUCtrl │ MemRead │ MemWrite │ MemtoReg │ RegWrite
-──────────┼────────┼────────┼───────┼─────────┼─────────┼──────────┼──────────┼─────────
-lw (đọc)  │   0    │   1    │  00   │  0010   │    1    │    0     │    1     │    1
-sw (ghi)  │   X    │   1    │  00   │  0010   │    0    │    1     │    X     │    0
-
-Ghi nhớ bản chất ký hiệu 'X': Vì sw có RegWrite = 0 nên Register File bị khóa ghi;
-nhờ vậy mạch Control Unit có thể tối giản cổng logic mà không cần quan tâm RegDst hay MemtoReg bằng 0 hay 1.`
+            badge: "📊 Bảng đối chiếu",
+            title: "Bảng đối chiếu nhanh 12 tín hiệu điều khiển của lw và sw",
+            code: "| Lệnh | `RegDst` | `ALUSrc` | `ALUOp` | `ALUCtrl` | `MemRead` | `MemWrite` | `MemtoReg` | `RegWrite` |\n|---|---|---|---|---|---|---|---|---|\n| **`lw` (đọc)** | `0` | `1` | `00` | `0010` | `1` | `0` | `1` | `1` |\n| **`sw` (ghi)** | `X` | `1` | `00` | `0010` | `0` | `1` | `X` | `0` |\n\n> **Bản chất ký hiệu `X` (Don't Care):** vì lệnh `sw` có `RegWrite = 0` nên Register File bị khóa ghi; nhờ đó mạch Control Unit có thể tối giản cổng logic mà không cần quan tâm `RegDst` hay `MemtoReg` bằng `0` hay `1`."
           },
           simSpotlight: 'Hãy quan sát sơ đồ SVG bên phải cho lệnh `lw $s0, 100($s2)`: cả **5 khối phần cứng** (`IMem → Registers → ALU → Data Memory → Registers`) đều sáng lên! Bạn hãy bấm nút **`▶`** để chuyển sang lệnh `sw` ngay kế tiếp và đối chiếu sự thay đổi trên bảng Control Signals bên dưới.',
           simConfig: { mode: 'single-cycle', title: 'Đường dữ liệu lệnh lw và sw', code: 'lw $s0, 100($s2)\nsw $s0, 100($s2)', regPreset: '2x', stage: 'ALL' },
@@ -1055,13 +996,10 @@ Xét bộ thông số độ trễ tiêu chuẩn trong giáo trình Patterson & H
 
 Vì lệnh \`lw\` cần tới \`800 ps\`, toàn bộ CPU Single-Cycle buộc phải chọn chu kỳ đồng hồ tối thiểu là $T_{\\text{single}} = 800\\text{ ps}$, tương ứng với tần số tối đa $f_{\\max} = \\frac{1}{800\\text{ ps}} = 1.25\\text{ GHz}$. Nghĩa là mỗi khi chạy lệnh \`j\` (chỉ cần \`200 ps\`), CPU vẫn phải ngồi chờ không \`600 ps\` mới được sang lệnh tiếp theo!`,
           codeBlock: {
-            title: 'Lưu ý quan trọng với các nhánh mạch chạy song song: Phải lấy MAX!',
             lang: 'text',
-            code: `Khi hai khối phần cứng cùng hoạt động ĐỒNG THỜI trong một giai đoạn:
-  • Nhánh 1 (tầng ID): Register File đọc rs và rt mất 100 ps
-  • Nhánh 2 (tầng ID): Control Unit giải mã opcode mất 50 ps
-Vì hai nhánh chạy song song chứ không chờ nhau, thời gian chung của tầng ID là:
-  T_ID = max(100 ps, 50 ps) = 100 ps   (TUYỆT ĐỐI KHÔNG cộng thành 150 ps!)`
+            badge: "⚠ Quy tắc vàng",
+            title: "Lưu ý quan trọng với các nhánh mạch chạy song song: Phải lấy MAX!",
+            code: "Khi hai khối phần cứng cùng hoạt động **ĐỒNG THỜI (song song)** trong một giai đoạn:\n\n- **Nhánh 1 (tầng ID):** Register File đọc `rs` và `rt` mất `100 ps`.\n- **Nhánh 2 (tầng ID):** Control Unit giải mã `opcode` mất `50 ps`.\n\nVì hai nhánh chạy song song chứ không nối tiếp chờ nhau, độ trễ chung của tầng ID phải lấy **giá trị lớn nhất**:\n$$T_{\\text{ID}} = \\max(100\\text{ ps},\\; 50\\text{ ps}) = \\mathbf{100\\text{ ps}} \\quad \\text{(TUYỆT ĐỐI KHÔNG cộng thành 150 ps!)}$$"
           },
           simSpotlight: 'Hãy quan sát bảng so sánh độ trễ 5 loại lệnh ở bên phải: dòng **`lw`** được tô đỏ kèm nhãn **`(MAX)`** chính là đường tới hạn (Critical Path) quyết định chu kỳ đồng hồ của CPU Single-Cycle.',
           simConfig: { mode: 'timing', title: 'Độ trễ 5 loại lệnh (Slide Ch4)', delayPreset: 'hcmut_ch4' },
@@ -1116,15 +1054,10 @@ $$T_{\\text{pipe}} = \\max(T_{IF},\\; T_{ID},\\; T_{EX},\\; T_{MEM},\\; T_{WB}) 
 - **Độ trễ thực thi một lệnh (Latency):** Là tổng thời gian từ lúc một lệnh đơn lẻ bắt đầu được nạp ở \`IF\` cho đến khi hoàn tất ở \`WB\`. Ở Single-Cycle, một lệnh \`lw\` mất \`800 ps\`, nhưng trên Pipeline nó phải đi qua 5 nhịp đồng hồ bằng nhau, tốn tới $5 \\times 200 = 1000\\text{ ps}$. Như vậy, **Pipelining không hề làm một lệnh riêng lẻ chạy nhanh hơn**, thậm chí còn làm nó chậm hơn một chút!
 - **Thông lượng (Throughput):** Là số lượng lệnh hoàn thành trong một đơn vị thời gian. Khi dây chuyền đã chạy đầy, cứ sau mỗi \`200 ps\` lại có thêm một lệnh hoàn tất ở đầu ra, tức thông lượng tăng vọt lên gấp **4 lần**.`,
           codeBlock: {
-            title: 'So sánh trực quan giữa Độ trễ (1 lệnh) và Thông lượng (1000 lệnh)',
             lang: 'text',
-            code: `CPU Single-Cycle (T = 800 ps):
-  • Chạy 1 lệnh    : 1 × 800 = 800 ps
-  • Chạy 1000 lệnh : 1000 × 800 = 800,000 ps
-
-CPU Pipeline 5 tầng (T = 200 ps):
-  • Chạy 1 lệnh    : 5 × 200 = 1,000 ps              (Chậm hơn Single-Cycle!)
-  • Chạy 1000 lệnh : (5 + 1000 - 1) × 200 = 200,800 ps (Nhanh hơn tới 3.98 lần!)`
+            badge: "📊 So sánh nhanh",
+            title: "So sánh trực quan giữa Độ trễ (1 lệnh) và Thông lượng (1000 lệnh)",
+            code: "| Kiến trúc CPU | Thời gian chạy **1 lệnh** (Latency) | Thời gian chạy **1,000 lệnh** (Throughput) | Nhận xét |\n|---|---|---|---|\n| **Single-Cycle** ($T = 800\\text{ ps}$) | $1 \\times 800 = \\mathbf{800\\text{ ps}}$ | $1{,}000 \\times 800 = \\mathbf{800{,}000\\text{ ps}}$ | Nhanh hơn khi chỉ có 1 lệnh đơn lẻ |\n| **Pipeline 5 tầng** ($T = 200\\text{ ps}$) | $5 \\times 200 = \\mathbf{1{,}000\\text{ ps}}$ | $(5 + 1000 - 1) \\times 200 = \\mathbf{200{,}800\\text{ ps}}$ | **Nhanh hơn tới $3.98\\times$** khi chạy chương trình dài! |"
           },
           simSpotlight: 'Hãy xem bộ thông số thực tế lấy từ **Đề cuối kỳ 201** ở khung bên phải: quan sát cách `T_pipe` được chọn bằng đúng tầng có độ trễ lớn nhất và đối chiếu với chỉ số `Speedup lý tưởng` ở phía trên.',
           simConfig: { mode: 'timing', title: 'Timing Đề cuối kỳ 201 (Single vs Pipeline)', delayPreset: 'exam_201' },
@@ -1242,12 +1175,10 @@ Ngược lại, xét một chuỗi có phụ thuộc **RAW** trên thanh ghi \`$
 
 Nếu phần cứng chưa có cơ chế đặc biệt, giải pháp duy nhất là tạo ra **Stall (chững đường ống)** — tức tạm dừng việc đẩy lệnh \`and\` đi tiếp và bơm vào giữa các **Bubble (bong bóng lệnh \`nop\`, là chu kỳ rỗng không làm thay đổi thanh ghi hay bộ nhớ)**. Cụ thể, lệnh \`and\` phải chịu tới **2 chu kỳ Stall** (\`CC3\` và \`CC4\`) để đợi đến nửa sau \`CC5\` mới được đọc đúng giá trị \`$v0\` vừa ghi!`,
           codeBlock: {
-            title: 'Timeline khi TẮT Forwarding: Lệnh sau phải chịu 2 chu kỳ Stall đầy lãng phí',
             lang: 'text',
-            code: `Chu kỳ:             CC1   CC2   CC3     CC4     CC5   CC6   CC7   CC8
-sub $v0, $at, $v1 : [IF]  [ID]  [EX]    [MEM]   [WB]  <-- Ghi $v0 ở nửa đầu CC5
-and $t4, $v0, $a1 :       [IF] [STALL] [STALL]  [ID]  [EX]  [MEM] [WB] <-- Đọc ở nửa sau CC5
-==> Điểm vô lý: Kết quả $v0 thực tế đã được ALU tính xong từ cuối CC3, nhưng and vẫn phải ngồi chờ 2 CC!`
+            badge: "📊 Biểu đồ chu kỳ",
+            title: "Timeline khi TẮT Forwarding: Lệnh sau phải chịu 2 chu kỳ Stall đầy lãng phí",
+            code: "| Lệnh | CC1 | CC2 | CC3 | CC4 | CC5 | CC6 | CC7 | CC8 |\n|---|---|---|---|---|---|---|---|---|\n| **`sub $v0, $at, $v1`** | `IF` | `ID` | `EX` | `MEM` | **`WB`** *(ghi `$v0` nửa đầu)* | — | — | — |\n| **`and $t4, $v0, $a1`** | — | `IF` | **`STALL`** | **`STALL`** | **`ID`** *(đọc nửa sau)* | `EX` | `MEM` | `WB` |\n\n> **Điểm lãng phí:** kết quả `$v0` thực tế đã được ALU tính xong từ cuối **CC3**, nhưng vì tắt Forwarding nên lệnh `and` vẫn phải ngồi chờ suốt **2 chu kỳ Stall**!"
           },
           simSpotlight: 'Trên mô phỏng Pipeline bên phải, chế độ **`Forwarding: TẮT`** đang được chọn: bạn hãy đếm đúng **2 ô STALL màu đỏ** giữ chân lệnh `and` trước khi nó được vào `ID` ở `CC5`. Sau đó, bạn có thể thử bấm nút **`✕ Forwarding: TẮT`** để xem sự khác biệt.',
           simConfig: { mode: 'pipeline', title: 'Data Hazard khi TẮT Forwarding (2 Stalls)', code: 'sub $v0, $at, $v1\nand $t4, $v0, $a1\nor $t5, $a2, $v0', forwarding: false, targetCycle: 4 },
@@ -1373,16 +1304,9 @@ Hãy xem bài toán C rất kinh điển trong Slide Chương 4 gồm hai phép 
 - Nếu dịch tuần tự ngây thơ từng dòng (\`lw b\` → \`lw e\` → \`add b+e\` → \`sw a\` → \`lw f\` → \`add b+f\` → \`sw c\`), ta sẽ dính liền **2 lần Load-Use Stall** (tổng cộng mất **13 chu kỳ**): lần thứ nhất do \`add\` dùng ngay \`e\` vừa tải, lần thứ hai do \`add\` dùng ngay \`f\` vừa tải.
 - Nhưng nếu trình biên dịch khéo léo kéo lệnh \`lw $t4, 8($t0)\` (tải biến \`f\`, hoàn toàn độc lập với phép cộng \`b + e\`) lên đặt xen vào giữa lệnh tải \`e\` và lệnh cộng \`b + e\`, thì **cả 2 chu kỳ Stall đều biến mất hoàn toàn**. Toàn bộ 7 lệnh giờ chỉ tốn đúng **11 chu kỳ** mà không phải chỉnh sửa bất kỳ transistor nào trong CPU!`,
           codeBlock: {
-            title: 'So sánh trước và sau Code Scheduling: Từ 2 Stalls (13 CC) giảm còn 0 Stall (11 CC)',
             lang: 'mips',
-            code: `# === TRƯỚC KHI LẬP LỊCH (2 Load-Use Stalls) ===        # === SAU CODE SCHEDULING (0 STALL!) ===
-lw   $t1, 0($t0)   # tải b                              lw   $t1, 0($t0)   # tải b
-lw   $t2, 4($t0)   # tải e                              lw   $t2, 4($t0)   # tải e
-add  $t3, $t1, $t2 # <-- STALL #1 (chờ $t2!)            lw   $t4, 8($t0)   # tải f (lấp khe trống!)
-sw   $t3, 12($t0)  # lưu a                              add  $t3, $t1, $t2 # 0 Stall! ($t2 đã xong MEM)
-lw   $t4, 8($t0)   # tải f                              sw   $t3, 12($t0)  # lưu a
-add  $t5, $t1, $t4 # <-- STALL #2 (chờ $t4!)            add  $t5, $t1, $t4 # 0 Stall! ($t4 đã xong MEM)
-sw   $t5, 16($t0)  # lưu c                              sw   $t5, 16($t0)  # lưu c`
+            title: "So sánh trước và sau Code Scheduling: Từ 2 Stalls (13 CC) giảm còn 0 Stall (11 CC)",
+            code: "# === TRƯỚC KHI LẬP LỊCH (2 Load-Use Stalls — 13 CC) ===\nlw   $t1, 0($t0)    # tải b\nlw   $t2, 4($t0)    # tải e\nadd  $t3, $t1, $t2  # <-- STALL #1 (chờ $t2 từ lw)\nsw   $t3, 12($t0)   # lưu a\nlw   $t4, 8($t0)    # tải f\nadd  $t5, $t1, $t4  # <-- STALL #2 (chờ $t4 từ lw)\nsw   $t5, 16($t0)   # lưu c\n\n# === SAU CODE SCHEDULING (0 STALL — 11 CC!) ===\nlw   $t1, 0($t0)    # tải b\nlw   $t2, 4($t0)    # tải e\nlw   $t4, 8($t0)    # tải f (đưa lên lấp khe trống!)\nadd  $t3, $t1, $t2  # 0 Stall! ($t2 đã xong MEM)\nsw   $t3, 12($t0)   # lưu a\nadd  $t5, $t1, $t4  # 0 Stall! ($t4 đã xong MEM)\nsw   $t5, 16($t0)   # lưu c"
           },
           simSpotlight: 'Hãy kiểm chứng ngay đoạn mã sau khi tối ưu trên mô phỏng bên phải: chỉ số **`Stalls: 0`**, toàn bộ 7 lệnh hoàn thành gọn gàng trong đúng **11 chu kỳ** nhờ sự phối hợp nhịp nhàng giữa Compiler và Forwarding Unit.',
           simConfig: { mode: 'pipeline', title: 'Code Scheduling: 7 lệnh chạy trọn 0 Stall (11 CC)', code: 'lw $t1, 0($t0)\nlw $t2, 4($t0)\nlw $t4, 8($t0)\nadd $t3, $t1, $t2\nsw $t3, 12($t0)\nadd $t5, $t1, $t4\nsw $t5, 16($t0)', forwarding: true, targetCycle: 5 },
@@ -1429,15 +1353,10 @@ Hãy xem cách phần cứng cải tiến chi phí phạt này qua hai thế h�
 
 Với thiết kế mới này, chiến lược đơn giản nhất mà CPU thường áp dụng là **Predict Not-Taken (Mặc định đoán không nhảy)**: cứ mạnh dạn nạp tiếp \`PC + 4\`; nếu thực tế không nhảy thì mất **0 chu kỳ phạt**, còn nếu thực tế có nhảy thì chỉ mất đúng **1 chu kỳ Flush**.`,
           codeBlock: {
-            title: 'So sánh trực quan chi phí Flush khi quyết định nhánh ở tầng MEM vs tầng ID',
             lang: 'text',
-            code: `Thiết kế cũ (quyết định ở MEM):
-  beq đi qua IF(CC1) -> ID(CC2) -> EX(CC3) -> MEM(CC4) => đã lỡ nạp 3 lệnh sau -> Flush 3 CC!
-
-Thiết kế cải tiến (quyết định sớm ở ID):
-  CC1: beq    [IF]
-  CC2: beq    [ID]  |  lệnh PC+4 [IF]  (Nếu beq là Taken -> bật IF.Flush xóa lệnh này!)
-  CC3: beq    [EX]  |  [FLUSH]         |  lệnh Target [IF]   ==> Chỉ tốn đúng 1 chu kỳ phạt!`
+            badge: "📝 So sánh chi phí Flush",
+            title: "So sánh trực quan chi phí Flush khi quyết định nhánh ở tầng MEM vs tầng ID",
+            code: "- **Thiết kế cũ (quyết định nhánh ở tầng MEM — CC4):** lệnh `beq` đi qua `IF (CC1) → ID (CC2) → EX (CC3) → MEM (CC4)` ⇒ đã lỡ nạp sẵn **3 lệnh** đi sau ⇒ nếu rẽ nhánh xảy ra phải **Flush 3 chu kỳ**!\n- **Thiết kế cải tiến (quyết định sớm ngay tầng ID — CC2):**\n  - **CC1:** `beq` ở `IF`.\n  - **CC2:** `beq` ở `ID` (so sánh xong ngay!) trong khi lệnh `PC + 4` đang ở `IF` — nếu `beq` nhảy thật (Taken), bật `IF.Flush` xóa lệnh này.\n  - **CC3:** `beq` sang `EX`, lệnh `PC + 4` bị `[FLUSH]`, còn lệnh đích `Target` vào thẳng `IF` ⇒ chỉ tốn đúng **1 chu kỳ phạt**!"
           },
           simSpotlight: 'Hãy quan sát bảng lịch sử dự đoán ở khung bên phải: mỗi dòng được đánh dấu **`✕ SAI (Flush)`** chính là một lần dự đoán nhầm hướng nhảy, buộc CPU phải xả lệnh lỡ nạp và gánh chi phí Branch Penalty.',
           simConfig: { mode: 'branch', title: 'Theo dõi dự đoán nhánh & sự kiện Flush', outcomes: 'T,T,T,N,T,T,T,N', bits: 2, initState: 3 },
@@ -1485,12 +1404,10 @@ Sự "nhạy cảm quá mức" đó tạo ra một điểm yếu chí mạng tr�
 
 **Hệ quả:** Cứ mỗi lần hoàn thành một lượt vòng lặp trong, bộ dự đoán 1-bit luôn bị **sai kép (2 lần mispredict)** — một lần khi thoát vòng và thêm một lần oan uổng khi vừa quay lại đầu vòng mới.`,
           codeBlock: {
-            title: 'Lần vết trực tiếp lỗi "sai kép" của 1-bit so với 2-bit trên chuỗi T, T, T, N | T, T, T, N',
             lang: 'text',
-            code: `Lần chạy:   #1    #2    #3    #4 (thoát)   #5 (vòng mới)  #6    #7    #8 (thoát)
-Thực tế:     T     T     T        N              T         T     T        N
-1-bit đoán: T(✓)  T(✓)  T(✓)   T(✕ -> N)     N(✕ -> T)   T(✓)  T(✓)   T(✕ -> N)  => Sai 3/8 (62.5%)
-2-bit đoán: 11(✓) 11(✓) 11(✓)  11(✕ -> 10)   10(✓ -> 11) 11(✓) 11(✓)  11(✕ -> 10)=> Sai 2/8 (75.0%)`
+            badge: "📊 Bảng lần vết 1-bit vs 2-bit",
+            title: "Lần vết trực tiếp lỗi \"sai kép\" của 1-bit so với 2-bit trên chuỗi T, T, T, N | T, T, T, N",
+            code: "Xét chuỗi 2 vòng lặp liên tiếp `T, T, T, N | T, T, T, N` (khởi tạo `T` / `11`):\n\n| Lần chạy | #1 | #2 | #3 | #4 *(thoát)* | #5 *(vòng mới)* | #6 | #7 | #8 *(thoát)* | Kết quả |\n|---|---|---|---|---|---|---|---|---|---|\n| **Thực tế** | `T` | `T` | `T` | `N` | `T` | `T` | `T` | `N` | 8 nhánh |\n| **1-bit** | `T ✓` | `T ✓` | `T ✓` | `T ✕→N` | **`N ✕→T`** | `T ✓` | `T ✓` | `T ✕→N` | **Sai 3/8 (62.5%)** |\n| **2-bit** | `11 ✓` | `11 ✓` | `11 ✓` | `11 ✕→10` | **`10 ✓→11`** | `11 ✓` | `11 ✓` | `11 ✕→10` | **Sai 2/8 (75.0%)** |\n\n> Bộ **1-bit** bị lỗi *\"sai kép\"* ở cuối vòng cũ (#4) và đầu vòng mới (#5); còn bộ **2-bit** chỉ hạ từ `11` xuống `10` ở #4 nên sang #5 vẫn đoán đúng `T`!"
           },
           simSpotlight: 'Hãy đối chiếu hai thẻ chỉ số **Độ chính xác 2-Bit (75%)** và **1-Bit (62.5%)** bên phải, sau đó nhìn vào dòng `#4` và `#5` của bảng 2-bit: cú thoát `N` ở `#4` chỉ hạ trạng thái từ `11` xuống `10` (vẫn giữ hướng đoán `T`), nên bước `#5` đoán **ĐÚNG ngay lập tức**!',
           simConfig: { mode: 'branch', title: 'Chứng minh 2-bit sửa lỗi sai kép của 1-bit', outcomes: 'T,T,T,N,T,T,T,N', bits: 2, initState: 3 },
@@ -1547,13 +1464,10 @@ Bốn trạng thái của máy được đặt tên rất dễ hiểu theo mức
 
 **Nhìn lại bức tranh sau Chương 4:** Với Pipeline 5 tầng, Forwarding Unit và Branch Prediction, bản thân lõi CPU giờ đã có thể đạt tốc độ ấn tượng với $CPI \\approx 1.1$ ở xung nhịp hàng GHz. Thế nhưng, ngay khi CPU thực hiện một lệnh đọc dữ liệu từ thanh RAM thật ngoài chip (\`lw\`), bộ nhớ DRAM phải mất tới **100–200 chu kỳ đồng hồ** mới kịp gửi dữ liệu về! Nếu không giải quyết sự chênh lệch khổng lồ này ở **Bài 9 (Hệ thống Bộ nhớ Phân cấp)**, mọi công sức tối ưu hóa CPU ở Chương 4 sẽ bị uổng phí hoàn toàn.`,
           codeBlock: {
-            title: 'Bức tranh toàn cảnh: Công thức CPI tổng hợp nối Chương 1, Chương 4 và Chương 5',
             lang: 'text',
-            code: `CPI_total = CPI_ideal (1.0)
-          + CPI_load_use_stall      (Bài 7: phụ thuộc Load-Use không lập lịch được)
-          + CPI_branch_mispredict   (Bài 8: f_branch × MispredictRate × BranchPenalty)
-          + CPI_memory_cache_stall  (Bài 9: I_MissRate × Penalty + f_mem × D_MissRate × Penalty)
-==> Mọi thành phần của kiến trúc máy tính đều quy tụ về một phương trình hiệu suất thống nhất!`
+            badge: "📐 Phương trình hợp nhất",
+            title: "Bức tranh toàn cảnh: Công thức CPI tổng hợp nối Chương 1, Chương 4 và Chương 5",
+            code: "$$\\text{CPI}_{\\text{total}} = \\text{CPI}_{\\text{ideal}}\\; (1.0) + \\text{CPI}_{\\text{load-use}} + \\text{CPI}_{\\text{branch}} + \\text{CPI}_{\\text{cache}}$$\n\n- **$\\text{CPI}_{\\text{load-use}}$ (Bài 7):** số chu kỳ Stall do phụ thuộc Load-Use không lập lịch chèn lệnh được.\n- **$\\text{CPI}_{\\text{branch}}$ (Bài 8):** $f_{\\text{branch}} \\times \\text{MispredictRate} \\times \\text{BranchPenalty}$.\n- **$\\text{CPI}_{\\text{cache}}$ (Bài 9):** $\\text{I\\_MissRate} \\times \\text{Penalty} + f_{\\text{mem}} \\times \\text{D\\_MissRate} \\times \\text{Penalty}$.\n\n> Mọi thành phần của Kiến trúc Máy tính từ Chương 1 → Chương 5 đều quy tụ về **một phương trình hiệu suất thống nhất**!"
           },
           simSpotlight: 'Hãy quan sát chuỗi xen kẽ **`T,N,T,N,T,N,T,N`** ở bên phải: trong khi bộ 1-bit sập xuống **0%**, bộ 2-bit khởi tạo từ `10` vẫn giữ vững được **50%** nhờ hiệu ứng quán tính.',
           simConfig: { mode: 'branch', title: 'Chuỗi xen kẽ T,N × 4: 2-bit (50%) vs 1-bit (0%)', outcomes: 'T,N,T,N,T,N,T,N', bits: 2, initState: 2 },
@@ -1633,16 +1547,10 @@ Xét một bộ Cache có dung lượng dữ liệu $C$ byte, kích thước kh�
 Ngoài phần dữ liệu chính ($8B$ bit cho mỗi Block), phần cứng Cache còn phải tốn thêm bộ nhớ để lưu các bit quản lý: trường \`Tag\`, **\`1 bit Valid\`** (cho biết ngăn này đã chứa dữ liệu hợp lệ hay còn đang chứa rác lúc mới bật máy), và thêm **\`1 bit Dirty\`** nếu Cache dùng chính sách ghi **Write-Back**:
 $$\\text{Total Bits} = N_{\\text{blocks}} \\times \\left( 8B + \\text{TagBits} + 1_{\\text{Valid}} + [1_{\\text{Dirty}}] \\right)$$`,
           codeBlock: {
-            title: 'Giải mẫu Đề 201 CLC: Cache 4-way, 128 KB, Block 32 B, địa chỉ 32-bit (19012021)',
             lang: 'text',
-            code: `C = 128 KB = 2^17 B,   B = 32 B = 2^5 B,   K = 4 = 2^2
-• Tổng số Block = 2^17 / 2^5 = 2^12 = 4096 blocks
-• Tổng số Set   = 4096 / 4   = 1024 sets = 2^10
-• Offset        = log2(32)   = 5 bit   (bits 4:0)
-• Index         = log2(1024) = 10 bit  (bits 14:5)
-• Tag           = 32 - 10 - 5 = 17 bit (bits 31:15)
-• Áp dụng cho địa chỉ 19012021 (0x012217B5):
-    Offset = 19012021 mod 32 = 21  |  Index = floor(19012021 / 32) mod 1024 = 189  |  Tag = 580`
+            badge: "📝 Giải mẫu Đề 201 CLC",
+            title: "Giải mẫu Đề 201 CLC: Cache 4-way, 128 KB, Block 32 B, địa chỉ 32-bit (19012021)",
+            code: "Cho Cache **4-way**, dung lượng $C = 128\\text{ KB} = 2^{17}\\text{ B}$, kích thước block $B = 32\\text{ B} = 2^5\\text{ B}$, số way $K = 4 = 2^2$, không gian địa chỉ **32-bit**:\n\n- **Tổng số Block:** $\\frac{2^{17}}{2^5} = 2^{12} = \\mathbf{4{,}096\\text{ blocks}}$.\n- **Tổng số Set:** $\\frac{4{,}096}{4} = 1{,}024\\text{ sets} = 2^{10}$.\n- **Offset:** $\\log_2(32) = \\mathbf{5\\text{ bit}}$ *(bits `4:0`)* · **Index:** $\\log_2(1024) = \\mathbf{10\\text{ bit}}$ *(bits `14:5`)* · **Tag:** $32 - 10 - 5 = \\mathbf{17\\text{ bit}}$ *(bits `31:15`)*.\n\n**Áp dụng cho địa chỉ `19012021` (`0x012219B5`):**\n- **Offset** $= 19012021 \\bmod 32 = \\mathbf{21}$\n- **Index** $= \\lfloor 19012021 / 32 \\rfloor \\bmod 1024 = \\mathbf{205}$\n- **Tag** $= \\lfloor 19012021 / (32 \\times 1024) \\rfloor = \\mathbf{580}$"
           },
           simSpotlight: 'Hãy kiểm chứng ngay ở khung bên phải trên cấu hình **4-way 128KB, Block 32B** với địa chỉ **`19012021`**: ba hộp tách bit `Tag (17b) | Index (10b) | Offset (5b)` cùng bảng **Tổng số bit phần cứng** được tính tự động chuẩn xác từng bit.',
           simConfig: { mode: 'cache', title: 'Tách Bit Cache 4-way 128KB (Đề 201 CLC)', addrBits: 32, cacheSizeBytes: 131072, blockSizeBytes: 32, mapping: '4-way', sampleAddr: '19012021', traceAddrs: '19012021,19012024,19012064,19012021' },
@@ -1723,14 +1631,10 @@ Cuối cùng, khi CPU thực hiện thao tác **ghi** (\`sw\`), hệ thống c�
    Khi tính CPI cho CPU có tách riêng Instruction Cache (\`I-Cache\`) và Data Cache (\`D-Cache\`), hãy nhớ rằng **100% các lệnh** đều phải đọc \`I-Cache\` ở tầng \`IF\`, nhưng chỉ có nhóm lệnh đọc/ghi bộ nhớ (\`lw/sw\`, chiếm tỉ lệ $f_{\\text{Load/Store}}$) mới truy cập \`D-Cache\`:
    $$CPI_{\\text{total}} = CPI_{\\text{base}} + \\left( MR_{I\\text{-cache}} + f_{\\text{Load/Store}} \\times MR_{D\\text{-cache}} \\right) \\times \\text{MissPenalty}$$`,
           codeBlock: {
-            title: 'Phân biệt nhanh bẫy Local Miss Rate vs Global Miss Rate trên bài toán L1 + L2',
             lang: 'text',
-            code: `Cho CPU có CPI_base = 1.0, L1 Miss = 5%, phạt L1->L2 = 10 CC, phạt L2->RAM = 100 CC:
-• Nếu đề cho Global Miss Rate L2 = 2% (tính trên tổng số lệnh):
-    CPI_total = 1.0 + 0.05 × 10 + 0.02 × 100 = 1.0 + 0.5 + 2.0 = 3.50
-• Nếu đề cho Local Miss Rate L2 = 40% (tính riêng trên các lần đã hụt ở L1):
-    Global = 0.05 × 0.40 = 0.02 (2%) ==> CPI_total = 1.0 + 0.05 × (10 + 0.40 × 100) = 3.50!
-Lưu ý khi đi thi: Đọc thật kỹ xem đề bài nói tỉ lệ miss L2 là "cục bộ (Local)" hay "toàn cục (Global)"!`
+            badge: "⚠ Bẫy Local vs Global Miss Rate",
+            title: "Phân biệt nhanh bẫy Local Miss Rate vs Global Miss Rate trên bài toán L1 + L2",
+            code: "Cho CPU có $\\text{CPI}_{\\text{base}} = 1.0$, tỉ lệ miss L1 $= 5\\%$, phạt L1 → L2 $= 10\\text{ CC}$, phạt L2 → RAM $= 100\\text{ CC}$:\n\n- **Trường hợp 1 — Đề cho Global Miss Rate L2 = 2%** *(tính trên tổng số lệnh)*:\n  $$\\text{CPI}_{\\text{total}} = 1.0 + 0.05 \\times 10 + 0.02 \\times 100 = 1.0 + 0.5 + 2.0 = \\mathbf{3.50}$$\n- **Trường hợp 2 — Đề cho Local Miss Rate L2 = 40%** *(tính riêng trên các lần đã hụt ở L1)*:\n  $$\\text{Global} = 0.05 \\times 0.40 = 0.02\\; (2\\%) \\Rightarrow \\text{CPI}_{\\text{total}} = 1.0 + 0.05 \\times (10 + 0.40 \\times 100) = \\mathbf{3.50}$$\n\n> **Lưu ý khi đi thi:** luôn đọc thật kỹ xem đề bài ghi tỉ lệ miss L2 là **cục bộ (Local)** hay **toàn cục (Global)** để nhân đúng công thức!"
           },
           simSpotlight: 'Hãy xem bảng so sánh giữa **Cache 1 cấp L1** và **Cache 2 cấp L1 + L2** lấy từ Đề 201 CLC ở bên phải: chỉ cần bổ sung thêm tầng L2 đã kéo mạnh chỉ số `CPI_total` xuống và tạo ra Speedup rất rõ rệt.',
           simConfig: { mode: 'cache-perf', title: 'AMAT & CPI Cache L1 + L2 (Đề 201 CLC)', preset: 'exam201_clc' },
@@ -1752,13 +1656,10 @@ Lưu ý khi đi thi: Đọc thật kỹ xem đề bài nói tỉ lệ miss L2 l�
 
 🎉 **Chúc mừng bạn đã hoàn thành trọn vẹn hành trình 9 bài giảng từ nền tảng đến toàn bộ hệ thống Kiến trúc Máy tính (Chương 1 → Chương 6)!**`,
           codeBlock: {
-            title: 'Hành trình đầy đủ của một lệnh lw từ lõi CPU xuống từng con chip RAM vật lý',
             lang: 'text',
-            code: `Chương trình thực thi lệnh: lw $t0, 0($s0)
-  ──► [1. CPU Pipeline (tầng EX)]  ALU tính ra Địa chỉ Ảo (Virtual Address)
-  ──► [2. TLB & Page Table]        Dịch nhanh VPN -> PPN (nếu Page Fault -> nạp trang bằng LRU/FIFO)
-  ──► [3. Cache L1 -> L2]          Tách Tag | Index | Offset (nếu Cache Hit -> trả kết quả ngay!)
-  ──► [4. Chip Select & Banks]     Nếu Miss ra RAM: bật đúng chân CS và đọc song song 4 Memory Banks`
+            badge: "🧭 Hành trình từ CPU → RAM",
+            title: "Hành trình đầy đủ của một lệnh lw từ lõi CPU xuống từng con chip RAM vật lý",
+            code: "Khi chương trình thực thi lệnh `lw $t0, 0($s0)`, dữ liệu đi qua 4 tầng phần cứng liên tiếp:\n\n1. **CPU Pipeline (tầng EX):** ALU cộng `$s0 + 0` tạo ra **Địa chỉ Ảo (Virtual Address)**.\n2. **TLB & Page Table:** dịch nhanh `VPN → PPN` để có Địa chỉ Vật lý (nếu Page Fault → HĐH nạp trang từ đĩa bằng LRU/FIFO/OPT).\n3. **Cache L1 → L2:** tách `Tag | Index | Offset` (nếu **Cache Hit** → trả ngay dữ liệu về CPU mà không cần xuống RAM!).\n4. **Chip Select & Memory Banks:** nếu Cache Miss ra RAM → bộ giải mã địa chỉ (IC 74138/74139) bật đúng chân `CS` và đọc song song 4 Memory Banks."
           },
           simSpotlight: 'Hãy bấm qua lại giữa hai nút **`LRU`** và **`FIFO`** trên mô phỏng Thay trang Bộ nhớ Ảo bên phải để so sánh trực tiếp số lần **Page Fault** trên cùng một chuỗi truy cập trang! Bạn cũng có thể bấm **`🧪 Mở phòng Lab tương ứng`** ở thanh tiêu đề để thực hành thêm bài tập Chip Select và Memory Banks.',
           simConfig: { mode: 'vm', title: 'Virtual Memory: Thay trang LRU vs FIFO', pages: '7,0,1,2,0,3,0,4,2,3,0,3', frames: 3, algo: 'LRU' },

@@ -220,7 +220,18 @@
             </ul>
           </details>` : '';
 
-        const codeHTML = step.codeBlock ? `
+        const isProseNote = !!(step.codeBlock && (!step.codeBlock.lang || step.codeBlock.lang === 'text'));
+        const codeHTML = step.codeBlock ? (isProseNote ? `
+          <div class="lec-note-card">
+            <div class="lec-note-head">
+              <div class="flex flex-wrap items-center gap-2" style="min-width:0">
+                <span class="badge badge-cyan">${esc(step.codeBlock.badge || '📝 Minh họa & Giải mẫu')}</span>
+                <strong class="lec-note-title">${esc(step.codeBlock.title)}</strong>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="lec-ask-code-btn">✨ Hỏi Gemini về phần này</button>
+            </div>
+            <div class="lec-note-body">${GT.formatMarkdown(step.codeBlock.code)}</div>
+          </div>` : `
           <div class="lec-code-card">
             <div class="lec-code-head">
               <div class="flex flex-wrap items-center gap-2" style="min-width:0">
@@ -233,7 +244,7 @@
               </div>
             </div>
             <pre class="lec-code-pre"><code>${esc(step.codeBlock.code)}</code></pre>
-          </div>` : '';
+          </div>`) : '';
 
         const checkpointHTML = step.checkpoint ? `
           <div class="lec-checkpoint">
@@ -295,7 +306,10 @@
         });
         $('lec-ask-code-btn')?.addEventListener('click', () => {
           if (Bridge.openAiDrawerWithPrompt) {
-            Bridge.openAiDrawerWithPrompt(`Hãy giải thích chi tiết từng dòng đoạn code "${step.codeBlock.title}" trong bước giảng "${step.title}" và chỉ rõ nó liên hệ thế nào với mô phỏng bên phải!`);
+            const promptText = isProseNote
+              ? `Hãy giải thích rõ hơn từng bước trong mục "${step.codeBlock.title}" của bước giảng "${step.title}" và chỉ rõ nó liên hệ thế nào với mô phỏng bên phải!`
+              : `Hãy giải thích chi tiết từng dòng đoạn code "${step.codeBlock.title}" trong bước giảng "${step.title}" và chỉ rõ nó liên hệ thế nào với mô phỏng bên phải!`;
+            Bridge.openAiDrawerWithPrompt(promptText);
           }
         });
         $('lec-ask-step-btn')?.addEventListener('click', () => {
@@ -821,7 +835,9 @@
         };
       }
       const vizInfo = sideViz ? sideViz.getContextInfo() : null;
-      const codeSnippet = step.codeBlock ? `\n[ĐOẠN CODE TRONG BÀI GIẢNG — ${step.codeBlock.title}]\n${step.codeBlock.code}` : '';
+      const codeSnippet = step.codeBlock
+        ? `\n[${(!step.codeBlock.lang || step.codeBlock.lang === 'text') ? 'MỤC MINH HỌA / GIẢI MẪU' : 'ĐOẠN CODE TRONG BÀI GIẢNG'} — ${step.codeBlock.title}]\n${step.codeBlock.code}`
+        : '';
       return {
         badge: `🎓 Bài ${mod.order}/${LD.MODULES.length} (${mod.chapter}) · Bước ${idx + 1}/${mod.steps.length}: ${step.title}`,
         summary: [

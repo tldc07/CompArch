@@ -2240,12 +2240,74 @@ body.lecture-open {
   color: var(--cyan);
 }
 body.light-theme .lec-narrative code,
+body.light-theme .lec-note-body code,
 body.light-theme .lec-connection code,
 body.light-theme .lec-spotlight code,
 body.light-theme .lec-checkpoint code,
 body.light-theme .lec-objectives code {
   background: #e2e8f0;
   color: #0369a1;
+}
+
+.lec-note-card {
+  margin-top: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--cyan);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.lec-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  background: var(--cyan-dim);
+  border-bottom: 1px solid var(--border);
+}
+.lec-note-title {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.lec-note-body {
+  padding: 12px 14px;
+  font-size: 13.4px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+.lec-note-body p.md-p:first-child,
+.lec-note-body ul.md-list:first-child,
+.lec-note-body ol.md-list:first-child {
+  margin-top: 0;
+}
+.lec-note-body p.md-p:last-child,
+.lec-note-body ul.md-list:last-child,
+.lec-note-body ol.md-list:last-child {
+  margin-bottom: 0;
+}
+.lec-note-body code {
+  background: rgba(15, 23, 42, 0.55);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12.2px;
+  color: var(--cyan);
+}
+.lec-note-body .md-table-wrap {
+  margin: 8px 0;
+  overflow-x: auto;
+}
+.lec-note-body .data-table th,
+.lec-note-body .data-table td {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.lec-note-body .data-table code {
+  white-space: nowrap;
 }
 
 .lec-code-card {
