@@ -339,6 +339,9 @@
       drawer.classList.add('open');
       document.body.classList.add('pt-open');
       render();
+      if (global.AppBridge && global.AppBridge.scheduleSaveViewState) {
+        global.AppBridge.scheduleSaveViewState();
+      }
     }
 
     function close() {
@@ -346,6 +349,18 @@
       isOpen = false;
       drawer.classList.remove('open');
       document.body.classList.remove('pt-open');
+      if (global.AppBridge && global.AppBridge.scheduleSaveViewState) {
+        global.AppBridge.scheduleSaveViewState();
+      }
+    }
+
+    function getState() {
+      return { open: isOpen, modId: selectedModId };
+    }
+
+    function restoreState(st) {
+      if (!st || typeof st !== 'object') return;
+      if (st.open) open(st.modId || selectedModId);
     }
 
     function refresh() {
@@ -371,8 +386,8 @@
 
     refresh();
 
-    global.ProgressTreeUI = { init, open, close, refresh, computeSnapshot };
+    global.ProgressTreeUI = { init, open, close, refresh, computeSnapshot, getState, restoreState };
   }
 
-  global.ProgressTreeUI = { init, refresh: () => {} };
+  global.ProgressTreeUI = { init, refresh: () => {}, getState: () => null, restoreState: () => {} };
 })(window);

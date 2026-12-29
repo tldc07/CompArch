@@ -712,16 +712,17 @@
       else if (currentMode === 'practice') renderPracticeView();
       else if (currentMode === 'challenges') renderChallengesView();
       else renderLessonView(scrollTop);
+      if (Bridge.scheduleSaveViewState) Bridge.scheduleSaveViewState();
     }
 
-    function open(targetIdOrSubTab, stepIdx = 0, mode = 'lesson') {
+    function open(targetIdOrSubTab, stepIdx = 0, mode = 'lesson', practiceIdx = 0) {
       if (targetIdOrSubTab) {
         const found = LD.MODULES.find(m => m.id === targetIdOrSubTab || m.subTab === targetIdOrSubTab);
         if (found) currentModuleId = found.id;
       }
-      currentMode = mode || 'lesson';
+      currentMode = ['lesson', 'tips', 'practice', 'challenges'].includes(mode) ? mode : 'lesson';
       currentStepIdx = Math.max(0, Number(stepIdx) || 0);
-      currentPracticeIdx = 0;
+      currentPracticeIdx = Math.max(0, Number(practiceIdx) || 0);
       isOpen = true;
       Bridge.lectureActive = true;
       if (Bridge.closeTheoryDrawer) Bridge.closeTheoryDrawer();
@@ -739,6 +740,37 @@
       overlay.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('lecture-open');
       Bridge.notifyContext();
+    }
+
+    function getState() {
+      return {
+        open: isOpen,
+        moduleId: currentModuleId,
+        mode: currentMode,
+        stepIdx: currentStepIdx,
+        practiceIdx: currentPracticeIdx,
+        lessonScroll: Math.round($('lec-lesson-scroll')?.scrollTop || 0),
+        altScroll: Math.round($('lec-alt-stage')?.scrollTop || 0)
+      };
+    }
+
+    function restoreState(st) {
+      if (!st || typeof st !== 'object') return;
+      if (!st.open) {
+        if (isOpen) close();
+        return;
+      }
+      open(st.moduleId, st.stepIdx || 0, st.mode || 'lesson', st.practiceIdx || 0);
+      const applyScrolls = () => {
+        if (st.lessonScroll > 0 && $('lec-lesson-scroll')) {
+          $('lec-lesson-scroll').scrollTop = st.lessonScroll;
+        }
+        if (st.altScroll > 0 && $('lec-alt-stage')) {
+          $('lec-alt-stage').scrollTop = st.altScroll;
+        }
+      };
+      requestAnimationFrame(applyScrolls);
+      setTimeout(applyScrolls, 100);
     }
 
     // Live Context Provider for Bottom-Right Gemini AI Drawer across ALL 4 modes!
@@ -897,9 +929,14 @@
     if (document.body && document.body.dataset.autoOpenLecture === '1') {
       open(document.body.dataset.defaultSubtab || 'perf', 0, 'lesson');
     }
+
+    global.LectureStudio.getState = getState;
+    global.LectureStudio.restoreState = restoreState;
   }
 
   global.LectureStudio = {
-    init: initLectureStudio
+    init: initLectureStudio,
+    getState: () => null,
+    restoreState: () => {}
   };
 })(window);

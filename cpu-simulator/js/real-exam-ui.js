@@ -335,6 +335,9 @@
       overlay.classList.add('open');
       document.body.classList.add('rex-open');
       render();
+      if (global.AppBridge && global.AppBridge.scheduleSaveViewState) {
+        global.AppBridge.scheduleSaveViewState();
+      }
     }
 
     function closeOverlay() {
@@ -347,6 +350,9 @@
       overlay.classList.remove('open');
       document.body.classList.remove('rex-open');
       if (pauseShield) pauseShield.style.display = 'none';
+      if (global.AppBridge && global.AppBridge.scheduleSaveViewState) {
+        global.AppBridge.scheduleSaveViewState();
+      }
     }
 
     function startPaper(paper) {
@@ -1118,12 +1124,44 @@
 
     injectLaunchButtons(() => openOverlay('launcher'), () => openOverlay('archive'));
 
+    const persistOnLeave = () => {
+      if (view === 'exam' && activeSession) {
+        persistActiveSession();
+      }
+    };
+    window.addEventListener('pagehide', persistOnLeave);
+    window.addEventListener('beforeunload', persistOnLeave);
+
+    function getState() {
+      return {
+        open: isOpen,
+        view
+      };
+    }
+
+    function restoreState(st) {
+      if (!st || typeof st !== 'object' || !st.open) return;
+      if (st.view === 'exam') {
+        const saved = readJson(ACTIVE_KEY, null);
+        if (saved && Array.isArray(saved.qIds) && saved.qIds.length) {
+          isOpen = true;
+          overlay.classList.add('open');
+          document.body.classList.add('rex-open');
+          resumeSavedSession();
+          return;
+        }
+      }
+      openOverlay(st.view === 'archive' ? 'archive' : 'launcher');
+    }
+
     Object.assign(global.RealExamUI, {
       openLauncher: () => openOverlay('launcher'),
       openArchive: () => openOverlay('archive'),
-      close: closeOverlay
+      close: closeOverlay,
+      getState,
+      restoreState
     });
   }
 
-  global.RealExamUI = { init };
+  global.RealExamUI = { init, getState: () => null, restoreState: () => {} };
 })(window);

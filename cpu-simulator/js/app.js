@@ -34,6 +34,8 @@
     activeMainTab: 'theory',
     activeSubTab: 'perf',
     lectureActive: false,
+    _restoringView: true,
+    _saveViewTimer: null,
     providers: {},
     onContextChanged: [],
     onKeyChanged: [],
@@ -55,7 +57,132 @@
     createSideVisualizer: null,
     getTheoryDrawerState: null,
     getMipsRefDrawerState: null,
+    getExamViewState: null,
+    restoreExamViewState: null,
+    getAiDrawerState: null,
+    restoreAiDrawerState: null,
+    restoreTheoryDrawerState: null,
+    restoreMipsRefDrawerState: null,
     tab3SideViz: null,
+    getViewStateKey() {
+      const seg = (location.pathname || '').split('/').filter(Boolean).pop() || 'index.html';
+      const page = seg.toLowerCase().endsWith('.html') ? seg.toLowerCase() : 'index.html';
+      return 'hcmut_cpu_sim_view_v1:' + page;
+    },
+    collectViewState() {
+      const td = this.getTheoryDrawerState ? this.getTheoryDrawerState() : null;
+      const mr = this.getMipsRefDrawerState ? this.getMipsRefDrawerState() : null;
+      const ai = this.getAiDrawerState ? this.getAiDrawerState() : null;
+      const lec = (window.LectureStudio && window.LectureStudio.getState) ? window.LectureStudio.getState() : null;
+      const pt = (window.ProgressTreeUI && window.ProgressTreeUI.getState) ? window.ProgressTreeUI.getState() : null;
+      const rex = (window.RealExamUI && window.RealExamUI.getState) ? window.RealExamUI.getState() : null;
+      return {
+        mainTab: this.activeMainTab,
+        subTab: this.activeSubTab,
+        exam: this.getExamViewState ? this.getExamViewState() : null,
+        theoryDrawer: td ? { open: !!td.isOpen, tab: td.activeTab || 'theory' } : null,
+        mipsRef: mr ? { open: !!mr.isOpen, tab: mr.activeTab || 'instructions', cat: mr.activeCat || 'all', query: mr.query || '' } : null,
+        aiDrawer: ai ? { open: !!ai.open } : { open: false },
+        lecture: lec,
+        progressTree: pt,
+        realExam: rex,
+        scroll: {
+          windowY: Math.round(window.scrollY || window.pageYOffset || 0),
+          examList: Math.round($('exam-list')?.scrollTop || 0),
+          theoryBody: Math.round($('theory-drawer-body')?.scrollTop || 0),
+          mipsBody: Math.round($('mr-body')?.scrollTop || 0)
+        }
+      };
+    },
+    saveViewStateNow() {
+      if (this._restoringView) return;
+      try {
+        localStorage.setItem(this.getViewStateKey(), JSON.stringify(this.collectViewState()));
+      } catch {}
+    },
+    scheduleSaveViewState() {
+      if (this._restoringView) return;
+      clearTimeout(this._saveViewTimer);
+      this._saveViewTimer = setTimeout(() => this.saveViewStateNow(), 120);
+    },
+    restoreViewState() {
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(this.getViewStateKey());
+        if (raw) saved = JSON.parse(raw);
+      } catch {}
+
+      try {
+        if (!saved || typeof saved !== 'object') return;
+        if ('scrollRestoration' in history) {
+          try { history.scrollRestoration = 'manual'; } catch {}
+        }
+
+        // 1. Main tab & Theory sub-tab
+        if (saved.mainTab && document.getElementById('tab-' + saved.mainTab) && this.switchMainTab) {
+          this.switchMainTab(saved.mainTab);
+        }
+        if (saved.subTab && document.getElementById('sub-' + saved.subTab) && this.switchSubTab) {
+          this.switchSubTab(saved.subTab);
+        }
+
+        // 2. Tab 2 Exam Bank filters & selected question
+        if (saved.exam && this.restoreExamViewState) {
+          this.restoreExamViewState(saved.exam);
+        }
+
+        // 3. Fullscreen Lecture Studio (replaces default auto-open on lecture-studio.html)
+        if (saved.lecture && window.LectureStudio && window.LectureStudio.restoreState) {
+          window.LectureStudio.restoreState(saved.lecture);
+        }
+
+        const lecOpen = !!(saved.lecture && saved.lecture.open);
+
+        // 4. Theory Handbook Drawer (Tab 1 left / Tab 3 right)
+        if (!lecOpen && saved.theoryDrawer && saved.theoryDrawer.open &&
+            (this.activeMainTab === 'theory' || this.activeMainTab === 'gemini') &&
+            this.restoreTheoryDrawerState) {
+          this.restoreTheoryDrawerState(saved.theoryDrawer);
+        }
+
+        // 5. MIPS Reference Drawer
+        if (saved.mipsRef && saved.mipsRef.open && this.restoreMipsRefDrawerState) {
+          this.restoreMipsRefDrawerState(saved.mipsRef);
+        }
+
+        // 6. Floating Gemini AI Drawer
+        if (saved.aiDrawer && saved.aiDrawer.open &&
+            (lecOpen || this.activeMainTab !== 'gemini') &&
+            this.restoreAiDrawerState) {
+          this.restoreAiDrawerState(saved.aiDrawer);
+        }
+
+        // 7. Progress Tree Drawer
+        if (saved.progressTree && saved.progressTree.open &&
+            window.ProgressTreeUI && window.ProgressTreeUI.restoreState) {
+          window.ProgressTreeUI.restoreState(saved.progressTree);
+        }
+
+        // 8. Real Exam CBT Overlay
+        if (saved.realExam && saved.realExam.open &&
+            window.RealExamUI && window.RealExamUI.restoreState) {
+          window.RealExamUI.restoreState(saved.realExam);
+        }
+
+        // 9. Restore scroll positions (instant, retried after dynamic renders settle)
+        const s = saved.scroll || {};
+        const applyScrolls = () => {
+          if (s.examList > 0 && $('exam-list')) $('exam-list').scrollTop = s.examList;
+          if (s.theoryBody > 0 && $('theory-drawer-body')) $('theory-drawer-body').scrollTop = s.theoryBody;
+          if (s.mipsBody > 0 && $('mr-body')) $('mr-body').scrollTop = s.mipsBody;
+          if (s.windowY > 0) window.scrollTo(0, s.windowY);
+        };
+        requestAnimationFrame(applyScrolls);
+        setTimeout(applyScrolls, 140);
+      } finally {
+        this._restoringView = false;
+      }
+    },
     navigateStudyLink(link) {
       if (!link || typeof link !== 'object') return;
       if (this.closeMipsRefDrawer) this.closeMipsRefDrawer();
@@ -150,6 +277,7 @@
     },
     notifyContext() {
       this.onContextChanged.forEach(fn => fn(this.getActiveContext()));
+      this.scheduleSaveViewState();
     },
     notifyKeyChanged() {
       this.onKeyChanged.forEach(fn => fn());
@@ -2097,6 +2225,36 @@ add $t5, $t1, $t4`
       renderQuestion();
     };
 
+    appBridge.getExamViewState = () => ({
+      set: currentSet,
+      filter: currentFilter,
+      search: searchQuery,
+      selectedId
+    });
+    appBridge.restoreExamViewState = (st) => {
+      if (!st || typeof st !== 'object') return;
+      if (st.set && setSel && Array.from(setSel.options).some(o => o.value === st.set)) {
+        currentSet = st.set;
+        setSel.value = st.set;
+      }
+      if (st.filter && document.querySelector(`[data-exam-filter="${st.filter}"]`)) {
+        currentFilter = st.filter;
+        document.querySelectorAll('[data-exam-filter]').forEach(b => {
+          b.classList.toggle('active', b.dataset.examFilter === currentFilter);
+        });
+      }
+      if (typeof st.search === 'string') {
+        searchQuery = st.search;
+        const searchEl = $('exam-search-input');
+        if (searchEl) searchEl.value = st.search;
+      }
+      if (st.selectedId && EB.QUESTIONS.some(q => q.id === st.selectedId)) {
+        selectedId = st.selectedId;
+      }
+      renderList();
+      renderQuestion();
+    };
+
     updateScore();
     renderList();
     renderQuestion();
@@ -2461,7 +2619,7 @@ add $t5, $t1, $t4`
       }
     }
 
-    function setOpen(open) {
+    function setOpen(open, opts = {}) {
       isOpen = open;
       if (isOpen && appBridge.closeMipsRefDrawer) {
         appBridge.closeMipsRefDrawer();
@@ -2475,13 +2633,18 @@ add $t5, $t1, $t4`
       if (isOpen) {
         syncDrawerModeUI();
         updateContextBadge(appBridge.getActiveContext());
-        setTimeout(() => inputEl?.focus(), 200);
+        if (!opts.skipFocus) setTimeout(() => inputEl?.focus(), 200);
       }
+      appBridge.scheduleSaveViewState();
     }
     appBridge.closeAiDrawer = () => { if (isOpen) setOpen(false); };
     appBridge.openAiDrawerWithPrompt = (promptText) => {
       setOpen(true);
       if (promptText) sendDrawerPrompt(promptText);
+    };
+    appBridge.getAiDrawerState = () => ({ open: isOpen });
+    appBridge.restoreAiDrawerState = (st) => {
+      if (st && st.open) setOpen(true, { skipFocus: true });
     };
 
     function updateFabVisibility() {
@@ -2727,6 +2890,11 @@ add $t5, $t1, $t4`
     }
     appBridge.closeTheoryDrawer = () => { if (isOpen) setOpen(false); };
     appBridge.openTheoryHandbook = (targetTab) => { setOpen(true, targetTab || 'theory'); };
+    appBridge.restoreTheoryDrawerState = (st) => {
+      if (!st || !st.open) return;
+      const validTab = ['theory', 'formulas', 'exercises'].includes(st.tab) ? st.tab : 'theory';
+      setOpen(true, validTab);
+    };
 
     appBridge.getTheoryDrawerState = () => {
       const { key, sec } = getCurrentSection();
@@ -3023,7 +3191,7 @@ add $t5, $t1, $t4`
       return 'badge-rose';
     }
 
-    function setOpen(open) {
+    function setOpen(open, opts = {}) {
       isOpen = open;
       if (isOpen && appBridge.closeAiDrawer) appBridge.closeAiDrawer();
       if (isOpen && (appBridge.activeMainTab === 'gemini' || window.innerWidth < 1500) && appBridge.closeTheoryDrawer) {
@@ -3035,7 +3203,7 @@ add $t5, $t1, $t4`
       if (openBtn) openBtn.classList.toggle('btn-primary', isOpen);
       if (isOpen) {
         renderBody();
-        if (activeTab === 'instructions') {
+        if (activeTab === 'instructions' && !opts.skipFocus) {
           setTimeout(() => searchEl?.focus(), 180);
         }
       }
@@ -3050,6 +3218,16 @@ add $t5, $t1, $t4`
       if (searchEl) searchEl.value = query;
       renderChips();
       setOpen(true);
+    };
+    appBridge.restoreMipsRefDrawerState = (st) => {
+      if (!st || !st.open) return;
+      activeTab = ['instructions', 'regs', 'opcodes'].includes(st.tab) ? st.tab : 'instructions';
+      activeCat = MR.CATEGORIES.some(c => c.id === st.cat) ? st.cat : 'all';
+      query = typeof st.query === 'string' ? st.query : '';
+      if (searchEl) searchEl.value = query;
+      drawer.querySelectorAll('[data-mr-tab]').forEach(b => b.classList.toggle('active', b.dataset.mrTab === activeTab));
+      renderChips();
+      setOpen(true, { skipFocus: true });
     };
 
     appBridge.getMipsRefDrawerState = () => {
@@ -3581,6 +3759,20 @@ add $t5, $t1, $t4`
     if (window.ExamFlags && typeof window.ExamFlags.onChanged === 'function') {
       window.ExamFlags.onChanged(() => appBridge.notifyExamAnswers());
     }
+
+    // Restore exact previous tab, lab, drawer, exam question, lecture step & scroll position on reload
+    appBridge.restoreViewState();
     appBridge.notifyContext();
+
+    // Save scroll positions passively and flush immediately on reload/leave
+    const WATCHED_SCROLL_IDS = new Set(['exam-list', 'theory-drawer-body', 'mr-body', 'lec-lesson-scroll', 'lec-alt-stage']);
+    document.addEventListener('scroll', (e) => {
+      const t = e.target;
+      if (t === document || t === window || t === document.documentElement || (t && WATCHED_SCROLL_IDS.has(t.id))) {
+        appBridge.scheduleSaveViewState();
+      }
+    }, { passive: true, capture: true });
+    window.addEventListener('pagehide', () => appBridge.saveViewStateNow());
+    window.addEventListener('beforeunload', () => appBridge.saveViewStateNow());
   });
 })();
