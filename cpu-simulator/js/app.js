@@ -2108,9 +2108,28 @@ add $t5, $t1, $t4`
       });
     }
 
+    function navigateQuestion(delta) {
+      const list = getFiltered();
+      if (!list.length) return;
+      const curIdx = list.findIndex(x => x.id === selectedId);
+      const baseIdx = curIdx === -1 ? 0 : curIdx;
+      const nextIdx = Math.max(0, Math.min(list.length - 1, baseIdx + delta));
+      if (nextIdx === curIdx) return;
+      selectedId = list[nextIdx].id;
+      renderList();
+      renderQuestion();
+      const itemEl = $('exam-list')?.querySelector(`[data-qid="${selectedId}"]`);
+      if (itemEl) itemEl.scrollIntoView({ block: 'nearest' });
+    }
+
     function renderQuestion() {
+      const list = getFiltered();
       const q = EB.QUESTIONS.find(x => x.id === selectedId);
       if (!q) return;
+      const curIdx = list.findIndex(x => x.id === q.id);
+      const total = list.length;
+      const atStart = curIdx <= 0;
+      const atEnd = curIdx === -1 || curIdx >= total - 1;
       const chosen = answers[q.id];
       const letters = ['A', 'B', 'C', 'D'];
 
@@ -2118,8 +2137,13 @@ add $t5, $t1, $t4`
 
       $('exam-question-card').innerHTML = `
         <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
-          <span class="badge badge-violet">${esc(q.source)}</span>
           <div class="flex items-center gap-2 flex-wrap">
+            <span class="badge badge-violet">${esc(q.source)}</span>
+            <span class="exam-q-counter mono" title="Dùng phím ← / → để chuyển nhanh câu hỏi">Câu ${curIdx >= 0 ? curIdx + 1 : 0}/${total}</span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm" id="exam-prev-top-btn" ${atStart ? 'disabled' : ''} title="Câu trước (Phím ←)">◀</button>
+            <button type="button" class="btn btn-sm btn-primary" id="exam-next-top-btn" ${atEnd ? 'disabled' : ''} title="Câu tiếp (Phím →)">▶</button>
             <button class="btn btn-sm ${isFlagged ? 'btn-amber' : ''}" id="exam-flag-q-btn" title="Lưu câu hỏi này vào Kho câu gắn cờ & ghi chú cá nhân">${isFlagged ? '🚩 Đã gắn cờ' : '🏳 Gắn cờ'}</button>
             <button class="btn btn-sm btn-emerald" id="exam-sync-viz-btn">🔄 Đồng bộ lại mô phỏng bên phải</button>
           </div>
@@ -2146,6 +2170,11 @@ add $t5, $t1, $t4`
             <div class="mt-2">${GT.formatMarkdown(q.explanation)}</div>
           </div>
         ` : `<div class="text-muted text-sm mt-2">💡 Mẹo: Hãy xem cửa sổ mô phỏng trực quan ngay bên phải để tự kiểm chứng trước khi chọn đáp án!</div>`}
+        <div class="exam-q-nav">
+          <button type="button" class="btn btn-sm" id="exam-prev-btn" ${atStart ? 'disabled' : ''}>◀ Câu trước</button>
+          <span class="exam-q-nav-info mono">Câu ${curIdx >= 0 ? curIdx + 1 : 0} / ${total} <span class="text-muted">· phím ← / →</span></span>
+          <button type="button" class="btn btn-sm btn-primary" id="exam-next-btn" ${atEnd ? 'disabled' : ''}>Câu tiếp theo ▶</button>
+        </div>
       `;
 
       $('exam-question-card').querySelectorAll('[data-choice]').forEach(btn => {
@@ -2157,6 +2186,11 @@ add $t5, $t1, $t4`
           renderQuestion();
         });
       });
+
+      $('exam-prev-btn')?.addEventListener('click', () => navigateQuestion(-1));
+      $('exam-next-btn')?.addEventListener('click', () => navigateQuestion(1));
+      $('exam-prev-top-btn')?.addEventListener('click', () => navigateQuestion(-1));
+      $('exam-next-top-btn')?.addEventListener('click', () => navigateQuestion(1));
 
       $('exam-sync-viz-btn')?.addEventListener('click', () => {
         if (sideViz && q.simConfig) sideViz.loadConfig({ ...q.simConfig, title: 'Mô phỏng: ' + q.source });
@@ -2176,6 +2210,20 @@ add $t5, $t1, $t4`
       }
       appBridge.notifyContext();
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (appBridge.activeMainTab !== 'exam' || appBridge.lectureActive) return;
+      if (document.body.classList.contains('rex-open') || document.body.classList.contains('pt-open')) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateQuestion(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateQuestion(1);
+      }
+    });
 
     appBridge.providers['exam'] = () => {
       const q = EB.QUESTIONS.find(x => x.id === selectedId);
