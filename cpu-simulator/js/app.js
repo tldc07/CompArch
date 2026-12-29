@@ -2023,9 +2023,10 @@ add $t5, $t1, $t4`
     }
 
     // Populate Exam Set selector with exact live question counts
+    // Default: hide ALL titles on first visit (no spoilers!) until user clicks "Hiện tất cả tựa"
     const HIDE_TITLES_KEY = 'hcmut_cpu_sim_hide_titles_v1';
-    let hideAllTitles = false;
-    try { hideAllTitles = localStorage.getItem(HIDE_TITLES_KEY) === '1'; } catch {}
+    let hideAllTitles = true;
+    try { hideAllTitles = localStorage.getItem(HIDE_TITLES_KEY) !== '0'; } catch {}
     const revealedTitleIds = new Set();
     const hiddenTitleIds = new Set();
 
