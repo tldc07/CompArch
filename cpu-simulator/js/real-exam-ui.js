@@ -1154,14 +1154,48 @@
       openOverlay(st.view === 'archive' ? 'archive' : 'launcher');
     }
 
+    function getContextInfo() {
+      if (!isOpen) return null;
+      if (view === 'exam') {
+        return {
+          badge: `⏱ Thi thử CBT (Chế độ nghiêm ngặt)`,
+          summary: `Người dùng đang ở trong phòng THI THỬ CBT CÓ TÍNH GIỜ (nghiêm ngặt chống lộ đáp án). Tuyệt đối KHÔNG giải đề hoặc lộ đáp án trực tiếp cho câu hỏi thi hiện tại.`
+        };
+      }
+      if (view === 'result' && lastResult) {
+        const qMap = getAllQuestionsMap();
+        const wrongList = (lastResult.qIds || [])
+          .map(id => qMap[id])
+          .filter(q => q && lastResult.answers[q.id] !== q.correct)
+          .slice(0, 8)
+          .map((q, i) => `${i + 1}. [${q.source}] ${q.title} (Chọn: ${LETTERS[lastResult.answers[q.id]] ?? 'bỏ trống'}, Đúng: ${LETTERS[q.correct]})`);
+        return {
+          badge: `🏆 Kết quả thi thử: ${lastResult.score10}/10 (${lastResult.right}/${lastResult.total})`,
+          summary: `Người dùng đang xem KẾT QUẢ BÀI THI THỬ (${lastResult.paperName}): ${lastResult.score10}/10 (${lastResult.right}/${lastResult.total}).\nCác câu làm sai tiêu biểu:\n${wrongList.join('\n') || 'Không có câu sai!'}`
+        };
+      }
+      if (view === 'archive') {
+        const flagged = ExamFlags.list().slice(0, 8).map((f, i) => `${i + 1}. [${f.source || ''}] ${f.title || f.id}${f.note ? ' — Ghi chú: ' + f.note : ''}`);
+        return {
+          badge: `🚩 Kho câu gắn cờ (${ExamFlags.count()} câu)`,
+          summary: `Người dùng đang xem KHO CÂU GẮN CỜ ÔN LẠI:\n${flagged.join('\n') || 'Chưa có câu nào.'}`
+        };
+      }
+      return {
+        badge: `⏱ Phòng Thi thử CBT (Chọn đề)`,
+        summary: `Người dùng đang ở màn hình chọn đề thi thử CBT.`
+      };
+    }
+
     Object.assign(global.RealExamUI, {
       openLauncher: () => openOverlay('launcher'),
       openArchive: () => openOverlay('archive'),
       close: closeOverlay,
       getState,
-      restoreState
+      restoreState,
+      getContextInfo
     });
   }
 
-  global.RealExamUI = { init, getState: () => null, restoreState: () => {} };
+  global.RealExamUI = { init, getState: () => null, restoreState: () => {}, getContextInfo: () => null };
 })(window);

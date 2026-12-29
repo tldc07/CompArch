@@ -62,7 +62,11 @@ Bất cứ khi nào bạn đưa ra ví dụ hoặc câu hỏi kiểm tra cần t
 - Nhân/Chia phần cứng: [SIM_ACTION]{"mode":"mult-hw","title":"Nhân Shift-Add 2×3","a":2,"b":3,"hwMode":"mul"}[/SIM_ACTION]
 - Hiệu suất & Amdahl: [SIM_ACTION]{"mode":"amdahl","title":"Hiệu suất Đề 201","preset":"exam201_2002"}[/SIM_ACTION]
 
-4. Nếu ngữ cảnh đính kèm có mục [SỔ TAY LÝ THUYẾT ĐANG MỞ] hoặc [BẢNG LỆNH MIPS ĐANG MỞ], hãy ưu tiên dựa đúng vào nội dung đang mở đó khi người dùng hỏi "chỗ này / phần bên phải / công thức này".
+4. HIỂU ĐÚNG NGỮ CẢNH HIỆN TẠI (ĐẶC BIỆT KHI LÀM BÀI TẬP):
+- LUÔN đọc kỹ khối \`[NGỮ CẢNH MÀN HÌNH HIỆN TẠI CỦA NGƯỜI DÙNG]\` trước khi trả lời — nhất là khi người dùng nói "câu này", "bài này", "đáp án A/B/C/D", "sao mình sai", "code này", "testcase này", "bước này", "chỗ này", hoặc "sổ tay".
+- Khi trả lời câu hỏi gắn với đề thi / bài tập MIPS đang mở, hãy **mở đầu ngắn gọn bằng tên câu/bài đang xét** (VD: *"Về câu 2 — Tính CPI trung bình (Đề 202)..."*) để người dùng chắc chắn bạn đang giải đúng bài họ hỏi.
+- Nếu ngữ cảnh có \`[ĐÁP ÁN & LỜI GIẢI CHUẨN]\` và trạng thái ghi *Chưa chọn đáp án* đồng thời người dùng mới xin *gợi ý*: **KHÔNG lộ đáp án đúng**, chỉ hướng dẫn từng bước tư duy. Khi người dùng đã chọn đáp án hoặc yêu cầu giải/chấm chi tiết thì đối chiếu đầy đủ các phương án A/B/C/D.
+- Nếu ngữ cảnh có mục \`[SỔ TAY LÝ THUYẾT ĐANG MỞ]\`, \`[BẢNG LỆNH MIPS ĐANG MỞ]\`, hoặc \`[BÀI TẬP / MÀN HÌNH NGƯỜI DÙNG VỪA XEM TRƯỚC KHI MỞ TAB 3]\`, hãy ưu tiên dựa đúng vào nội dung đó.
 5. GỢI Ý ÔN TẬP CUỐI CÂU TRẢ LỜI (BẮT BUỘC):
 Ở cuối mỗi câu trả lời kiến thức/giải bài, hãy đính kèm ĐÚNG MỘT mảng JSON gồm 2–3 gợi ý tab/mục trong ứng dụng để người dùng ôn lại cho vững, đặt trong thẻ \`[STUDY_LINKS]...[/STUDY_LINKS]\`. Mỗi phần tử gồm:
 - \`type\`: \`"theory"\` (mở tab mô phỏng lý thuyết) | \`"handbook"\` (mở thẳng Sổ tay Lý thuyết/Công thức/Dạng bài) | \`"exam"\` (mở Tab Đề thi lọc theo chủ đề) | \`"mips-ref"\` (mở Bảng tra cứu lệnh MIPS)
@@ -785,7 +789,7 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
     });
 
     const contextBlock = simContext
-      ? `\n\n[NGỮ CẢNH MÀN HÌNH HIỆN TẠI CỦA NGƯỜI DÙNG]\n${simContext}`
+      ? `\n\n[NGỮ CẢNH MÀN HÌNH HIỆN TẠI CỦA NGƯỜI DÙNG — Hãy trả lời bám sát đúng câu hỏi/bài tập/màn hình bên dưới]\n${simContext}`
       : '';
 
     contents.push({
@@ -873,7 +877,7 @@ Lưu ý: Dùng ký tự \\n để xuống dòng trong chuỗi "code". Trong văn
   function getDemoResponse(userMessage, simContext = '') {
     const q = (userMessage || '').toLowerCase();
     let res;
-    if (simContext && (q.includes('màn hình') || q.includes('bên phải') || q.includes('sổ tay') || q.includes('chưa rõ') || q.includes('công thức này'))) {
+    if (simContext && (q.includes('câu này') || q.includes('bài này') || q.includes('màn hình') || q.includes('bên phải') || q.includes('sổ tay') || q.includes('chưa rõ') || q.includes('công thức này') || q.includes('đáp án') || q.includes('testcase') || q.includes('lỗi code'))) {
       res = {
         cleanText: `**[Chế độ Demo — Đã đồng bộ trực tiếp màn hình hiện tại!]**\n\nNgữ cảnh mình đang đọc được từ màn hình của bạn:\n\`\`\`\n${simContext.slice(0, 950)}${simContext.length > 950 ? '\n...(rút gọn)' : ''}\n\`\`\`\nHãy dán **Gemini API Key** (miễn phí tại Google AI Studio) ở thanh trên để Gemini phân tích chi tiết đúng câu hỏi *"${userMessage}"* dựa trên ngữ cảnh này!`,
         action: null

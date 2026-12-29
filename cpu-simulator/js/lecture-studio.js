@@ -781,13 +781,25 @@
         const probs = MP ? MP.getByModule(mod.id) : [];
         const prob = probs[currentPracticeIdx];
         const ta = $('mp-code-textarea');
-        const userCode = ta ? ta.value : '';
-        const runInfo = (lastPracticeRun && prob && lastPracticeRun.problemId === prob.id)
-          ? `\n[KẾT QUẢ RUN & CHECK GẦN NHẤT]: ${lastPracticeRun.result.passed}/${lastPracticeRun.result.total} PASS${lastPracticeRun.result.error ? ' · Lỗi: ' + lastPracticeRun.result.error : ''}`
-          : '';
+        const userCode = ta ? ta.value : (prob && MP ? MP.getDraft(prob.id) : '');
+        let runInfo = '\n[KẾT QUẢ RUN & CHECK]: Chưa bấm Run & Check.';
+        if (lastPracticeRun && prob && lastPracticeRun.problemId === prob.id) {
+          const r = lastPracticeRun.result || {};
+          const caseLines = (r.cases || []).map((c, ci) =>
+            `  #${ci + 1} ${c.label}: ${c.pass ? 'PASS' : 'FAIL'} (${c.cycles} bước) | Input: ${c.inputDisplay} | Mong đợi: ${c.expectedDisplay} | Thực tế: ${c.actualDisplay}${c.note ? ' | Lỗi: ' + c.note : ''}`
+          ).join('\n');
+          runInfo = `\n[KẾT QUẢ RUN & CHECK GẦN NHẤT]: ${r.passed}/${r.total} PASS (${r.instCount || 0} lệnh tĩnh)${r.error ? ' · Lỗi biên dịch/runtime: ' + r.error : ''}${caseLines ? '\nChi tiết từng testcase:\n' + caseLines : ''}`;
+        }
         return {
-          badge: `💻 Thực hành MIPS · Bài ${mod.order}: ${prob ? prob.title : mod.shortTitle}`,
-          summary: `Người dùng đang làm bài THỰC HÀNH MIPS-32 trong Phòng Giảng dạy (${mod.shortTitle}):\nĐề bài: ${prob ? prob.title + '\n' + prob.prompt : ''}\nMã MIPS sinh viên đang viết:\n${userCode}${runInfo}`
+          badge: `💻 Thực hành MIPS · Bài ${mod.order} (${currentPracticeIdx + 1}/${probs.length}): ${prob ? prob.title : mod.shortTitle}`,
+          summary: [
+            `[BÀI TẬP THỰC HÀNH MIPS-32 ĐANG LÀM — Lecture Studio]`,
+            `Chuyên đề: ${mod.title} (${mod.chapter}) | Bài số: ${currentPracticeIdx + 1}/${probs.length} (${prob ? prob.id : ''})`,
+            `Đề bài: ${prob ? prob.title + '\n' + prob.prompt : ''}`,
+            prob && prob.hint ? `Gợi ý gốc của đề: ${prob.hint}` : '',
+            `Mã MIPS sinh viên đang viết:\n\`\`\`mips\n${userCode}\n\`\`\``,
+            runInfo
+          ].filter(Boolean).join('\n')
         };
       }
       if (currentMode === 'tips') {
@@ -795,21 +807,23 @@
         const tips = VT ? VT.getByModule(mod.id) : [];
         return {
           badge: `💡 Mẹo SVG · Bài ${mod.order} (${mod.chapter})`,
-          summary: `Người dùng đang xem MẸO ĐỌC NHANH & SƠ ĐỒ SVG TRỰC QUAN của ${mod.title}:\n${tips.map(t => '- ' + t.title + ': ' + t.tagline + ' (Bẫy: ' + t.trap + ')').join('\n')}`
+          summary: `Người dùng đang xem MẸO ĐỌC NHANH & SƠ ĐỒ SVG TRỰC QUAN của ${mod.title}:\n${tips.map((t, i) => `${i + 1}. ${t.title}: ${t.tagline}${t.trap ? ' | Bẫy đề thi: ' + t.trap : ''}`).join('\n')}`
         };
       }
       if (currentMode === 'challenges') {
         const CH = global.CAChallengesData;
         const list = CH ? CH.getByModule(mod.id) : [];
+        const solved = CH ? CH.getSolvedSet() : new Set();
         return {
           badge: `🚀 Thử thách Nâng cao · Bài ${mod.order} (${mod.chapter})`,
-          summary: `Người dùng đang xem 3 THỬ THÁCH THIẾT KẾ NÂNG CAO của ${mod.title}:\n${list.map(c => '- ' + c.title).join('\n')}`
+          summary: `Người dùng đang xem ${list.length} THỬ THÁCH THIẾT KẾ NÂNG CAO của ${mod.title}:\n` +
+            list.map((c, i) => `${i + 1}. [${c.difficulty} · ${c.source}] ${c.title} (${solved.has(c.id) ? 'Đã xong' : 'Chưa xong'})\n   Đề bài: ${c.prompt}\n   Gợi ý: ${c.hint || ''}`).join('\n\n').slice(0, 3200)
         };
       }
       const vizInfo = sideViz ? sideViz.getContextInfo() : null;
       const codeSnippet = step.codeBlock ? `\n[ĐOẠN CODE TRONG BÀI GIẢNG — ${step.codeBlock.title}]\n${step.codeBlock.code}` : '';
       return {
-        badge: `🎓 Bài ${mod.order} (${mod.chapter}) · Bước ${idx + 1}/${mod.steps.length}: ${step.title}`,
+        badge: `🎓 Bài ${mod.order}/${LD.MODULES.length} (${mod.chapter}) · Bước ${idx + 1}/${mod.steps.length}: ${step.title}`,
         summary: [
           `Người dùng đang ở CHẾ ĐỘ GIẢNG DẠY TOÀN MÀN HÌNH (Interactive Fullscreen Lecture Studio):`,
           `Chuyên đề: ${mod.title} (${mod.chapter})`,

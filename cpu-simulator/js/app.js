@@ -262,6 +262,11 @@
       };
     },
     getActiveContext() {
+      // Real Exam CBT overlay takes priority while open
+      if (window.RealExamUI && window.RealExamUI.getContextInfo) {
+        const rexCtx = window.RealExamUI.getContextInfo();
+        if (rexCtx) return rexCtx;
+      }
       const key = this.lectureActive
         ? 'lecture'
         : (this.activeMainTab === 'theory' ? this.activeSubTab : this.activeMainTab);
@@ -270,10 +275,19 @@
         ? fn()
         : { badge: 'MIPS-32 CPU Studio', summary: 'Người dùng đang xem ứng dụng mô phỏng CPU MIPS-32.' };
       const drawers = this.getOpenDrawersContext();
-      return {
+      const combined = {
         badge: drawers.badges.length ? `${drawers.badges.join(' + ')} · ${base.badge}` : base.badge,
         summary: base.summary + drawers.summary
       };
+      // Remember latest study/exercise screen so clicking "⤢ Tab 3" preserves question context
+      if (key !== 'gemini' && base && base.summary) {
+        this.lastNonGeminiContext = {
+          badge: base.badge,
+          summary: base.summary,
+          key
+        };
+      }
+      return combined;
     },
     notifyContext() {
       this.onContextChanged.forEach(fn => fn(this.getActiveContext()));
@@ -2165,11 +2179,32 @@ add $t5, $t1, $t4`
 
     appBridge.providers['exam'] = () => {
       const q = EB.QUESTIONS.find(x => x.id === selectedId);
+      const filtered = getFiltered();
+      const pos = q ? (filtered.findIndex(x => x.id === q.id) + 1) : 0;
       const chosen = q ? answers[q.id] : undefined;
-      if (!q) return { badge: 'Đề thi HCMUT', summary: 'Đang xem Tab Đề thi.' };
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      if (!q) return { badge: 'Đề thi HCMUT', summary: 'Đang xem Tab 2 (Đề thi & Slide), hiện chưa có câu hỏi phù hợp bộ lọc.' };
+      const shortTitle = q.title.length > 44 ? q.title.slice(0, 44) + '…' : q.title;
+      const choicesText = (q.choices || []).map((ch, idx) => `${letters[idx] || idx}. ${ch}`).join('\n');
+      const isRight = chosen !== undefined && chosen === q.correct;
+      const userStatus = chosen === undefined
+        ? 'Chưa chọn đáp án (chỉ gợi ý tư duy, KHÔNG lộ đáp án đúng nếu người dùng không yêu cầu giải hết).'
+        : `Đã chọn đáp án ${letters[chosen]} (${isRight ? 'ĐÚNG' : 'SAI'}).`;
+      const refAnswer = `[ĐÁP ÁN & LỜI GIẢI CHUẨN — CHỈ DÙNG ĐỂ CHẤM/ĐỐI CHIẾU, KHÔNG LỘ NẾU NGƯỜI DÙNG MỚI XIN GỢI Ý]\nĐáp án đúng: ${letters[q.correct]} (${(q.choices && q.choices[q.correct]) || ''})\nGiải thích: ${q.explanation || ''}`;
+      const filterDesc = `Bộ đề: ${currentSet} | Chủ đề: ${currentFilter}${searchQuery ? ` | Từ khóa: "${searchQuery}"` : ''} | Vị trí: Câu ${pos > 0 ? pos : '?'}/${filtered.length}`;
       return {
-        badge: `Đề thi • ${q.source}`,
-        summary: `Người dùng đang xem Tab 2 (Đề thi & Slide):\nNguồn: ${q.source}\nCâu hỏi: ${q.title}\nNội dung: ${q.prompt}\nTrạng thái người dùng: ${chosen === undefined ? 'Chưa chọn đáp án (chỉ gợi ý nếu người dùng xin gợi ý, đừng vội lộ đáp án nếu không yêu cầu!)' : 'Đã chọn đáp án ' + ['A','B','C','D'][chosen]}\nTrạng thái mô phỏng bên phải:\n${sideViz ? sideViz.getContextSummary() : ''}`
+        badge: `Câu ${pos > 0 ? pos : '?'}/${filtered.length} · ${q.source} — ${shortTitle}`,
+        summary: [
+          `[CÂU HỎI ĐỀ THI ĐANG MỞ — Tab 2: Đề thi & Slide]`,
+          filterDesc,
+          `Mã câu: ${q.id} | Nguồn: ${q.source} | Chủ đề: ${q.topic}`,
+          `Tiêu đề: ${q.title}`,
+          `Đề bài:\n${q.prompt}`,
+          `Các phương án:\n${choicesText}`,
+          `Trạng thái người dùng: ${userStatus}`,
+          refAnswer,
+          sideViz ? `[MÔ PHỎNG TRỰC QUAN ĐANG HIỂN THỊ BÊN PHẢI]\n${sideViz.getContextSummary()}` : ''
+        ].filter(Boolean).join('\n\n')
       };
     };
 
@@ -2273,9 +2308,13 @@ add $t5, $t1, $t4`
 
     appBridge.providers['gemini'] = () => {
       const info = sideViz ? sideViz.getContextInfo() : { badge: 'Gia sư Gemini AI', summary: 'Đang ở Tab Gia sư Gemini AI.' };
+      const prev = appBridge.lastNonGeminiContext;
+      const prevBlock = prev && prev.summary
+        ? `\n\n[BÀI TẬP / MÀN HÌNH NGƯỜI DÙNG VỪA XEM TRƯỚC KHI MỞ TAB 3]\n(${prev.badge})\n${prev.summary}`
+        : '';
       return {
-        badge: info.badge,
-        summary: `Người dùng đang ở Tab 3 (Gia sư Gemini AI + Mô phỏng song song).\n[CỬA SỔ MÔ PHỎNG BÊN PHẢI]\n${info.summary}`
+        badge: prev ? `${info.badge} · Đang nhớ: ${prev.badge}` : info.badge,
+        summary: `Người dùng đang ở Tab 3 (Gia sư Gemini AI + Mô phỏng song song).\n[CỬA SỔ MÔ PHỎNG BÊN PHẢI]\n${info.summary}${prevBlock}`
       };
     };
 
@@ -2598,20 +2637,42 @@ add $t5, $t1, $t4`
       { label: '👀 Liên hệ mô phỏng bên phải', prompt: 'Hãy chỉ rõ từng con số/đường dây trên cửa sổ mô phỏng bên phải khớp với bài giảng bên trái như thế nào!' },
       { label: '❓ Kiểm tra hiểu bài', prompt: 'Hãy đặt 1 câu hỏi nhỏ (kèm 4 lựa chọn A/B/C/D, chưa lộ đáp án) để kiểm tra xem mình đã nắm chắc bước bài giảng này chưa!' }
     ];
+    const EXAM_CHIPS = [
+      { label: '💡 Gợi ý (chưa lộ đáp án)', prompt: 'Cho mình gợi ý từng bước để tự giải câu hỏi đề thi đang mở trên màn hình (KHÔNG lộ đáp án đúng nhé)!' },
+      { label: '🧐 Phân tích A / B / C / D', prompt: 'Hãy phân tích từng phương án A, B, C, D của câu hỏi đang mở và chỉ ra bẫy thường gặp trong đề thi!' },
+      { label: '✅ Chấm & giải chi tiết câu này', prompt: 'Hãy chấm đáp án mình đã chọn (hoặc giải chi tiết nếu mình chưa chọn) cho câu hỏi đề thi đang mở trên màn hình!' },
+      { label: '👀 Đối chiếu mô phỏng bên phải', prompt: 'Hãy chỉ rõ từng con số trên cửa sổ mô phỏng bên phải chứng minh cho câu hỏi đang mở như thế nào!' }
+    ];
+    const PRACTICE_CHIPS = [
+      { label: '🐞 Tìm lỗi code của mình', prompt: 'Hãy đọc đoạn mã MIPS mình đang viết và kết quả testcase bị FAIL để chỉ rõ lỗi logic/thanh ghi nào đang gây sai!' },
+      { label: '💡 Gợi ý thuật toán', prompt: 'Cho mình gợi ý cách giải bài thực hành MIPS đang mở mà chưa viết nguyên bài giải hộ!' },
+      { label: '⚡ Tối ưu số lệnh / Stall', prompt: 'Đoạn mã MIPS mình đang viết có thể giảm số lệnh tĩnh hoặc giảm Hazard/Stall trên Pipeline được không?' },
+      { label: '🔍 Giải thích testcase', prompt: 'Hãy giải thích input và giá trị mong đợi của các testcase trong bài thực hành MIPS hiện tại!' }
+    ];
     let lastChipMode = null;
     function syncDrawerModeUI() {
       const inLecture = !!appBridge.lectureActive;
+      const inPractice = inLecture && !!(window.LectureStudio && window.LectureStudio.getState && window.LectureStudio.getState()?.mode === 'practice');
+      const inExam = !inLecture && appBridge.activeMainTab === 'exam';
+      const chipMode = inPractice ? 'practice' : (inExam ? 'exam' : (inLecture ? 'lecture' : 'lab'));
+
       if (fabLabelEl) {
-        fabLabelEl.textContent = inLecture ? '✨ Hỏi Gemini về bài giảng này' : '✨ Hỏi Gemini về màn hình này';
+        fabLabelEl.textContent = inPractice
+          ? '✨ Hỏi Gemini về bài tập MIPS này'
+          : (inExam ? '✨ Hỏi Gemini về câu này' : (inLecture ? '✨ Hỏi Gemini về bài giảng này' : '✨ Hỏi Gemini về màn hình này'));
       }
       if (inputEl) {
-        inputEl.placeholder = inLecture
-          ? 'Hỏi Gemini về bài giảng, đoạn code hoặc mô phỏng đang chiếu... (Enter để gửi)'
-          : 'Hỏi nhanh về sơ đồ bên trái... (Enter để gửi)';
+        inputEl.placeholder = inPractice
+          ? 'Hỏi Gemini về lỗi code, testcase hoặc gợi ý bài MIPS đang làm... (Enter để gửi)'
+          : (inExam
+            ? 'Hỏi Gemini về câu hỏi đề thi đang mở (gợi ý, phân tích A/B/C/D)... (Enter để gửi)'
+            : (inLecture
+              ? 'Hỏi Gemini về bài giảng, đoạn code hoặc mô phỏng đang chiếu... (Enter để gửi)'
+              : 'Hỏi nhanh về sơ đồ bên trái... (Enter để gửi)'));
       }
-      if (chipsWrap && lastChipMode !== inLecture) {
-        lastChipMode = inLecture;
-        const list = inLecture ? LECTURE_CHIPS : LAB_CHIPS;
+      if (chipsWrap && lastChipMode !== chipMode) {
+        lastChipMode = chipMode;
+        const list = chipMode === 'practice' ? PRACTICE_CHIPS : (chipMode === 'exam' ? EXAM_CHIPS : (chipMode === 'lecture' ? LECTURE_CHIPS : LAB_CHIPS));
         chipsWrap.innerHTML = list.map(c => `<button class="prompt-chip" data-drawer-chip="${esc(c.prompt)}">${esc(c.label)}</button>`).join('');
         chipsWrap.querySelectorAll('[data-drawer-chip]').forEach(chip => {
           chip.addEventListener('click', () => sendDrawerPrompt(chip.dataset.drawerChip));
@@ -2679,8 +2740,16 @@ add $t5, $t1, $t4`
     });
 
     $('drawer-goto-tab3-btn')?.addEventListener('click', () => {
+      const preserved = appBridge.getActiveContext();
       setOpen(false);
       if (appBridge.lectureActive && appBridge.closeLecture) appBridge.closeLecture();
+      if (preserved && preserved.summary) {
+        appBridge.lastNonGeminiContext = {
+          badge: preserved.badge,
+          summary: preserved.summary,
+          key: 'preserved'
+        };
+      }
       if (appBridge.switchMainTab) appBridge.switchMainTab('gemini');
     });
 
@@ -2759,7 +2828,7 @@ add $t5, $t1, $t4`
         let reply;
         if (!apiKey) {
           await new Promise(r => setTimeout(r, 380));
-          const summaryPreview = ctx.summary.length > 520 ? (ctx.summary.slice(0, 520) + '\n...') : ctx.summary;
+          const summaryPreview = ctx.summary.length > 900 ? (ctx.summary.slice(0, 900) + '\n...') : ctx.summary;
           const demoText = `**[Chế độ Demo — Đang theo dõi: \`${ctx.badge}\`]**\n\nTrạng thái hiện tại mình đọc được từ màn hình:\n\`\`\`\n${summaryPreview}\n\`\`\`\nHãy bấm nút **🔑 Cài Key** ở trên (hoặc dán API Key ở Tab 3) để Gemini giải đáp chi tiết câu hỏi *"${text}"* theo đúng ngữ cảnh này!`;
           reply = {
             cleanText: demoText,
@@ -2907,8 +2976,8 @@ add $t5, $t1, $t4`
           excerpt = (sec.formulas || '').slice(0, 1600);
         } else {
           excerpt = (sec.exerciseTypes || []).map((et, i) =>
-            `${i + 1}. ${et.name}\n- Phương pháp: ${(et.method || '').slice(0, 220)}\n- Ví dụ: ${(et.example || '').slice(0, 180)}`
-          ).join('\n').slice(0, 1800);
+            `${i + 1}. [${et.tag || 'Dạng bài'}] ${et.name}\n- Phương pháp: ${et.method || ''}\n- Ví dụ: ${et.example || ''}\n- Lời giải: ${et.solution || ''}`
+          ).join('\n\n').slice(0, 3600);
         }
       }
       return {
