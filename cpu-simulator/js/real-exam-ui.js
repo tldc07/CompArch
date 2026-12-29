@@ -756,7 +756,7 @@
               </button>
             </div>
 
-            <div class="rex-q-prompt">${fmtMd(q.prompt)}</div>
+            <div class="rex-q-prompt">${fmtMd(q.prompt)}${q.code && !String(q.prompt || '').includes('```') ? `<pre><code>${esc(q.code)}</code></pre>` : ''}</div>
 
             <div class="rex-choices">
               ${(q.choices || []).map((ch, ci) => `
@@ -930,7 +930,7 @@
                       </div>
                     </div>
                     <div class="fw-700 mb-2">${esc(q.title)}</div>
-                    <div class="mb-2">${fmtMd(q.prompt)}</div>
+                    <div class="mb-2">${fmtMd(q.prompt)}${q.code && !String(q.prompt || '').includes('```') ? `<pre><code>${esc(q.code)}</code></pre>` : ''}</div>
                     <div class="rex-rev-choices">
                       ${(q.choices || []).map((ch, ci) => {
                         const cls = ci === q.correct ? 'is-correct' : (ci === chosen ? 'is-wrong-pick' : '');
@@ -1026,7 +1026,7 @@
                       </div>
                     </div>
                     <div class="fw-700 mb-2">${esc(q.title)}</div>
-                    <div class="mb-2">${fmtMd(q.prompt)}</div>
+                    <div class="mb-2">${fmtMd(q.prompt)}${q.code && !String(q.prompt || '').includes('```') ? `<pre><code>${esc(q.code)}</code></pre>` : ''}</div>
                     <details class="slide-ex-answer mb-2">
                       <summary>👁 Xem đáp án (${LETTERS[q.correct]}) &amp; giải thích</summary>
                       <div class="mt-2">${fmtMd(q.explanation)}</div>

@@ -2230,6 +2230,7 @@ add $t5, $t1, $t4`
           </div>
         `}
         <div style="margin-bottom:12px;line-height:1.65">${GT.formatMarkdown(q.prompt)}</div>
+        ${q.code && !String(q.prompt || '').includes('```') ? `<pre class="exam-code-block"><code>${esc(q.code)}</code></pre>` : ''}
         <div>
           ${q.choices.map((ch, idx) => {
             let cls = '';
