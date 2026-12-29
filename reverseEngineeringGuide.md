@@ -56,8 +56,8 @@ Hệ thống chuyển hóa trực tiếp một thư mục tài liệu đại h�
 flowchart TB
     subgraph L1["LAYER 1: CORE PLATFORM SHELL (Tái sử dụng ~70% cho mọi môn)"]
         UI["HTML Shell & 3 Main Tabs<br/>(Theory · Exam · Gemini AI)"]
-        DRW["3 Non-Blocking Drawers<br/>(Theory Handbook · Floating AI · Reference Sheet)"]
-        THM["Appearance & Theme Studio<br/>(5 Styles × 8 Palettes × 6 Fonts × 3 Sizes)"]
+        DRW["4 Non-Blocking Drawers & Overlays<br/>(Theory · AI · Reference · Progress Tree · CBT Exam)"]
+        THM["Appearance & Theme Studio<br/>(10 Styles × 16 Palettes × 8 Fonts + 7 Cute Widgets)"]
         BRG["window.AppBridge<br/>(Context Registry · Deep-Link Router · Walkthrough Renderer)"]
         AI["GeminiTutor Client<br/>(BYOK · Auto-Fallback · Markdown+LaTeX · SIM_ACTION · STUDY_LINKS)"]
     end
@@ -65,7 +65,7 @@ flowchart TB
     subgraph L2["LAYER 2: DOMAIN PLUGIN (Thay thế ~30% theo từng môn học)"]
         ENG["Pure Simulation Engines<br/>(MIPSCore · Cache · ISA · ArithPerf)"]
         RND["Visual Renderers<br/>(Datapath SVG · Pipeline Gantt · Lab UIs)"]
-        DAT["Course Datasets<br/>(Exam Bank 93Q · Theory Notes 35 Types · Ref Sheet 71 Items)"]
+        DAT["Course Datasets<br/>(191 Exam Qs · 45 Lecture Steps · 18 Tips · 18 MIPS Labs · 27 Challenges · 71 Ref Items)"]
     end
 
     UI <--> BRG
@@ -93,7 +93,7 @@ Hệ thống tham chiếu gồm **28 tệp mã nguồn & tài liệu (~25.696 d�
 | `cpu-simulator/index.html` | 1.059 | — | `[HYBRID]` | Khung DOM chính chứa Header, 3 Tab, 3 Drawer, Fullscreen `#lecture-overlay` và 15 thẻ `<script>`. Khung Shell là `[CORE]`, các `<div id="sub-*">` là `[DOMAIN]`. |
 | `cpu-simulator/*.html` (7 tệp) | 1.059 × 7 | — | `[CORE]` | 7 điểm vào chuyên biệt (`single-cycle`, `pipeline`, `cache-memory`, `isa-memory`, `arithmetic-perf`, `exam-practice`, `gemini-tutor`). Khác duy nhất thuộc tính `data-default-tab` / `data-default-subtab` trên `<body>`. |
 | `cpu-simulator/css/style.css` | 2.446 | — | `[CORE]` | Toàn bộ layout, Grid, Cards, Drawers, Fullscreen Lecture Studio, Chat, Markdown/LaTeX, Side-by-Side Walkthrough, Study Links, Anti-Overflow. Tái sử dụng ~95%. |
-| `cpu-simulator/css/themes.css` | 682 | — | `[CORE]` | Hệ thống Theme Studio 4 trục độc lập (5 Style, 8 Palette, 6 Font Việt, 3 cỡ chữ). Tái sử dụng **100% nguyên vẹn**. |
+| `cpu-simulator/css/themes.css` | ~1.900 | — | `[CORE]` | Hệ thống Theme Studio 4 trục độc lập (10 Style, 16 Palette, 8 Font Việt, 3 cỡ chữ) + CSS 7 widget trang trí kéo thả (gồm Quick Note). Tái sử dụng **100% nguyên vẹn**. |
 | `cpu-simulator/js/gemini-tutor.js` | 873 | `window.GeminiTutor` | `[CORE+CFG]` | Client gọi Gemini API, retry/fallback model, parser Markdown+LaTeX, lưu lịch sử `localStorage`, parse `[SIM_ACTION]` & `[STUDY_LINKS]`. Khi đổi môn chỉ thay `SYSTEM_INSTRUCTION`, `inferStudyLinks()` và `getDemoResponse()`. |
 | `cpu-simulator/js/lecture-studio.js` | 427 | `window.LectureStudio` | `[CORE]` | Controller Giảng đường Toàn màn hình: điều hướng 9 bài × 5 bước, thanh tiến độ `localStorage`, nối `createSideVisualizer('lec')`, đăng ký ngữ cảnh sống cho Drawer Gemini góc dưới phải. Tái sử dụng **100%**. |
 | `cpu-simulator/js/app.js` | 3.196 | `window.AppBridge` | `[HYBRID]` | Controller chính: `AppBridge`, 3 Drawers, Theme Studio, Exam Tab, Gemini Tab là `[CORE]`; phần khởi tạo Lab và `sideViz` là `[DOMAIN]`. |
@@ -105,7 +105,13 @@ Hệ thống tham chiếu gồm **28 tệp mã nguồn & tài liệu (~25.696 d�
 | `cpu-simulator/js/isa-memory-engine.js` | 241 | `window.ISAMemoryEngine` | `[DOMAIN]` | Engine Big/Little-Endian, căn lề byte (`lb/lbu/lh/lhu/lw/sb/sw`), mô phỏng Stack `$sp`/`jal`/`jr $ra`, tầm với Branch/Jump. |
 | `cpu-simulator/js/arithmetic-perf-engine.js` | 407 | `window.ArithmeticPerfEngine` | `[DOMAIN]` | Engine IEEE 754 (32/64-bit, NaN, `±∞`), tràn số bù 2, `mult/div` HI/LO, nhân dịch bit / chia phục hồi 4-bit, CPU Time & Amdahl. |
 | `cpu-simulator/js/exam-bank.js` | 835 | `window.ExamBank` | `[DOMAIN]` | Schema bộ đề + nhóm câu hỏi cốt lõi (Slide + Test 115 + Ôn tập) gắn `vizConfig` trực quan hóa tự động. |
-| `cpu-simulator/js/full-exams-data.js` | 477 | *(nối vào `ExamBank`)* | `[DOMAIN]` | Nối thêm các đề thi cuối kỳ đầy đủ (Đề 201 CLC, Đề 201 Mã 2002, Đề 151, Đề L03, Đề Chương 6) nâng tổng lên **93 câu / 8 bộ đề**. |
+| `cpu-simulator/js/full-exams-data.js` | ~755 | *(nối vào `ExamBank`)* | `[DOMAIN]` | Đề cuối kỳ 201 CLC, 201, HK202, HK211, HK182/1922, 151/142, Slide & Chuyên sâu Mở rộng — kết hợp `exam-bank.js` & `gemini-mock-exams-data.js` thành **191 câu / 12 bộ đề** có đếm số câu động chính xác. |
+| `cpu-simulator/js/gemini-mock-exams-data.js` | ~815 | `window.GeminiMockExams` | `[DOMAIN]` | 2 Bộ Đề Thi Thử Cuối kỳ Mới (2×30 = 60 câu) có lời giải & `simConfig` đồng bộ. |
+| `cpu-simulator/js/real-exam-ui.js` | ~700 | `window.RealExamUI` | `[CORE]` | Phòng Thi thật CBT toàn màn hình (ẩn gợi ý/AI/widget, đếm ngược, chấm `/10`, phân tích chuyên đề) & Kho Câu Gắn Cờ (`ExamFlags`). |
+| `cpu-simulator/js/progress-tree-ui.js` | ~380 | `window.ProgressTreeUI` | `[CORE]` | Cây Tiến độ Học tập SVG (2 thanh Cơ bản 40/30/20/10 & Nâng cao 80/20). |
+| `cpu-simulator/js/mips-ide.js` & `mips-practice-*.js` | ~1.100 | `window.MIPSPractice*` | `[DOMAIN]` | MIPS-32 IDE tô màu cú pháp + 18 bài tập × 5 testcases = 90 testcases chấm tự động (gồm 0-Stall Pipeline). |
+| `cpu-simulator/js/visual-tips-data.js` & `ca-challenges-data.js` | ~900 | `window.CAVisualTips` / `CAChallengesData` | `[DOMAIN]` | 18 Mẹo SVG tương tác & 27 Thử thách thiết kế nâng cao (P&H / HDLBits). |
+| `cpu-simulator/js/cute-decorations.js` | ~1.050 | `window.CuteDecorations` | `[CORE]` | 7 widget kéo thả SVG/HTML (Mèo sữa, Cây xanh, Quote, Matcha, Capy Pomodoro, Hạt nền, **Quick Note "Tạm gác lại"**) tự lưu `localStorage`, tự ẩn trong CBT. |
 | `cpu-simulator/js/theory-notes-data.js` | 689 | `window.TheoryNotesData` | `[DOMAIN]` | Nội dung Sổ tay cho 9 phân hệ (xếp đúng thứ tự 1 → 9 từ Ch1 → Ch6): Lý thuyết trọng tâm, Công thức, **35 dạng bài tập**. |
 | `cpu-simulator/js/mips-reference-data.js` | 1.021 | `window.MIPSReferenceData` | `[DOMAIN]` | Dữ liệu Bảng tra cứu nhanh: **71 lệnh MIPS-32** (8 nhóm), 12 nhóm thanh ghi (đủ `$0–$31` & `$f0–$f31`), 10 Syscall. |
 | `cpu-simulator/js/lecture-data.js` | 1.688 | `window.LectureData` | `[DOMAIN]` | Giáo trình giảng dạy từ gốc tới ngọn cho Giảng đường Toàn màn hình: **9 bài × 5 bước = 45 bước** kèm code chú thích, `simConfig` sống & câu kiểm tra nhanh. |
@@ -538,7 +544,7 @@ Khi bắt đầu xây dựng một Visual Studio mới từ thư mục tài li�
 | **Các Sub-tab Mô phỏng (Tab 1)** | Single-Cycle, Pipeline, Decoder 32-bit, Critical Path, Branch Predictor, Cache/VM, Endian/Stack, IEEE 754, Amdahl | CPU Scheduling (FCFS/SJF/RR/MLFQ), Deadlock & Banker's Algorithm, Synchronization (Mutex/Semaphore), Paging & Page Replacement, Disk Scheduling, File System Inode | Subnetting & CIDR/VLSM, TCP 3-Way Handshake & Congestion Control (AIMD), Go-Back-N / Selective Repeat, Dijkstra & Distance Vector Routing, DNS/HTTP Flow, CRC & Framing | Sorting Visualizer (Quick/Merge/Heap), BST / AVL / Red-Black Tree Rotations, B-Tree, Graph BFS/DFS/Dijkstra/MST, Hash Table Collision, Dynamic Programming Table |
 | **Bảng Tra cứu Toàn cục (Drawer Phải Song song)** | 71 Lệnh MIPS-32, 32 Thanh ghi, 10 Syscall, Tra ngược Hex | Linux/POSIX Syscalls (`fork/exec/wait/pipe/mmap`), Process States, Scheduling Formulas, Lock Primitives | Well-known Ports, OSI/TCP-IP Header Fields (IPv4/TCP/UDP), HTTP Status Codes, Subnet Mask Quick Table | Big-O Time/Space Cheatsheet, Recurrence Master Theorem, Tree/Graph Traversal Templates, STL/C++ Complexity |
 | **Khối Giải thích Từng Bước (Walkthrough)** | Từng giai đoạn IF→WB, từng CC Pipeline, từng địa chỉ Cache Trace | Từng time-slice Gantt CPU, từng bước Safe Sequence của Banker, từng Page Fault | Từng gói tin gửi/ACK/timeout, từng vòng cập nhật bảng định tuyến Dijkstra | Từng bước so sánh/hoán đổi, từng phép xoay LL/RR/LR/RL trên AVL, từng ô bảng DP |
-| **Cửa sổ Trực quan AI (`[SIM_ACTION]`)** | 16 modes (`single-cycle`, `pipeline`, `cache`, ...) | `cpu-sched`, `banker`, `page-repl`, `disk-sched`, `sync` | `subnet`, `tcp-cwnd`, `sliding-window`, `dijkstra`, `crc` | `sort`, `avl-tree`, `graph-path`, `hash-probe`, `dp-grid` |
+| **Cửa sổ Trực quan AI (`[SIM_ACTION]`)** | 17 modes (`single-cycle`, `pipeline`, `cache`, `fp-arith`, ...) | `cpu-sched`, `banker`, `page-repl`, `disk-sched`, `sync` | `subnet`, `tcp-cwnd`, `sliding-window`, `dijkstra`, `crc` | `sort`, `avl-tree`, `graph-path`, `hash-probe`, `dp-grid` |
 
 ---
 

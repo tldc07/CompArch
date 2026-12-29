@@ -28,9 +28,13 @@
     add: 0x00, addu: 0x00, sub: 0x00, subu: 0x00,
     and: 0x00, or: 0x00, nor: 0x00, xor: 0x00,
     slt: 0x00, sltu: 0x00, sll: 0x00, srl: 0x00, sra: 0x00,
-    mult: 0x00, div: 0x00, mfhi: 0x00, mflo: 0x00, jr: 0x00, nop: 0x00,
+    sllv: 0x00, srlv: 0x00, srav: 0x00,
+    mult: 0x00, multu: 0x00, div: 0x00, divu: 0x00,
+    mfhi: 0x00, mflo: 0x00, mthi: 0x00, mtlo: 0x00,
+    jr: 0x00, jalr: 0x00, syscall: 0x00, nop: 0x00,
+    bltz: 0x01, bgez: 0x01,
     j: 0x02, jal: 0x03,
-    beq: 0x04, bne: 0x05,
+    beq: 0x04, bne: 0x05, blez: 0x06, bgtz: 0x07,
     addi: 0x08, addiu: 0x09, slti: 0x0A, sltiu: 0x0B,
     andi: 0x0C, ori: 0x0D, xori: 0x0E, lui: 0x0F,
     lb: 0x20, lh: 0x21, lw: 0x23, lbu: 0x24, lhu: 0x25,
@@ -38,18 +42,22 @@
   };
 
   const FUNCTS = {
-    sll: 0x00, srl: 0x02, sra: 0x03, jr: 0x08, nop: 0x00,
-    mfhi: 0x10, mflo: 0x12, mult: 0x18, div: 0x1A,
+    sll: 0x00, srl: 0x02, sra: 0x03,
+    sllv: 0x04, srlv: 0x06, srav: 0x07,
+    jr: 0x08, jalr: 0x09, syscall: 0x0C, nop: 0x00,
+    mfhi: 0x10, mthi: 0x11, mflo: 0x12, mtlo: 0x13,
+    mult: 0x18, multu: 0x19, div: 0x1A, divu: 0x1B,
     add: 0x20, addu: 0x21, sub: 0x22, subu: 0x23,
     and: 0x24, or: 0x25, xor: 0x26, nor: 0x27,
     slt: 0x2A, sltu: 0x2B
   };
 
-  const R_TYPES = new Set(['add','addu','sub','subu','and','or','nor','xor','slt','sltu','sll','srl','sra','mult','div','mfhi','mflo','jr','nop']);
+  const R_TYPES = new Set(['add','addu','sub','subu','and','or','nor','xor','slt','sltu','sll','srl','sra','sllv','srlv','srav','mult','multu','div','divu','mfhi','mflo','mthi','mtlo','jr','jalr','syscall','nop']);
   const J_TYPES = new Set(['j','jal']);
   const LOAD_OPS = new Set(['lw','lb','lh','lbu','lhu']);
   const STORE_OPS = new Set(['sw','sb','sh']);
-  const BRANCH_OPS = new Set(['beq','bne']);
+  const BRANCH_OPS = new Set(['beq','bne','blez','bgtz','bltz','bgez']);
+  const BRANCH_ZERO_OPS = new Set(['blez','bgtz','bltz','bgez']);
 
   function toHex32(val) {
     return '0x' + ((val >>> 0).toString(16).toUpperCase().padStart(8, '0'));
@@ -99,8 +107,9 @@
       MemRead = '0'; MemWrite = '0'; Branch = '0'; Jump = '0';
       ALUOp = '00'; ALUCtrl = '0000'; ALUFnName = 'NOP (SLL $0,$0,0)';
     } else if (R_TYPES.has(op)) {
-      RegDst = '1'; ALUSrc = '0'; MemtoReg = '0'; RegWrite = (op === 'jr' || op === 'mult' || op === 'div' ? '0' : '1');
-      MemRead = '0'; MemWrite = '0'; Branch = '0'; Jump = (op === 'jr' ? '1' : '0');
+      RegDst = '1'; ALUSrc = '0'; MemtoReg = '0';
+      RegWrite = (op === 'jr' || op === 'mult' || op === 'multu' || op === 'div' || op === 'divu' || op === 'mthi' || op === 'mtlo' || op === 'syscall' ? '0' : '1');
+      MemRead = '0'; MemWrite = '0'; Branch = '0'; Jump = (op === 'jr' || op === 'jalr' ? '1' : '0');
       ALUOp = '10';
       switch (op) {
         case 'add': case 'addu': ALUCtrl = '0010'; ALUFnName = 'ADD'; break;
@@ -110,14 +119,18 @@
         case 'slt': case 'sltu': ALUCtrl = '0111'; ALUFnName = 'SLT'; break;
         case 'nor': ALUCtrl = '1100'; ALUFnName = 'NOR'; break;
         case 'xor': ALUCtrl = '0011'; ALUFnName = 'XOR'; break;
-        case 'sll': ALUCtrl = '1000'; ALUFnName = 'SLL'; break;
-        case 'srl': ALUCtrl = '1001'; ALUFnName = 'SRL'; break;
-        case 'sra': ALUCtrl = '1011'; ALUFnName = 'SRA'; break;
-        case 'mult': ALUCtrl = '1101'; ALUFnName = 'MULT (HI/LO)'; break;
-        case 'div': ALUCtrl = '1110'; ALUFnName = 'DIV (HI/LO)'; break;
+        case 'sll': case 'sllv': ALUCtrl = '1000'; ALUFnName = op.toUpperCase(); break;
+        case 'srl': case 'srlv': ALUCtrl = '1001'; ALUFnName = op.toUpperCase(); break;
+        case 'sra': case 'srav': ALUCtrl = '1011'; ALUFnName = op.toUpperCase(); break;
+        case 'mult': case 'multu': ALUCtrl = '1101'; ALUFnName = op.toUpperCase() + ' (HI/LO)'; break;
+        case 'div': case 'divu': ALUCtrl = '1110'; ALUFnName = op.toUpperCase() + ' (HI/LO)'; break;
         case 'mfhi': ALUCtrl = '1111'; ALUFnName = 'MFHI'; break;
         case 'mflo': ALUCtrl = '1111'; ALUFnName = 'MFLO'; break;
+        case 'mthi': ALUCtrl = '1111'; ALUFnName = 'MTHI (HI←rs)'; break;
+        case 'mtlo': ALUCtrl = '1111'; ALUFnName = 'MTLO (LO←rs)'; break;
         case 'jr': ALUCtrl = '0010'; ALUFnName = 'JR (PC←rs)'; break;
+        case 'jalr': ALUCtrl = '0010'; ALUFnName = 'JALR (rd←PC+4, PC←rs)'; break;
+        case 'syscall': ALUCtrl = '0000'; ALUFnName = 'SYSCALL (OS Trap)'; break;
       }
     } else if (LOAD_OPS.has(op)) {
       RegDst = '0'; ALUSrc = '1'; MemtoReg = '1'; RegWrite = '1';
@@ -209,7 +222,13 @@
           shamt = parseNumber(tokens[3]) & 0x1F;
           readRegs = [rt];
           writeReg = rd !== 0 ? rd : null;
-        } else if (op === 'mult' || op === 'div') {
+        } else if (op === 'sllv' || op === 'srlv' || op === 'srav') {
+          rd = parseReg(tokens[1]);
+          rt = parseReg(tokens[2]);
+          rs = parseReg(tokens[3]);
+          readRegs = [rs, rt];
+          writeReg = rd !== 0 ? rd : null;
+        } else if (op === 'mult' || op === 'multu' || op === 'div' || op === 'divu') {
           rs = parseReg(tokens[1]);
           rt = parseReg(tokens[2]);
           readRegs = [rs, rt];
@@ -218,9 +237,26 @@
           rd = parseReg(tokens[1]);
           readRegs = [];
           writeReg = rd !== 0 ? rd : null;
+        } else if (op === 'mthi' || op === 'mtlo') {
+          rs = parseReg(tokens[1]);
+          readRegs = [rs];
+          writeReg = null;
         } else if (op === 'jr') {
           rs = parseReg(tokens[1]);
           readRegs = [rs];
+          writeReg = null;
+        } else if (op === 'jalr') {
+          if (tokens.length >= 3) {
+            rd = parseReg(tokens[1]);
+            rs = parseReg(tokens[2]);
+          } else {
+            rd = 31;
+            rs = parseReg(tokens[1]);
+          }
+          readRegs = [rs];
+          writeReg = rd !== 0 ? rd : null;
+        } else if (op === 'syscall') {
+          readRegs = [2, 4];
           writeReg = null;
         } else {
           rd = parseReg(tokens[1]);
@@ -262,6 +298,20 @@
             readRegs = [rs, rt];
             writeReg = null;
           }
+        } else if (BRANCH_ZERO_OPS.has(op)) {
+          rs = parseReg(tokens[1]);
+          rt = op === 'bgez' ? 1 : 0;
+          const targetTok = tokens[2] || '0';
+          if (targetTok in labels) {
+            targetLabel = targetTok;
+            targetAddr = labels[targetTok];
+            imm = (targetAddr - (pc + 4)) >> 2;
+          } else {
+            imm = parseNumber(targetTok);
+            targetAddr = (pc + 4) + (imm << 2);
+          }
+          readRegs = [rs];
+          writeReg = null;
         } else if (BRANCH_OPS.has(op)) {
           rs = parseReg(tokens[1]);
           rt = parseReg(tokens[2]);
@@ -324,7 +374,7 @@
         isLoad: LOAD_OPS.has(op),
         isStore: STORE_OPS.has(op),
         isBranch: BRANCH_OPS.has(op),
-        isJump: J_TYPES.has(op) || op === 'jr',
+        isJump: J_TYPES.has(op) || op === 'jr' || op === 'jalr',
         word,
         hex: toHex32(word),
         bin: toBin(word, 32),
@@ -370,11 +420,20 @@
         const functMap = {
           0x20: 'add', 0x21: 'addu', 0x22: 'sub', 0x23: 'subu',
           0x24: 'and', 0x25: 'or', 0x26: 'xor', 0x27: 'nor',
-          0x2A: 'slt', 0x2B: 'sltu', 0x00: 'sll', 0x02: 'srl', 0x08: 'jr'
+          0x2A: 'slt', 0x2B: 'sltu', 0x00: 'sll', 0x02: 'srl', 0x03: 'sra',
+          0x04: 'sllv', 0x06: 'srlv', 0x07: 'srav',
+          0x08: 'jr', 0x09: 'jalr', 0x0C: 'syscall',
+          0x10: 'mfhi', 0x11: 'mthi', 0x12: 'mflo', 0x13: 'mtlo',
+          0x18: 'mult', 0x19: 'multu', 0x1A: 'div', 0x1B: 'divu'
         };
         op = functMap[funct] || `r_op(0x${funct.toString(16)})`;
-        if (op === 'sll' || op === 'srl') assembly = `${op} ${regName(rd)}, ${regName(rt)}, ${shamt}`;
-        else if (op === 'jr') assembly = `jr ${regName(rs)}`;
+        if (op === 'sll' || op === 'srl' || op === 'sra') assembly = `${op} ${regName(rd)}, ${regName(rt)}, ${shamt}`;
+        else if (op === 'sllv' || op === 'srlv' || op === 'srav') assembly = `${op} ${regName(rd)}, ${regName(rt)}, ${regName(rs)}`;
+        else if (op === 'jr' || op === 'mthi' || op === 'mtlo') assembly = `${op} ${regName(rs)}`;
+        else if (op === 'jalr') assembly = rd === 31 ? `jalr ${regName(rs)}` : `jalr ${regName(rd)}, ${regName(rs)}`;
+        else if (op === 'mfhi' || op === 'mflo') assembly = `${op} ${regName(rd)}`;
+        else if (op === 'mult' || op === 'multu' || op === 'div' || op === 'divu') assembly = `${op} ${regName(rs)}, ${regName(rt)}`;
+        else if (op === 'syscall') assembly = 'syscall';
         else assembly = `${op} ${regName(rd)}, ${regName(rs)}, ${regName(rt)}`;
       }
     } else if (opcode === 0x02 || opcode === 0x03) {
@@ -385,7 +444,9 @@
     } else {
       format = 'I';
       const opMap = {
-        0x04: 'beq', 0x05: 'bne', 0x08: 'addi', 0x09: 'addiu',
+        0x01: rt === 1 ? 'bgez' : 'bltz',
+        0x04: 'beq', 0x05: 'bne', 0x06: 'blez', 0x07: 'bgtz',
+        0x08: 'addi', 0x09: 'addiu',
         0x0A: 'slti', 0x0B: 'sltiu', 0x0C: 'andi', 0x0D: 'ori', 0x0E: 'xori', 0x0F: 'lui',
         0x20: 'lb', 0x21: 'lh', 0x23: 'lw', 0x24: 'lbu', 0x25: 'lhu',
         0x28: 'sb', 0x29: 'sh', 0x2B: 'sw'
@@ -393,6 +454,9 @@
       op = opMap[opcode] || `i_op(0x${opcode.toString(16)})`;
       if (LOAD_OPS.has(op) || STORE_OPS.has(op)) {
         assembly = `${op} ${regName(rt)}, ${immSigned}(${regName(rs)})`;
+      } else if (BRANCH_ZERO_OPS.has(op)) {
+        const target = ((pc + 4) + (immSigned << 2)) >>> 0;
+        assembly = `${op} ${regName(rs)}, ${immSigned}  # target = ${toHex32(target)}`;
       } else if (BRANCH_OPS.has(op)) {
         const target = ((pc + 4) + (immSigned << 2)) >>> 0;
         assembly = `${op} ${regName(rs)}, ${regName(rt)}, ${immSigned}  # target = ${toHex32(target)}`;
@@ -454,6 +518,8 @@
       });
     }
     let hi = 0, lo = 0;
+    const syscallOutputs = [];
+    let haltedBySyscall = false;
     const mem = new Map();
     if (!options.cleanRegs) {
       // Pre-populate sample memory (e.g. Slide 22 address 136 -> 2021, etc.)
@@ -514,10 +580,23 @@
           aluResult = (readData2 >>> ins.shamt) | 0; break;
         case 'sra':
           aluResult = (readData2 >> ins.shamt) | 0; break;
+        case 'sllv':
+          aluResult = (readData2 << (readData1 & 31)) | 0; break;
+        case 'srlv':
+          aluResult = (readData2 >>> (readData1 & 31)) | 0; break;
+        case 'srav':
+          aluResult = (readData2 >> (readData1 & 31)) | 0; break;
         case 'mult': {
           const prod = BigInt(aluIn1) * BigInt(aluIn2);
           lo = Number(BigInt.asIntN(32, prod)) | 0;
           hi = Number(BigInt.asIntN(32, prod >> 32n)) | 0;
+          aluResult = lo;
+          break;
+        }
+        case 'multu': {
+          const prod = BigInt(aluIn1 >>> 0) * BigInt(aluIn2 >>> 0);
+          lo = Number(BigInt.asUintN(32, prod)) | 0;
+          hi = Number(BigInt.asUintN(32, prod >> 32n)) | 0;
           aluResult = lo;
           break;
         }
@@ -528,20 +607,48 @@
           }
           aluResult = lo;
           break;
+        case 'divu':
+          if ((aluIn2 >>> 0) !== 0) {
+            lo = Math.floor((aluIn1 >>> 0) / (aluIn2 >>> 0)) | 0;
+            hi = ((aluIn1 >>> 0) % (aluIn2 >>> 0)) | 0;
+          }
+          aluResult = lo;
+          break;
         case 'mfhi':
           aluResult = hi | 0; break;
         case 'mflo':
           aluResult = lo | 0; break;
+        case 'mthi':
+          hi = readData1 | 0; aluResult = hi; break;
+        case 'mtlo':
+          lo = readData1 | 0; aluResult = lo; break;
         case 'lui':
           aluResult = (ins.imm16 << 16) | 0; break;
         case 'jal':
+        case 'jalr':
           aluResult = pcPlus4 | 0; break;
+        case 'blez': case 'bgtz': case 'bltz': case 'bgez':
+          aluResult = readData1 | 0; break;
+        case 'syscall': {
+          const v0 = regs[2] | 0;
+          if (v0 === 1) syscallOutputs.push(String(regs[4] | 0));
+          else if (v0 === 11) syscallOutputs.push(String.fromCharCode(regs[4] & 0xFF));
+          else if (v0 === 10) haltedBySyscall = true;
+          aluResult = v0;
+          break;
+        }
         default:
           aluResult = 0;
       }
 
       const zeroFlag = (aluResult === 0) ? 1 : 0;
-      const branchTaken = (ins.op === 'beq' && zeroFlag === 1) || (ins.op === 'bne' && zeroFlag === 0);
+      const branchTaken =
+        (ins.op === 'beq' && zeroFlag === 1) ||
+        (ins.op === 'bne' && zeroFlag === 0) ||
+        (ins.op === 'blez' && readData1 <= 0) ||
+        (ins.op === 'bgtz' && readData1 > 0) ||
+        (ins.op === 'bltz' && readData1 < 0) ||
+        (ins.op === 'bgez' && readData1 >= 0);
       const pcSrc = (ins.ctrl.Branch === '1' && branchTaken) ? 1 : 0;
 
       let memReadData = 0;
@@ -561,7 +668,8 @@
       }
 
       let nextPC = pcPlus4;
-      if (ins.op === 'jr') nextPC = readData1 >>> 0;
+      if (haltedBySyscall) nextPC = 0xFFFFFFFF;
+      else if (ins.op === 'jr' || ins.op === 'jalr') nextPC = readData1 >>> 0;
       else if (ins.ctrl.Jump === '1') nextPC = jumpTarget;
       else if (pcSrc === 1) nextPC = branchTarget;
 
@@ -627,7 +735,8 @@
       finalMem: Object.fromEntries(mem.entries()),
       hi,
       lo,
-      halted: !pcToIdx.has(pc)
+      syscallOutputs,
+      halted: haltedBySyscall || !pcToIdx.has(pc)
     };
   }
 
@@ -662,6 +771,14 @@
     handbook_d2: {
       name: '📖 Sổ tay Dạng 2 — Pipeline 5 tầng (900ps / 200ps → 4.5×)',
       IMem: 200, Regs: 150, ALU: 200, DMem: 200, Mux: 0, Add: 0, SE: 0, SL2: 0, Ctrl: 0
+    },
+    exam_1922: {
+      name: 'Đề cuối kỳ 182 (Đề 1922 — Q1–Q6): Single=606ps / Multi=220ps',
+      IMem: 200, Regs: 100, ALU: 80, DMem: 220, Mux: 3, Add: 20, SE: 5, SL2: 3, Ctrl: 2
+    },
+    exam_202: {
+      name: 'Đề cuối kỳ HK202 (Q18): I-Mem=200, D-Mem=200, ALU=90, Regs=50',
+      IMem: 200, Regs: 50, ALU: 90, DMem: 200, Mux: 2, Add: 20, SE: 2, SL2: 3, Ctrl: 0
     }
   };
 

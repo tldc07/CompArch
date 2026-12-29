@@ -394,6 +394,190 @@
     };
   }
 
+  /* ------------------------------------------------------------------------
+     5. Signed Hardware Multiplication: Booth's Algorithm (4-bit Two's Complement)
+     ------------------------------------------------------------------------ */
+  function simulateBoothMultiply(mcandIn, mplierIn, bits = 4) {
+    const minVal = -(1 << (bits - 1));
+    const maxVal = (1 << (bits - 1)) - 1;
+    const mask = (1 << bits) - 1;
+    const accBits = bits + 1; // 1 extra guard bit prevents overflow when M = -2^(bits-1) (e.g. -8)!
+    const accMask = (1 << accBits) - 1;
+    const clampSigned = (v) => Math.max(minVal, Math.min(maxVal, Math.trunc(Number(v) || 0)));
+    const aSigned = clampSigned(mcandIn);
+    const bSigned = clampSigned(mplierIn);
+    const toB = (v, n) => ((v & ((1 << n) - 1)) >>> 0).toString(2).padStart(n, '0');
+    const toSigned = (v, n) => {
+      const m = v & ((1 << n) - 1);
+      return (m & (1 << (n - 1))) ? (m - (1 << n)) : m;
+    };
+
+    const M = aSigned & accMask;
+    let A = 0;
+    let Q = bSigned & mask;
+    let Qm1 = 0;
+
+    const steps = [{
+      iter: 0,
+      pair: `${Q & 1}${Qm1}`,
+      op: 'INIT',
+      action: `Khởi tạo: M = ${aSigned} (${toB(aSigned, bits)}₂), Q = ${bSigned} (${toB(Q, bits)}₂), A = ${toB(0, accBits)}₂ (có 1 bit bảo vệ dấu), Q₋₁ = 0`,
+      aBin: toB(A, accBits),
+      qBin: toB(Q, bits),
+      qm1: Qm1,
+      mBin: toB(aSigned, bits),
+      combinedBin: `${toB(A & mask, bits)} ${toB(Q, bits)}`
+    }];
+
+    for (let i = 1; i <= bits; i++) {
+      const q0 = Q & 1;
+      const pair = `${q0}${Qm1}`;
+      let op = 'NOP';
+      let note = '';
+      if (pair === '10') {
+        A = (A - M) & accMask;
+        op = 'SUB';
+        note = `(Q₀, Q₋₁) = 10 ⇒ A ← A − M (${toB(A, accBits)}₂), rồi dịch phải số học ASR(A, Q, Q₋₁)`;
+      } else if (pair === '01') {
+        A = (A + M) & accMask;
+        op = 'ADD';
+        note = `(Q₀, Q₋₁) = 01 ⇒ A ← A + M (${toB(A, accBits)}₂), rồi dịch phải số học ASR(A, Q, Q₋₁)`;
+      } else {
+        note = `(Q₀, Q₋₁) = ${pair} ⇒ Không cộng/trừ, chỉ dịch phải số học ASR(A, Q, Q₋₁)`;
+      }
+      // Arithmetic Shift Right across (A[accBits], Q[bits], Qm1) preserving MSB of A
+      const newQm1 = Q & 1;
+      const aLsb = A & 1;
+      const aSign = A & (1 << (accBits - 1));
+      Q = ((Q >>> 1) | (aLsb << (bits - 1))) & mask;
+      A = ((A >>> 1) | aSign) & accMask;
+      Qm1 = newQm1;
+
+      steps.push({
+        iter: i,
+        pair,
+        op,
+        action: note,
+        aBin: toB(A, accBits),
+        qBin: toB(Q, bits),
+        qm1: Qm1,
+        mBin: toB(aSigned, bits),
+        combinedBin: `${toB(A & mask, bits)} ${toB(Q, bits)}`
+      });
+    }
+
+    const rawProd = (((A & mask) << bits) | Q) & ((1 << (bits * 2)) - 1);
+    const result = toSigned(rawProd, bits * 2);
+    return {
+      a: aSigned,
+      b: bSigned,
+      bits,
+      mBin: toB(aSigned, bits),
+      qInitBin: toB(bSigned & mask, bits),
+      result,
+      resultBin: toB(rawProd, bits * 2),
+      steps
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Step-by-Step IEEE 754 Single-Precision Addition / Subtraction (Ch3)
+     ------------------------------------------------------------------------ */
+  function simulateIEEE754AddSub(aIn, bIn, op = 'add') {
+    const aNum = Number(aIn);
+    const bOrig = Number(bIn);
+    const aVal = Number.isFinite(aNum) ? Math.fround(aNum) : 0;
+    const bValOrig = Number.isFinite(bOrig) ? Math.fround(bOrig) : 0;
+    const bVal = op === 'sub' ? Math.fround(-bValOrig) : bValOrig;
+    const infoA = decimalToIEEE754(aVal, 32);
+    const infoB = decimalToIEEE754(bVal, 32);
+    const finalFloat = Math.fround(aVal + bVal);
+    const infoRes = decimalToIEEE754(finalFloat, 32);
+
+    const fmtSig = (sigInt) => {
+      const b24 = (sigInt >>> 0).toString(2).padStart(24, '0');
+      return `${b24[0]}.${b24.slice(1, 13)}…`;
+    };
+    const sigA = infoA.expRaw === 0 ? parseInt(infoA.fracStr, 2) : (0x800000 | parseInt(infoA.fracStr, 2));
+    const sigB = infoB.expRaw === 0 ? parseInt(infoB.fracStr, 2) : (0x800000 | parseInt(infoB.fracStr, 2));
+    const eA = infoA.expRaw === 0 ? -126 : infoA.expUnbiased;
+    const eB = infoB.expRaw === 0 ? -126 : infoB.expUnbiased;
+
+    const aIsLargerExp = eA >= eB;
+    const bigExp = aIsLargerExp ? eA : eB;
+    const shift = Math.min(26, Math.abs(eA - eB));
+    const alignedA = aIsLargerExp ? sigA : (sigA >>> shift);
+    const alignedB = aIsLargerExp ? (sigB >>> shift) : sigB;
+
+    const signedA = infoA.signBit === '1' ? -alignedA : alignedA;
+    const signedB = infoB.signBit === '1' ? -alignedB : alignedB;
+    const sumSigned = signedA + signedB;
+    const resSign = sumSigned < 0 ? 1 : 0;
+    let mag = Math.abs(sumSigned);
+    let normExp = bigExp;
+    let normAction = 'Đã ở dạng chuẩn 1.xxx (không cần dịch).';
+
+    if (mag === 0) {
+      normAction = 'Phần định trị bằng 0 ⇒ kết quả là +0.0 (toàn bit 0).';
+    } else if (mag >= 0x1000000) {
+      let rShifts = 0;
+      while (mag >= 0x1000000) { mag = Math.round(mag / 2); normExp++; rShifts++; }
+      normAction = `Tràn bit nhớ ở vị trí nguyên (≥ 2.0) ⇒ dịch phải ${rShifts} bit và tăng số mũ lên e = ${normExp}.`;
+    } else if (mag < 0x800000) {
+      let lShifts = 0;
+      while (mag < 0x800000 && normExp > -126 && lShifts < 24) { mag <<= 1; normExp--; lShifts++; }
+      normAction = `Bit dẫn đầu là 0 (< 1.0) ⇒ dịch trái ${lShifts} bit và giảm số mũ xuống e = ${normExp}.`;
+    }
+
+    const opSym = op === 'sub' ? '−' : '+';
+    const steps = [
+      {
+        step: 1,
+        title: 'Giải mã A và B về dạng chuẩn hóa (-1)^S × 1.frac × 2^e',
+        summary: `A = ${aVal} (${infoA.hex}) → S=${infoA.signBit}, e=${eA}, M=${fmtSig(sigA)} | ${op === 'sub' ? '−B' : 'B'} = ${bVal} (${infoB.hex}) → S=${infoB.signBit}, e=${eB}, M=${fmtSig(sigB)}`,
+        detail: op === 'sub'
+          ? `Phép trừ A − B được chuyển thành cộng A + (−B) bằng cách đảo bit dấu của B (${bValOrig} → ${bVal}).`
+          : `Khôi phục bit ẩn (hidden bit 1.) phía trước phần Fraction 23-bit để tạo định trị 24-bit.`
+      },
+      {
+        step: 2,
+        title: 'Căn chỉnh số mũ (Exponent Alignment)',
+        summary: shift === 0
+          ? `Hai số đã cùng số mũ e = ${bigExp} ⇒ không cần dịch phải!`
+          : `Chọn số mũ lớn hơn e = ${bigExp} (chênh lệch Δe = ${shift}). Dịch phải định trị của ${aIsLargerExp ? 'B' : 'A'} đi ${shift} bit.`,
+        detail: `Sau căn chỉnh ở 2^${bigExp}: M_A = ${infoA.signBit === '1' ? '−' : '+'}${fmtSig(alignedA)}, M_B = ${infoB.signBit === '1' ? '−' : '+'}${fmtSig(alignedB)}.`
+      },
+      {
+        step: 3,
+        title: 'Cộng / Trừ phần định trị có dấu (Significand ALU)',
+        summary: `(${signedA >= 0 ? '+' : '−'}${(Math.abs(signedA) / 0x800000).toFixed(5)}) + (${signedB >= 0 ? '+' : '−'}${(Math.abs(signedB) / 0x800000).toFixed(5)}) = ${resSign ? '−' : '+'}${(Math.abs(sumSigned) / 0x800000).toFixed(5)} × 2^${bigExp}`,
+        detail: infoA.signBit === infoB.signBit
+          ? `Hai toán hạng cùng dấu ⇒ cộng độ lớn, giữ nguyên dấu (${resSign ? 'âm' : 'dương'}).`
+          : `Hai toán hạng trái dấu ⇒ lấy số lớn trừ số bé và lấy dấu của toán hạng có độ lớn lớn hơn.`
+      },
+      {
+        step: 4,
+        title: 'Chuẩn hóa kết quả (Normalization)',
+        summary: normAction,
+        detail: mag === 0
+          ? `Số mũ mã hóa = 0, định trị = 0.`
+          : `Định trị sau chuẩn hóa: ${resSign ? '−' : '+'}${fmtSig(mag)} × 2^${normExp} (Exp biased = ${normExp} + 127 = ${normExp + 127}).`
+      },
+      {
+        step: 5,
+        title: 'Làm tròn (Round to Nearest Even) & Đóng gói 32-bit IEEE 754',
+        summary: `${aVal} ${opSym} ${bValOrig} = ${infoRes.valueStr} ⇒ Hex = ${infoRes.hex}`,
+        detail: `Sign=${infoRes.signBit} | Exp=${infoRes.expStr} (${infoRes.expRaw}) | Frac=${infoRes.fracStr}. (Khớp chuẩn phần cứng Float32!)`
+      }
+    ];
+
+    return {
+      a: aVal, b: bValOrig, op, opSym,
+      infoA, infoB, infoRes,
+      steps
+    };
+  }
+
   global.ArithmeticPerfEngine = {
     decimalToIEEE754,
     hexToIEEE754,
@@ -402,6 +586,8 @@
     calculateCPUPerf,
     calculateAmdahl,
     simulateShiftAddMultiply,
-    simulateRestoringDivision
+    simulateRestoringDivision,
+    simulateBoothMultiply,
+    simulateIEEE754AddSub
   };
 })(window);

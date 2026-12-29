@@ -766,10 +766,10 @@
       id: 'm2-q29', examSet: 'mock_gemini_2', topic: 'cache', lo: 'L.O.4',
       source: S2,
       title: 'Giải mã địa chỉ chọn Chip (Chip Select) cho hệ thống ghép chip 8 KiB + 8 KiB + 32 KiB',
-      prompt: 'Hệ thống dùng 3 chip nhớ ánh xạ liên tiếp bắt đầu từ địa chỉ `0`: `CS1` (8 KiB: `0..8191`), `CS2` (8 KiB: `8192..16383`) và `CS3` (32 KiB: `16384..49151`). Khi CPU truy cập địa chỉ byte **`15128`**, tín hiệu chọn chip nào được kích hoạt?',
-      choices: ['`CS1`', '`CS2`', '`CS3`', 'Không chip nào (ngoài dải địa chỉ)'],
+      prompt: 'Hệ thống dùng mạch giải mã rút gọn 16-bit (Đề 151) quản lý 3 chip: `CS1` (8 KiB: `0x0000–0x1FFF`, `0..8191`), `CS2` (8 KiB: `0x2000–0x3FFF`, `8192..16383`), để trống vùng `0x4000–0x7FFF` (*Address Hole*), và `CS3` (32 KiB: `0x8000–0xFFFF`, `32768..65535`). Khi CPU truy cập địa chỉ byte **`15128`** (`0x3B18`), tín hiệu chọn chip nào được kích hoạt?',
+      choices: ['`CS1`', '`CS2`', '`CS3`', 'Không chip nào (rơi vào Address Hole)'],
       correct: 1,
-      explanation: 'Vì $8192 \\le 15128 \\le 16383$, địa chỉ `15128` rơi trọn vào vùng của chip **`CS2`** (`8 KiB .. 16 KiB - 1`).\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
+      explanation: 'Vì `15128 = 0x3B18` có $A_{15}=0, A_{14}=0, A_{13}=1$ ($8192 \\le 15128 \\le 16383$), địa chỉ rơi trọn vào vùng của chip **`CS2`** (`0x2000–0x3FFF`).\n\n*(Đề thi thử #2 Nâng cao do Gemini biên soạn.)*',
       simConfig: { mode: 'cs-decoder', csAddr: '15128', csPreset: 'exam151_overlap' }
     },
     {

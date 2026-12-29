@@ -31,7 +31,11 @@
 
 ### 3. Định luật Amdahl & Bài toán Ngược (Cực hay ra thi!)
 - Cải tiến một thành phần chỉ chiếm tỉ lệ $F$ thời gian thực thi sẽ **bị chặn trên** bởi phần không được cải tiến $(1 - F)$: ngay cả khi phần đó chạy nhanh vô cực ($S \\to \\infty$), Speedup tối đa chỉ đạt $\\frac{1}{1 - F}$!
-- **Bẫy đề thi (Đề 201 Câu 20):** Nếu đề yêu cầu tăng tốc toàn chương trình lên $K$ lần bằng cách chỉ giảm CPI của 1 nhóm lệnh, hãy tính $\\text{CPI}_{\\text{mục tiêu}} = \\text{CPI}_{\\text{cũ}} / K$. Nếu tổng đóng góp của **các nhóm lệnh khác** đã lớn hơn hoặc bằng $\\text{CPI}_{\\text{mục tiêu}}$ ⇒ bài toán **BẤT KHẢ THI** ($\\text{newCPI} \\le 0$)!`,
+- **Bẫy đề thi (Đề 201 Câu 20):** Nếu đề yêu cầu tăng tốc toàn chương trình lên $K$ lần bằng cách chỉ giảm CPI của 1 nhóm lệnh, hãy tính $\\text{CPI}_{\\text{mục tiêu}} = \\text{CPI}_{\\text{cũ}} / K$. Nếu tổng đóng góp của **các nhóm lệnh khác** đã lớn hơn hoặc bằng $\\text{CPI}_{\\text{mục tiêu}}$ ⇒ bài toán **BẤT KHẢ THI** ($\\text{newCPI} \\le 0$)!
+
+### 4. Multicore, Tính nhất quán Cache (Cache Coherence) & SIMD (Mở rộng Ch1/Ch5)
+- **Multicore & Cache Coherence:** Khi nhiều nhân CPU cùng có L1 Cache riêng và chia sẻ RAM, hai nhân có thể giữ hai bản sao khác nhau của cùng ô nhớ ⇒ giải quyết bằng giao thức **Snooping / MESI** (*Modified, Exclusive, Shared, Invalid*): khi 1 nhân ghi, phát tín hiệu **Invalidate** xóa bản sao cũ ở cache nhân khác.
+- **SIMD / Subword Parallelism:** Một lệnh thao tác đồng thời trên nhiều phần tử dữ liệu ngắn (VD 4 số float 32-bit trong thanh ghi 128-bit), tăng tốc mạnh cho đồ họa, âm thanh và AI.`,
       formulas: `### Toàn bộ Công thức Đánh giá Hiệu suất (L.O.1)
 - **Hiệu suất & Tỉ lệ tăng tốc (Speedup):**
 $$\\text{Performance}_X = \\frac{1}{T_X} \\qquad \\text{Speedup} = \\frac{\\text{Performance}_X}{\\text{Performance}_Y} = \\frac{T_Y}{T_X}$$
@@ -237,8 +241,10 @@ $$\\text{addr}_{26} = (\\text{TargetAddr} \\gg 2) \\;\\&\\; \\texttt{0x03FFFFFF}
 
 ### 2. Phép Nhân, Chia Phần cứng & Thanh ghi \`HI / LO\` (Slide 7–19)
 - **Dấu tích:** $\\text{Sign}(A \\times B) = \\text{Sign}(A) \\oplus \\text{Sign}(B)$ (**XOR**).
-- **Nhân dịch bit (Shift-Add Multiplier):** Nhân 2 số $n$-bit cho tích $2n$-bit sau đúng $n$ vòng lặp: nếu bit LSB \`m0 = 1\` thì \`Product += Multiplicand\`, rồi dịch trái \`Multiplicand\` 1 bit và dịch phải \`Multiplier\` 1 bit.
+- **Nhân dịch bit (Shift-Add Multiplier):** Nhân 2 số không dấu $n$-bit cho tích $2n$-bit sau đúng $n$ vòng lặp: nếu bit LSB \`m0 = 1\` thì \`Product += Multiplicand\`, rồi dịch trái \`Multiplicand\` 1 bit và dịch phải \`Multiplier\` 1 bit.
+- **Thuật toán Booth (Nhân số có dấu Bù 2):** Dùng cặp bit \`(Q₀, Q₋₁)\` trên thanh ghi \`(A, Q, Q₋₁)\` trong đúng $n$ vòng lặp: \`10\` ⇒ \`A ← A − M\`, \`01\` ⇒ \`A ← A + M\`, \`00/11\` ⇒ không cộng/trừ; sau đó **dịch phải số học (ASR)** giữ nguyên bit dấu của \`A\`! *(Lưu ý: phần cứng thực thêm 1 bit bảo vệ dấu ở \`A\` để tránh tràn khi \`M = -2^{n-1}\`, VD \`-8\` ở 4-bit.)*
 - **Chia phục hồi (Restoring Division):** Lấy \`Remainder − Divisor\`; nếu \`≥ 0\` dịch trái \`Quotient\` chèn \`1\`, ngược lại cộng lại \`Divisor\` (phục hồi \`Remainder\`) và dịch trái \`Quotient\` chèn \`0\`, sau đó dịch phải \`Divisor\`.
+- **Phép Cộng / Trừ IEEE 754 (5 bước):** (1) Giải mã dạng chuẩn hóa \`1.frac × 2^e\` → (2) **Căn chỉnh số mũ** (*Align*: dịch phải định trị của số có mũ nhỏ hơn) → (3) Cộng/trừ phần định trị có dấu → (4) **Chuẩn hóa** (*Normalize*: dịch trái/phải chỉnh mũ) → (5) **Làm tròn** (*Round to Nearest Even*, dùng bit Guard/Round/Sticky). *(Vì căn mũ và làm tròn hữu hạn nên phép cộng IEEE 754 **không có tính kết hợp**!)*
 - **Lệnh MIPS:** \`mult / multu\` lưu 64-bit vào \`{HI, LO}\`; \`div / divu\` lưu **Thương vào \`LO\`** và **Số dư vào \`HI\`**. Dùng \`mfhi\` / \`mflo\` để đọc ra.
 
 ### 3. Chuẩn Số thực IEEE 754 (Single 32-bit & Double 64-bit)
@@ -476,7 +482,11 @@ Tất cả tín hiệu điều khiển đều được sinh ra ở tầng **ID**
    - \`10\`: chuyển tiếp từ **\`EX/MEM\`** (kết quả ALU lệnh ngay trước — **EX Hazard**).
    - \`01\`: chuyển tiếp từ **\`MEM/WB\`** (kết quả RAM hoặc ALU lệnh trước 2 bước — **MEM Hazard**).
    - **Double Data Hazard (Slide 64):** Nếu cả \`EX/MEM.rd\` và \`MEM/WB.rd\` đều trùng nguồn, **luôn ưu tiên \`EX/MEM\` (\`10\`)** vì chứa giá trị mới nhất!
-   - **Load-Use Hazard (Slide 61 & 68):** Ngay cả khi có Forwarding, dữ liệu của \`lw\` chỉ xong ở cuối **MEM** ⇒ lệnh kế tiếp dùng kết quả \`lw\` **bắt buộc chèn 1 Stall** nhờ **Hazard Detection Unit** (\`PCWrite = 0\`, \`IF/ID.Write = 0\`, ép toàn bộ tín hiệu điều khiển vào \`ID/EX\` về \`0\`).`,
+   - **Load-Use Hazard (Slide 61 & 68):** Ngay cả khi có Forwarding, dữ liệu của \`lw\` chỉ xong ở cuối **MEM** ⇒ lệnh kế tiếp dùng kết quả \`lw\` **bắt buộc chèn 1 Stall** nhờ **Hazard Detection Unit** (\`PCWrite = 0\`, \`IF/ID.Write = 0\`, ép toàn bộ tín hiệu điều khiển vào \`ID/EX\` về \`0\`).
+
+### 5. Xử lý Ngoại lệ (Precise Exception) & Lệch pha Xung nhịp (Clock Skew)
+- **Exception / Interrupt trong Pipeline:** Khi phát sinh tràn số (\`add\`), mã lệnh sai, hoặc ngắt I/O, phần cứng Coprocessor 0 lưu \`PC\` lệnh gây lỗi vào thanh ghi **\`EPC\`**, ghi mã nguyên nhân vào **\`Cause\`** (OS đọc bằng \`mfc0\`), **flush** lệnh lỗi cùng các lệnh đi sau, rồi nhảy tới Exception Handler (\`0x80000180\`).
+- **Clock Skew:** Hiện tượng tín hiệu xung nhịp tới các thanh ghi đường ống lệch nhau một khoảng nhỏ do khác biệt chiều dài dây dẫn — làm giảm biên độ thời gian và có thể buộc phải tăng chu kỳ xung nhịp tối thiểu.`,
       formulas: `### 1. Điều kiện phần cứng của Forwarding Unit (Slide 67)
 - **EX Hazard (Forward từ \`EX/MEM\` → mã \`10\`):**
 $$\\text{if } (\\text{EX/MEM.RegWrite} \\land (\\text{EX/MEM.rd} \\neq 0) \\land (\\text{EX/MEM.rd} = \\text{ID/EX.rs})) \\Rightarrow \\text{ForwardA} = 10$$
@@ -599,19 +609,27 @@ $$\\text{Accuracy} = \\frac{\\text{Số lần đoán đúng}}{\\text{Tổng số
 | **Fully Associative** | $S = 1$ | Bất kỳ line nào trong toàn Cache | \`0\` bit | $B$ bộ so sánh (tốn mạch nhất) |
 
 ### 3. Chính sách Ghi, Thay thế & Phân loại 3C Miss
-- **Write-Through:** Ghi đồng thời vào cả Cache và RAM (đơn giản, tốn băng thông; dùng **Write Buffer** để tránh stall; mỗi line cần 1 bit **Valid**).
-- **Write-Back:** Chỉ ghi vào Cache và bật cờ **Dirty = 1**; chỉ ghi trả xuống RAM khi block bị thay thế (mỗi line cần **Valid + Dirty = 2 bit**).
-- **Thay thế (Replacement):** Direct-Mapped không cần giải thuật thay thế; Set/Fully Associative dùng **LRU** (ít dùng gần đây nhất), **FIFO** (vào trước ra trước), hoặc **Random**.
+- **Write-Through:** Ghi đồng thời vào cả Cache và RAM (đơn giản, tốn băng thông; dùng **Write Buffer** để tránh stall; mỗi line cần 1 bit **Valid**). Thường đi kèm **No-Write-Allocate** (khi Write Miss, ghi thẳng xuống RAM mà không nạp block lên Cache).
+- **Write-Back:** Chỉ ghi vào Cache và bật cờ **Dirty = 1**; chỉ ghi trả xuống RAM khi block bị thay thế (mỗi line cần **Valid + Dirty = 2 bit**). Thường đi kèm **Write-Allocate** (khi Write Miss, nạp block lên Cache rồi mới ghi để các lần sau HIT).
+- **Thay thế (Replacement):** Direct-Mapped không cần giải thuật thay thế; Set/Fully Associative dùng **LRU** (ít dùng gần đây nhất), **FIFO** (vào trước ra trước), **OPT** (tối ưu lý thuyết Belady — đuổi trang dùng lại trễ nhất trong tương lai), hoặc **Random**.
 - **3C Misses:** *Compulsory* (lần đầu truy xuất), *Capacity* (Cache quá nhỏ), *Conflict* (tranh chấp cùng Set).
 
-### 4. Bộ nhớ Ảo (Virtual Memory & TLB)
+### 4. Bộ nhớ Ảo (Virtual Memory, TLB, Multi-Level Page Table & Nghịch lý Belady)
 - CPU phát ra **Địa chỉ ảo (Virtual / Logical Address)** gồm \`VPN | Page Offset\`.
-- **TLB** là bộ đệm phần cứng tốc độ cao lưu bản sao gần đây của **Page Table** để dịch nhanh \`VPN → PPN\`.
+- **TLB** là bộ đệm phần cứng tốc độ cao lưu bản sao gần đây của **Page Table** để dịch nhanh \`VPN → PPN\` (luồng đầy đủ: \`VA → TLB → Page Table → PA → Cache\`).
 - Khi **TLB Miss**: tra Page Table trong RAM ⇒ **CÓ THỂ hoặc KHÔNG xảy ra Page Fault** (chỉ Page Fault khi \`Valid = 0\`, trang đang nằm ở đĩa cứng).
+- **Bảng trang đa cấp (Multi-level Page Table):** Giảm dung lượng RAM cấp cứng cho bảng trang (VD 32-bit VA, 4 KiB page, 4 B PTE: bảng 1 cấp tốn \`4 MiB/tiến trình\`, trong khi 2 cấp \`10-10-12\` chỉ tốn \`4 KiB\` cho L1 + vài bảng L2 thực sự dùng!).
+- **Nghịch lý Belady (Belady's Anomaly):** Chỉ xảy ra với **FIFO** (tăng từ 3 lên 4 frames trên chuỗi \`1,2,3,4,1,2,5,1,2,3,4,5\` khiến Page Fault tăng từ \`9 → 10\`!). **LRU** và **OPT** là *Stack Algorithms* nên không bao giờ dính Belady.
 
-### 5. Chương 6: Băng nhớ (Memory Banks) & Giải mã Chip nhớ (\`CS\`)
-- **Memory Banks:** Bus dữ liệu 32-bit chia **4 băng nhớ** (mỗi băng 1 byte, \`Bank = Addr mod 4\`); Bus 64-bit chia **8 băng nhớ** (\`Bank = Addr mod 8\`).
-- **Mạch Giải mã Địa chỉ Chip nhớ (\`CS1 / CS2 / CS3\`):** Các bit địa chỉ cao (\`A15, A14, A13...\`) đưa qua mạch giải mã để chọn đúng chip RAM quản lý dải địa chỉ tương ứng.`,
+### 5. Chương 6: Băng nhớ, Giải mã Chip (\`CS\`), Hệ thống I/O & RAID
+- **Memory Banks:** Bus dữ liệu 32-bit chia **4 băng nhớ** (\`Bank = Addr mod 4\`); Bus 64-bit chia **8 băng nhớ** (\`Bank = Addr mod 8\`).
+- **Mạch Giải mã Địa chỉ Chip nhớ (\`CS1 / CS2 / CS3\`):** Các bit địa chỉ cao (\`A15, A14, A13...\`) đưa qua mạch giải mã (VD \`74139 + 7408\`). Lưu ý bẫy **Address Hole** (vùng trống không gán chip) và **Aliasing** (bit cao bỏ trống như \`A16\` trong Đề HK202 khiến 1 chip ứng với nhiều vùng địa chỉ).
+- **Cơ chế giao tiếp I/O:**
+  - **Polling:** CPU liên tục kiểm tra cờ *Ready* (đơn giản nhưng lãng phí CPU).
+  - **Interrupt-driven I/O:** Thiết bị tự báo ngắt khi xong, nhưng CPU vẫn phải chép từng word/byte.
+  - **DMA (Direct Memory Access):** Bộ điều khiển DMA tự truyền trực tiếp khối dữ liệu lớn giữa Thiết bị ↔ RAM rồi chỉ ngắt CPU **1 lần** khi hoàn tất (hiệu quả nhất cho đĩa/mạng!).
+  - **Memory-Mapped I/O (MMIO):** MIPS ánh xạ thanh ghi I/O vào dải địa chỉ bộ nhớ (VD \`0xFFFF0000..\`) để dùng luôn \`lw/sw\` mà không cần lệnh I/O riêng.
+- **RAID (Đĩa dự phòng):** **RAID 0** (*Striping* — tăng tốc, 0 chịu lỗi), **RAID 1** (*Mirroring* — sao gương, tốn 50% dung lượng), **RAID 5** (*Distributed Parity* — dung lượng \`(N-1)/N\`, chịu hỏng 1 đĩa và không nghẽn đĩa Parity riêng).`,
       formulas: `### 1. Tách Bit Địa chỉ & Tổng số Bit phần cứng Cache
 - Số lượng Block: $B = \\frac{\\text{Cache Size}}{\\text{Block Size}}$, số Set: $S = \\frac{B}{K}$ (với Direct $K=1$, Fully $K=B$).
 $$\\text{Offset} = \\log_2\\!\\left(\\frac{\\text{Block Size}}{\\text{Access Unit}}\\right) \\qquad \\text{Index} = \\log_2 S \\qquad \\text{Tag} = N_{\\text{addr}} - \\text{Index} - \\text{Offset}$$

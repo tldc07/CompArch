@@ -291,6 +291,30 @@
       freqGHz: 1, baseCPI: 1.0, lsRatioPct: 0,
       iMissPct: 5.0, dMissPct: 0, mainMemNs: 100,
       useL2: true, l2HitNs: 10, l2GlobalMissPct: 20, l2IsLocalRate: true
+    },
+    exam202_q6: {
+      name: 'Đề cuối kỳ HK202 (Câu 6): 2GHz, 18% L/S, I-Miss 8%, D-Miss 10%, RAM 50 CC',
+      freqGHz: 2, baseCPI: 1.8, lsRatioPct: 18,
+      iMissPct: 8.0, dMissPct: 10.0, mainMemNs: 25,
+      useL2: false, l2HitNs: 0, l2GlobalMissPct: 0, l2IsLocalRate: false
+    },
+    exam202_q17: {
+      name: 'Đề cuối kỳ HK202 (Câu 17): 2GHz, Base 3, 18% L/S, L1 D-Miss 10%, L2 2ns Local 15%',
+      freqGHz: 2, baseCPI: 3.0, lsRatioPct: 18,
+      iMissPct: 0, dMissPct: 10.0, mainMemNs: 25,
+      useL2: true, l2HitNs: 2, l2GlobalMissPct: 15, l2IsLocalRate: true
+    },
+    exam211_q31: {
+      name: 'Đề cuối kỳ HK211 (Câu 31): Base 1, 12% L/S, I-Miss 5%, D-Miss 10%, RAM 50 CC',
+      freqGHz: 1, baseCPI: 1.0, lsRatioPct: 12,
+      iMissPct: 5.0, dMissPct: 10.0, mainMemNs: 50,
+      useL2: false, l2HitNs: 0, l2GlobalMissPct: 0, l2IsLocalRate: false
+    },
+    exam1922_q23: {
+      name: 'Đề cuối kỳ 182 (Đề 1922 Q23): 2GHz, Base 2, 20% L/S, L1 D-Miss 5%, L2 3ns Local 20%',
+      freqGHz: 2, baseCPI: 2.0, lsRatioPct: 20,
+      iMissPct: 0, dMissPct: 5.0, mainMemNs: 25,
+      useL2: true, l2HitNs: 3, l2GlobalMissPct: 20, l2IsLocalRate: true
     }
   };
 
@@ -362,6 +386,7 @@
       const found = frames.findIndex(f => f.page === page);
       let status = 'PAGE FAULT';
       let evicted = null;
+      let reasonDetail = '';
 
       if (found !== -1) {
         status = 'HIT';
@@ -373,10 +398,26 @@
           frames.push({ page, insertedAt: idx, lastUsedAt: idx });
         } else {
           let vic = 0;
-          for (let i = 1; i < frames.length; i++) {
-            const mI = algo === 'FIFO' ? frames[i].insertedAt : frames[i].lastUsedAt;
-            const mV = algo === 'FIFO' ? frames[vic].insertedAt : frames[vic].lastUsedAt;
-            if (mI < mV) vic = i;
+          if (algo === 'OPT') {
+            // Belady's Optimal: evict page whose next future reference is farthest (or never used again)
+            let farthest = -1;
+            for (let i = 0; i < frames.length; i++) {
+              const nextUse = refs.indexOf(frames[i].page, idx + 1);
+              const dist = nextUse === -1 ? Infinity : nextUse;
+              if (dist > farthest) {
+                farthest = dist;
+                vic = i;
+              }
+            }
+            reasonDetail = farthest === Infinity
+              ? `Page ${frames[vic].page} không còn xuất hiện nữa trong phần còn lại của chuỗi`
+              : `Page ${frames[vic].page} xuất hiện lại trễ nhất (ở bước #${farthest + 1})`;
+          } else {
+            for (let i = 1; i < frames.length; i++) {
+              const mI = algo === 'FIFO' ? frames[i].insertedAt : frames[i].lastUsedAt;
+              const mV = algo === 'FIFO' ? frames[vic].insertedAt : frames[vic].lastUsedAt;
+              if (mI < mV) vic = i;
+            }
           }
           evicted = frames[vic].page;
           frames[vic] = { page, insertedAt: idx, lastUsedAt: idx };
@@ -388,6 +429,7 @@
         page,
         status,
         evicted,
+        reasonDetail,
         frames: frames.map(f => f.page)
       });
     });
@@ -406,7 +448,175 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Chapter 6 & Exam 151/142: Memory Banks, 2D Array & Chip Select Decoder
+     4B. Virtual Address Translation (VA -> TLB -> Page Table -> PA -> Cache)
+         & Multi-Level Page Table Size Calculator
+     ------------------------------------------------------------------------ */
+  const VM_TRANSLATION_SCENARIOS = {
+    tlb_hit: {
+      name: 'Trường hợp 1: TLB Hit (Nhanh nhất — 1 chu kỳ)',
+      vaHex: '0x00003A4C',
+      vaBits: 32,
+      pageSizeBytes: 4096,
+      tlbEntries: [
+        { vpn: 0x00003, ppn: 0x1A, valid: 1 },
+        { vpn: 0x00005, ppn: 0x2F, valid: 1 },
+        { vpn: 0x00008, ppn: 0x04, valid: 1 },
+        { vpn: 0x00010, ppn: 0x3C, valid: 1 }
+      ],
+      ptEntries: {
+        0x00003: { ppn: 0x1A, valid: 1 },
+        0x00005: { ppn: 0x2F, valid: 1 },
+        0x00007: { ppn: 0x52, valid: 1 },
+        0x00009: { ppn: null, valid: 0, disk: 'Sector #842' }
+      },
+      cacheHit: true
+    },
+    tlb_miss_pt_hit: {
+      name: 'Trường hợp 2: TLB Miss nhưng Page Table Hit (KHÔNG Page Fault!)',
+      vaHex: '0x00007120',
+      vaBits: 32,
+      pageSizeBytes: 4096,
+      tlbEntries: [
+        { vpn: 0x00003, ppn: 0x1A, valid: 1 },
+        { vpn: 0x00005, ppn: 0x2F, valid: 1 },
+        { vpn: 0x00008, ppn: 0x04, valid: 1 },
+        { vpn: 0x00010, ppn: 0x3C, valid: 1 }
+      ],
+      ptEntries: {
+        0x00003: { ppn: 0x1A, valid: 1 },
+        0x00005: { ppn: 0x2F, valid: 1 },
+        0x00007: { ppn: 0x52, valid: 1 },
+        0x00009: { ppn: null, valid: 0, disk: 'Sector #842' }
+      },
+      cacheHit: true
+    },
+    page_fault: {
+      name: 'Trường hợp 3: TLB Miss + Page Table Valid=0 ⇒ PAGE FAULT (Đọc Disk)',
+      vaHex: '0x00009088',
+      vaBits: 32,
+      pageSizeBytes: 4096,
+      tlbEntries: [
+        { vpn: 0x00003, ppn: 0x1A, valid: 1 },
+        { vpn: 0x00005, ppn: 0x2F, valid: 1 },
+        { vpn: 0x00008, ppn: 0x04, valid: 1 },
+        { vpn: 0x00010, ppn: 0x3C, valid: 1 }
+      ],
+      ptEntries: {
+        0x00003: { ppn: 0x1A, valid: 1 },
+        0x00005: { ppn: 0x2F, valid: 1 },
+        0x00007: { ppn: 0x52, valid: 1 },
+        0x00009: { ppn: null, valid: 0, disk: 'Sector #842', newPpn: 0x6B }
+      },
+      cacheHit: false
+    }
+  };
+
+  function simulateVMTranslation(scenarioKey = 'tlb_miss_pt_hit') {
+    const sc = VM_TRANSLATION_SCENARIOS[scenarioKey] || VM_TRANSLATION_SCENARIOS.tlb_miss_pt_hit;
+    const va = (parseInt(sc.vaHex, 16) || 0) >>> 0;
+    const offBits = Math.round(Math.log2(sc.pageSizeBytes));
+    const offMask = (1 << offBits) - 1;
+    const offset = va & offMask;
+    const vpn = va >>> offBits;
+    const vpnBits = sc.vaBits - offBits;
+
+    const tlbMatch = sc.tlbEntries.find(e => e.valid && e.vpn === vpn);
+    const ptEntry = sc.ptEntries[vpn] || { ppn: null, valid: 0, disk: 'Disk', newPpn: 0x70 };
+    const tlbHit = !!tlbMatch;
+    const pageFault = !tlbHit && !ptEntry.valid;
+    const finalPpn = tlbHit ? tlbMatch.ppn : (ptEntry.valid ? ptEntry.ppn : (ptEntry.newPpn || 0x6B));
+    const pa = ((finalPpn << offBits) | offset) >>> 0;
+    const hexPpn = '0x' + finalPpn.toString(16).toUpperCase().padStart(2, '0');
+    const hexVpn = '0x' + vpn.toString(16).toUpperCase().padStart(5, '0');
+    const hexOff = '0x' + offset.toString(16).toUpperCase().padStart(3, '0');
+    const paHex = toHexAddr(pa, sc.vaBits);
+
+    const steps = [
+      {
+        step: 1, node: 'VA', status: 'INFO',
+        title: `Tách Địa chỉ Ảo (Virtual Address ${sc.vaHex})`,
+        detail: `Trang 4 KiB ⇒ Page Offset = ${offBits} bit thấp (${hexOff}), VPN = ${vpnBits} bit cao (${hexVpn}). Lưu ý: Page Offset luôn GIỮ NGUYÊN khi dịch sang địa chỉ vật lý!`
+      },
+      {
+        step: 2, node: 'TLB', status: tlbHit ? 'HIT' : 'MISS',
+        title: tlbHit ? `TLB HIT! Tìm thấy VPN ${hexVpn} → PPN ${hexPpn}` : `TLB MISS! VPN ${hexVpn} không nằm trong TLB`,
+        detail: tlbHit
+          ? `TLB (bộ đệm dịch địa chỉ tốc độ cao trong CPU) trả ngay khung trang vật lý PPN = ${hexPpn} mà KHÔNG cần đọc Page Table ở RAM!`
+          : `Không có trong TLB ⇒ phần cứng phải xuống RAM tra bảng trang (Page Table) theo chỉ số VPN = ${hexVpn}. (TLB Miss CHƯA chắc là Page Fault!)`
+      },
+      {
+        step: 3, node: 'PT', status: tlbHit ? 'SKIP' : (pageFault ? 'FAULT' : 'HIT'),
+        title: tlbHit
+          ? 'Bỏ qua Page Table (đã dịch xong tại TLB)'
+          : (pageFault
+              ? `PAGE FAULT! Page Table[${hexVpn}].Valid = 0`
+              : `Page Table HIT! Valid = 1 ⇒ PPN = ${hexPpn} (KHÔNG Page Fault!)`),
+        detail: tlbHit
+          ? `Tiết kiệm trọn 1 lần truy xuất RAM vì TLB đã chứa ánh xạ VPN → PPN.`
+          : (pageFault
+              ? `Trang đang nằm ngoài ổ đĩa (${ptEntry.disk || 'Disk'})! Hệ điều hành ngắt (Exception), nạp trang vào khung vật lý trống PPN = ${hexPpn}, đặt Valid = 1 và cập nhật TLB (tốn hàng triệu chu kỳ!).`
+              : `Trang vẫn đang ở sẵn trong RAM tại khung PPN = ${hexPpn}! Phần cứng nạp cặp (VPN ${hexVpn} → PPN ${hexPpn}) vào TLB rồi tiếp tục.`)
+      },
+      {
+        step: 4, node: 'PA', status: 'OK',
+        title: `Ghép Địa chỉ Vật lý (Physical Address = ${paHex})`,
+        detail: `Ghép PPN (${hexPpn}) với Page Offset cũ (${hexOff}) ⇒ PA = ${paHex}.`
+      },
+      {
+        step: 5, node: 'CACHE', status: sc.cacheHit ? 'HIT' : 'MISS',
+        title: sc.cacheHit ? `Dùng PA ${paHex} tra L1 Cache ⇒ CACHE HIT!` : `Dùng PA ${paHex} tra L1 Cache ⇒ Cold Miss (nạp từ RAM vào Cache)`,
+        detail: sc.cacheHit
+          ? `Địa chỉ vật lý PA được tách thành Tag | Index | Offset của L1 Cache và trả dữ liệu ngay về CPU!`
+          : `Vì trang vừa mới được OS nạp từ ổ đĩa lên RAM, khối dữ liệu chưa có trong L1 Cache nên Cache bị Cold Miss và nạp block từ RAM.`
+      }
+    ];
+
+    return {
+      scenarioKey, name: sc.name,
+      vaHex: sc.vaHex, paHex, vpnBits, offBits,
+      hexVpn, hexPpn, hexOff,
+      tlbHit, pageFault, cacheHit: sc.cacheHit,
+      tlbEntries: sc.tlbEntries,
+      steps
+    };
+  }
+
+  function calculatePageTableSize({ vaBits = 32, pageSizeBytes = 4096, pteBytes = 4, l1Bits = 10 } = {}) {
+    const va = Math.max(16, Math.min(48, Number(vaBits) || 32));
+    const pageSz = Math.max(256, Number(pageSizeBytes) || 4096);
+    const pte = Math.max(1, Number(pteBytes) || 4);
+    const offBits = Math.round(Math.log2(pageSz));
+    const vpnBits = Math.max(1, va - offBits);
+    const numPages = Math.pow(2, vpnBits);
+    const singleBytes = numPages * pte;
+
+    const l1 = Math.max(1, Math.min(vpnBits - 1, Number(l1Bits) || Math.floor(vpnBits / 2)));
+    const l2 = vpnBits - l1;
+    const l1DirBytes = Math.pow(2, l1) * pte;
+    const oneL2TableBytes = Math.pow(2, l2) * pte;
+    // Typical active process using 4 L2 sub-tables (code, data, heap, stack)
+    const twoLevelTypicalBytes = l1DirBytes + 4 * oneL2TableBytes;
+
+    const fmtBytes = (b) => {
+      if (b >= 1024 ** 3) return +(b / (1024 ** 3)).toFixed(2) + ' GiB';
+      if (b >= 1024 ** 2) return +(b / (1024 ** 2)).toFixed(2) + ' MiB';
+      if (b >= 1024) return +(b / 1024).toFixed(2) + ' KiB';
+      return b + ' B';
+    };
+
+    return {
+      vaBits: va, pageSizeBytes: pageSz, pteBytes: pte,
+      offBits, vpnBits, numPages,
+      singleBytes, singleHuman: fmtBytes(singleBytes),
+      l1Bits: l1, l2Bits: l2,
+      l1DirHuman: fmtBytes(l1DirBytes),
+      oneL2Human: fmtBytes(oneL2TableBytes),
+      twoLevelTypicalHuman: fmtBytes(twoLevelTypicalBytes),
+      savingRatio: twoLevelTypicalBytes > 0 ? +(singleBytes / twoLevelTypicalBytes).toFixed(1) : 1
+    };
+  }
+  /* ------------------------------------------------------------------------
+     5. Chapter 6 & Exam 151/142/1922/202: Memory Banks, 2D Array & Chip Select Decoder
      ------------------------------------------------------------------------ */
   function analyzeMemoryBanks(addrStr, busBits = 32, base2DStr = '0x10018000', rows = 5, cols = 7, i = 3, j = 5) {
     const parseHexOrDec = (v) => {
@@ -436,29 +646,62 @@
 
   function decodeChipSelect(addrStr, preset = 'standard_16b') {
     const s = String(addrStr ?? '15128').trim();
-    const addr = (/^0x/i.test(s) ? parseInt(s, 16) : parseInt(s, 10)) & 0xFFFF;
-    const bin16 = addr.toString(2).padStart(16, '0');
+    const rawAddr = (/^0x/i.test(s) ? parseInt(s, 16) : parseInt(s, 10)) >>> 0;
+    const is18Bit = preset === 'exam202_74139';
+    const bitWidth = is18Bit ? 18 : 16;
+    const addr = is18Bit ? (rawAddr & 0x3FFFF) : (rawAddr & 0xFFFF);
+    const bin16 = addr.toString(2).padStart(bitWidth, '0');
+    const a17 = (addr >>> 17) & 1;
+    const a16 = (addr >>> 16) & 1;
     const a15 = (addr >>> 15) & 1;
     const a14 = (addr >>> 14) & 1;
     const a13 = (addr >>> 13) & 1;
 
-    // Preset schematics matching classic HCMUT Exam 142 (Q8-10) & Exam 151 (Q20-22)
+    // Preset schematics matching classic HCMUT Exam 142, Exam 151, Exam 182 (1922) & Exam 202
     const layouts = {
       standard_16b: {
         name: 'Bộ giải mã 2-to-4 chuẩn (A15, A14 → 4 chip 16 KiB)',
+        totalKB: 64,
+        inputs: [{ name: 'A15', val: a15 }, { name: 'A14', val: a14 }],
+        holeNote: null,
         chips: [
-          { name: 'CS1', rule: 'A15=0, A14=0', range: '0x0000 – 0x3FFF', sizeKB: 16, active: a15 === 0 && a14 === 0 },
-          { name: 'CS2', rule: 'A15=0, A14=1', range: '0x4000 – 0x7FFF', sizeKB: 16, active: a15 === 0 && a14 === 1 },
-          { name: 'CS3', rule: 'A15=1, A14=0', range: '0x8000 – 0xBFFF', sizeKB: 16, active: a15 === 1 && a14 === 0 },
-          { name: 'CS4', rule: 'A15=1, A14=1', range: '0xC000 – 0xFFFF', sizeKB: 16, active: a15 === 1 && a14 === 1 }
+          { name: 'CS1', rule: 'A15=0, A14=0', range: '0x0000 – 0x3FFF', startKB: 0, sizeKB: 16, active: a15 === 0 && a14 === 0 },
+          { name: 'CS2', rule: 'A15=0, A14=1', range: '0x4000 – 0x7FFF', startKB: 16, sizeKB: 16, active: a15 === 0 && a14 === 1 },
+          { name: 'CS3', rule: 'A15=1, A14=0', range: '0x8000 – 0xBFFF', startKB: 32, sizeKB: 16, active: a15 === 1 && a14 === 0 },
+          { name: 'CS4', rule: 'A15=1, A14=1', range: '0xC000 – 0xFFFF', startKB: 48, sizeKB: 16, active: a15 === 1 && a14 === 1 }
         ]
       },
       exam151_overlap: {
-        name: 'Mạch giải mã rút gọn (CS1: 8KiB, CS2: 16KiB, CS3: 32KiB)',
+        name: 'Mạch giải mã rút gọn Đề 151 (CS1: 8KiB, CS2: 8KiB, CS3: 32KiB + Vùng trống)',
+        totalKB: 64,
+        inputs: [{ name: 'A15', val: a15 }, { name: 'A14', val: a14 }, { name: 'A13', val: a13 }],
+        holeNote: 'Vùng trống (Address Hole): 0x4000–0x7FFF (16 KiB không gán chip nào!)',
         chips: [
-          { name: 'CS1', rule: 'A15=0, A14=0, A13=0', range: '0x0000 – 0x1FFF', sizeKB: 8, active: a15 === 0 && a14 === 0 && a13 === 0 },
-          { name: 'CS2', rule: 'A15=0, A14=0, A13=1', range: '0x2000 – 0x3FFF', sizeKB: 8, active: a15 === 0 && a14 === 0 && a13 === 1 },
-          { name: 'CS3', rule: 'A15=1 (A14 don\'t care)', range: '0x8000 – 0xFFFF', sizeKB: 32, active: a15 === 1 }
+          { name: 'CS1', rule: 'A15=0, A14=0, A13=0', range: '0x0000 – 0x1FFF', startKB: 0, sizeKB: 8, active: a15 === 0 && a14 === 0 && a13 === 0 },
+          { name: 'CS2', rule: 'A15=0, A14=0, A13=1', range: '0x2000 – 0x3FFF', startKB: 8, sizeKB: 8, active: a15 === 0 && a14 === 0 && a13 === 1 },
+          { name: 'CS3', rule: 'A15=1 (A14, A13 don\'t care)', range: '0x8000 – 0xFFFF', startKB: 32, sizeKB: 32, active: a15 === 1 }
+        ]
+      },
+      exam1922_74139: {
+        name: 'Đề 182 (1922 Q14–16): 74139 (B=A15, A=A14) + 7408 AND(Y1, Y3 → CS3)',
+        totalKB: 64,
+        inputs: [{ name: 'A15 (B)', val: a15 }, { name: 'A14 (A)', val: a14 }],
+        holeNote: 'CS3 = Y1 · Y3 tích cực mức 0 khi A14=1 (tức 0x4000–0x7FFF & 0xC000–0xFFFF = 32 KiB)',
+        chips: [
+          { name: 'CS1 (Y0)', rule: 'A15=0, A14=0', range: '0x0000 – 0x3FFF', startKB: 0, sizeKB: 16, active: a15 === 0 && a14 === 0 },
+          { name: 'CS2 (Y2)', rule: 'A15=1, A14=0', range: '0x8000 – 0xBFFF', startKB: 32, sizeKB: 16, active: a15 === 1 && a14 === 0 },
+          { name: 'CS3 (Y1·Y3)', rule: 'A14=1 (A15=0 hoặc 1)', range: '0x4000–0x7FFF & 0xC000–0xFFFF', startKB: 16, sizeKB: 32, active: a14 === 1 }
+        ]
+      },
+      exam202_74139: {
+        name: 'Đề HK202 (Q10/20/26): 74139 (B=A17, A=A15, A16 bỏ trống ⇒ Aliasing!)',
+        totalKB: 256,
+        inputs: [{ name: 'A17 (B)', val: a17 }, { name: 'A16 (X)', val: a16 }, { name: 'A15 (A)', val: a15 }],
+        holeNote: 'A16 không nối vào bộ giải mã ⇒ mỗi tín hiệu CS có 2 vùng địa chỉ trùng bóng (Aliasing), tổng 128 KiB thực (256 KiB không gian 18-bit).',
+        chips: [
+          { name: 'CS1 (Y0)', rule: 'A17=0, A15=0 (A16=X)', range: '0x00000–0x07FFF & 0x10000–0x17FFF', startKB: 0, sizeKB: 64, active: a17 === 0 && a15 === 0 },
+          { name: 'CS2 (Y2)', rule: 'A17=1, A15=0 (A16=X)', range: '0x20000–0x27FFF & 0x30000–0x37FFF', startKB: 128, sizeKB: 64, active: a17 === 1 && a15 === 0 },
+          { name: 'CS3 (Y1·Y3)', rule: 'A15=1 (A17, A16=X)', range: '0x08000–0x0FFFF, 0x18000–0x1FFFF, 0x28000–0x2FFFF, 0x38000–0x3FFFF', startKB: 64, sizeKB: 128, active: a15 === 1 }
         ]
       }
     };
@@ -467,9 +710,14 @@
     const activeChips = layout.chips.filter(c => c.active).map(c => c.name);
     return {
       addr,
-      hex: '0x' + addr.toString(16).toUpperCase().padStart(4, '0'),
+      bitWidth,
+      hex: '0x' + addr.toString(16).toUpperCase().padStart(is18Bit ? 5 : 4, '0'),
       bin16,
-      a15, a14, a13,
+      a17, a16, a15, a14, a13,
+      preset,
+      totalKB: layout.totalKB,
+      inputs: layout.inputs,
+      holeNote: layout.holeNote,
       layoutName: layout.name,
       chips: layout.chips,
       activeChips
@@ -495,6 +743,9 @@
     CACHE_PERF_PRESETS,
     calculateCachePerf,
     simulatePageReplacement,
+    VM_TRANSLATION_SCENARIOS,
+    simulateVMTranslation,
+    calculatePageTableSize,
     analyzeMemoryBanks,
     decodeChipSelect,
     reconstructBlockAddress

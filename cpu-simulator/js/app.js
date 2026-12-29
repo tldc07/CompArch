@@ -154,6 +154,82 @@
     notifyKeyChanged() {
       this.onKeyChanged.forEach(fn => fn());
     },
+    _autoFetchedKeys: new Set(),
+    showSwitchToast(message) {
+      let toast = document.getElementById('gemini-switch-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'gemini-switch-toast';
+        toast.className = 'gemini-switch-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(this._switchToastTimer);
+      this._switchToastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 6500);
+    },
+    populateModelSelect(selectEl, savedModel) {
+      if (!selectEl) return;
+      const catalog = GT.getModelCatalog
+        ? GT.getModelCatalog()
+        : (GT.getModelList ? GT.getModelList() : ['gemini-3.5-flash-lite']).map(id => ({ id, displayName: id }));
+      const list = catalog.slice();
+      const target = savedModel || GT.getSavedModel();
+      if (target && !list.some(m => m.id === target)) {
+        list.unshift({ id: target, displayName: target });
+      }
+      selectEl.innerHTML = list.map(m => {
+        const isRec = m.id === (GT.DEFAULT_MODEL || 'gemini-3.5-flash-lite');
+        const label = m.id + (isRec ? ' (Khuyên dùng)' : '');
+        const tip = m.displayName && m.displayName !== m.id ? `${m.displayName} (${m.id})` : m.id;
+        return `<option value="${esc(m.id)}" title="${esc(tip)}">${esc(label)}</option>`;
+      }).join('');
+      if (target) selectEl.value = target;
+      selectEl.title = `${list.length} model khả dụng — chọn bất kỳ model nào (nếu quá tải sẽ tự động chuyển)`;
+    },
+    async autoRefreshModelsIfNeeded(apiKey, force = false) {
+      const key = String(apiKey || '').trim();
+      if (!key || !GT.listAvailableModels) return;
+      if (!force && this._autoFetchedKeys.has(key)) return;
+      this._autoFetchedKeys.add(key);
+      try {
+        const models = await GT.listAvailableModels(key);
+        if (models.length > 0 && GT.saveModelList) {
+          GT.saveModelList(models);
+          this.notifyKeyChanged();
+        }
+      } catch {
+        // Silent background refresh — user can still click 🔄 DS Model for explicit feedback
+      }
+    },
+    handleModelAutoSwitch(reply) {
+      if (!reply || !reply.switchedFrom || !reply.usedModel || reply.usedModel === reply.switchedFrom) {
+        return '';
+      }
+      GT.saveModel(reply.usedModel);
+      this.notifyKeyChanged();
+      const reason = reply.switchReason || 'quá tải / high demand';
+      const plainMsg = `⚡ Model "${reply.switchedFrom}" đang gặp sự cố (${reason}) → đã tự động chuyển sang "${reply.usedModel}"!`;
+      this.showSwitchToast(plainMsg);
+      const tab3Status = $('gemini-status-msg');
+      if (tab3Status) {
+        tab3Status.textContent = plainMsg;
+        tab3Status.style.color = 'var(--amber)';
+      }
+      const drawerStatus = $('drawer-key-status');
+      if (drawerStatus) {
+        drawerStatus.innerHTML = `<span style="color:var(--amber)">⚡ Đã chuyển sang <code>${esc(reply.usedModel)}</code> (${esc(reply.switchedFrom)} ${esc(reason)})</span>`;
+      }
+      const skippedCount = Array.isArray(reply.skippedModels) ? reply.skippedModels.length : 1;
+      const skippedNote = skippedCount > 1
+        ? ` *(đã bỏ qua ${skippedCount} model quá tải/không khả dụng)*`
+        : '';
+      return `> ⚡ **Thông báo tự động chuyển model:** \`${reply.switchedFrom}\` gặp tình trạng ${reason} → hệ thống đã **tự động chuyển sang & lưu \`${reply.usedModel}\`** làm model đang dùng${skippedNote}.\n\n`;
+    },
     notifyExamAnswers() {
       saveExamAnswers(this.examAnswers);
       this.onExamAnswersChanged.forEach(fn => fn());
@@ -627,15 +703,17 @@ add $t5, $t1, $t4`
 
       // Reset mode-specific parameters so previous questions never leak stale values
       ['wordHex', 'baseAddr', 'wordEndian', 'preset', 'op', 'offset', 'endian',
-       'pages', 'frames', 'algo', 'precision', 'decimal', 'value', 'a', 'b',
-       'csAddr', 'csPreset', 'bankAddr', 'busBits', 'hwMode', 'addrBits',
+       'pages', 'frames', 'algo', 'vmTab', 'vmScen', 'precision', 'decimal', 'value', 'a', 'b',
+       'fpA', 'fpB', 'fpOp', 'csAddr', 'csPreset', 'bankAddr', 'busBits', 'hwMode', 'addrBits',
        'cacheSizeBytes', 'blockSizeBytes', 'accessUnitBytes', 'addrIsByteSpace',
        'mapping', 'writePolicy', 'sampleAddr', 'traceAddrs', 'replacement'].forEach(k => {
         delete state[k];
       });
       state.cacheStep = 0;
       state.vmStep = 0;
+      state.vmTransStep = 0;
       state.hwStep = 0;
+      state.fpStep = 0;
       state.bpStep = 0;
       state.stackStep = 0;
 
@@ -650,12 +728,12 @@ add $t5, $t1, $t4`
       if (cfg.bits) state.branchBits = cfg.bits;
       if (cfg.initState !== undefined) state.branchInit = cfg.initState;
 
-      // Extended module properties (Cache, VM, Endian, Stack, IEEE 754, Arith, Amdahl, CS, Banks, MultHW)
+      // Extended module properties (Cache, VM, Endian, Stack, IEEE 754, FP Arith, Arith, Amdahl, CS, Banks, MultHW)
       ['addrBits', 'cacheSizeBytes', 'blockSizeBytes', 'accessUnitBytes', 'addrIsByteSpace',
        'mapping', 'writePolicy', 'sampleAddr', 'traceAddrs', 'replacement', 'preset',
-       'pages', 'frames', 'algo', 'op', 'offset', 'endian', 'wordHex', 'baseAddr', 'wordEndian',
-       'stackStep', 'precision', 'decimal', 'value', 'a', 'b', 'csAddr', 'csPreset',
-       'bankAddr', 'busBits', 'hwMode', 'cacheStep', 'vmStep', 'hwStep', 'bpStep'].forEach(k => {
+       'pages', 'frames', 'algo', 'vmTab', 'vmScen', 'op', 'offset', 'endian', 'wordHex', 'baseAddr', 'wordEndian',
+       'stackStep', 'precision', 'decimal', 'value', 'a', 'b', 'fpA', 'fpB', 'fpOp', 'csAddr', 'csPreset',
+       'bankAddr', 'busBits', 'hwMode', 'cacheStep', 'vmStep', 'vmTransStep', 'hwStep', 'fpStep', 'bpStep'].forEach(k => {
         if (cfg[k] !== undefined) state[k] = cfg[k];
       });
       // Defensive alias mapping for legacy exam configs
@@ -800,11 +878,58 @@ add $t5, $t1, $t4`
   }
 
   function renderTimingSummaryHTML(delays, t) {
+    const stg = [
+      { k: 'IF', v: Math.max(0, Number(delays.IMem) || 0), col: '#38bdf8' },
+      { k: 'ID', v: Math.max(0, Number(delays.Regs) || 0), col: '#a78bfa' },
+      { k: 'EX', v: Math.max(0, Number(delays.ALU) || 0), col: '#f59e0b' },
+      { k: 'MEM', v: Math.max(0, Number(delays.DMem) || 0), col: '#f43f5e' },
+      { k: 'WB', v: Math.max(0, Number(delays.Regs) || 0), col: '#10b981' }
+    ];
+    const sumStages = stg.reduce((a, b) => a + b.v, 0) || 1;
+    const pipeP = Math.max(1, t.pipeCyclePeriod || 1);
+    const totalPipe5 = pipeP * 5;
+    const scaleMax = Math.max(sumStages, totalPipe5, t.singleCyclePeriod || 1);
+    const W = 560, barX = 96, barW = 446;
+
+    let scX = barX;
+    const scRects = stg.map(s => {
+      const w = Math.max(2, (s.v / scaleMax) * barW);
+      const out = `<rect x="${scX.toFixed(1)}" y="24" width="${w.toFixed(1)}" height="28" rx="4" fill="${s.col}" fill-opacity="0.82" stroke="var(--bg-card)" stroke-width="1.2"/>
+        ${w > 34 ? `<text x="${(scX + w / 2).toFixed(1)}" y="42" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700" font-family="var(--font-mono)">${s.k}:${s.v}</text>` : ''}`;
+      scX += w;
+      return out;
+    }).join('');
+
+    const slotW = (pipeP / scaleMax) * barW;
+    const ppRects = stg.map((s, idx) => {
+      const x0 = barX + idx * slotW;
+      const busyW = Math.max(2, (s.v / scaleMax) * barW);
+      const isMax = s.v === pipeP;
+      const idleW = Math.max(0, slotW - busyW);
+      return `
+        <rect x="${x0.toFixed(1)}" y="78" width="${slotW.toFixed(1)}" height="28" rx="4" fill="var(--bg-elevated)" stroke="${isMax ? '#f43f5e' : 'var(--border-strong)'}" stroke-width="${isMax ? '1.8' : '1'}" stroke-dasharray="${isMax ? '' : '3 2'}"/>
+        <rect x="${x0.toFixed(1)}" y="78" width="${busyW.toFixed(1)}" height="28" rx="4" fill="${s.col}" fill-opacity="0.85"/>
+        ${busyW > 30 ? `<text x="${(x0 + busyW / 2).toFixed(1)}" y="96" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="var(--font-mono)">${s.k}:${s.v}</text>` : ''}
+        ${idleW > 22 ? `<text x="${(x0 + busyW + idleW / 2).toFixed(1)}" y="95" text-anchor="middle" fill="var(--text-muted)" font-size="9" font-family="var(--font-mono)">+${pipeP - s.v}</text>` : ''}`;
+    }).join('');
+
     return `
       <div class="metrics-row">
         <div class="metric-card"><div class="metric-label">Chu kỳ Single-Cycle</div><div class="metric-value" style="color:var(--rose)">${t.singleCyclePeriod} ps</div><div class="metric-sub">f_max = ${t.singleFreqGHz} GHz</div></div>
         <div class="metric-card"><div class="metric-label">Chu kỳ Pipeline / Multi</div><div class="metric-value" style="color:var(--emerald)">${t.pipeCyclePeriod} ps</div><div class="metric-sub">f_max = ${t.pipeFreqGHz} GHz</div></div>
         <div class="metric-card"><div class="metric-label">Speedup lý tưởng (N→∞)</div><div class="metric-value" style="color:var(--cyan)">${t.idealSpeedup}×</div><div class="metric-sub">T_single / T_pipe</div></div>
+      </div>
+      <div class="viz-svg-card">
+        <div class="fw-700 text-sm mb-1">Biểu đồ so sánh độ trễ 5 tầng: Single-Cycle (nối tiếp) vs Pipeline (đồng bộ theo tầng chậm nhất ${pipeP}ps)</div>
+        <svg viewBox="0 0 ${W} 112" role="img" aria-label="So sánh chu kỳ Single-Cycle và Pipeline">
+          <text x="6" y="42" fill="var(--text-primary)" font-size="11" font-weight="700">Single-Cycle</text>
+          <text x="6" y="54" fill="var(--rose)" font-size="9.5" font-family="var(--font-mono)">T = ${t.singleCyclePeriod}ps</text>
+          ${scRects}
+          <text x="6" y="95" fill="var(--text-primary)" font-size="11" font-weight="700">5-Stage Pipe</text>
+          <text x="6" y="107" fill="var(--emerald)" font-size="9.5" font-family="var(--font-mono)">5×${pipeP} = ${totalPipe5}ps</text>
+          ${ppRects}
+        </svg>
+        <div class="text-sm text-muted mt-1">Viền đỏ = tầng nghẽn cổ chai quyết định <code>T_pipe = max(IF, ID, EX, MEM, WB)</code>; phần nét đứt (<code>+ps</code>) là thời gian rảnh chờ xung clock.</div>
       </div>
       <table class="data-table">
         <thead><tr><th>Loại lệnh</th><th>Độ trễ đường đi</th><th>Critical Path</th></tr></thead>
@@ -1741,10 +1866,27 @@ add $t5, $t1, $t4`
     let searchQuery = '';
     let selectedId = EB.QUESTIONS[0].id;
 
-    // Populate Exam Set selector if present
+    function matchesExamSet(q, setId) {
+      if (setId === 'all') return true;
+      if (q.examSet === setId) return true;
+      // Also include curated questions that belong to the same official HCMUT exam source
+      const src = q.source || '';
+      if (setId === 'exam_201_clc') return /201\s*CLC/i.test(src);
+      if (setId === 'exam_201_2002') return /Đề.*201(?!\s*CLC)/i.test(src);
+      if (setId === 'test_115_final') return /115/i.test(src) && !/Midterm/i.test(src);
+      if (setId === 'test_115_mid') return /115/i.test(src) && /Midterm/i.test(src);
+      if (setId === 'exam_151_142') return /(Đề.*151|Đề.*142)/i.test(src);
+      if (setId === 'slides_ch1_6') return /(Slide|Chapter\s+[1-6]|Quizzes|Anh Tuấn|Chương 6|Ôn tập|Review Final)/i.test(src);
+      return false;
+    }
+
+    // Populate Exam Set selector with exact live question counts
     const setSel = $('exam-set-select');
     if (setSel && Array.isArray(EB.EXAM_SETS)) {
-      setSel.innerHTML = EB.EXAM_SETS.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+      setSel.innerHTML = EB.EXAM_SETS.map(s => {
+        const cnt = EB.QUESTIONS.filter(q => matchesExamSet(q, s.id)).length;
+        return `<option value="${s.id}">${esc(s.name)} (${cnt} câu)</option>`;
+      }).join('');
       setSel.addEventListener('change', () => {
         currentSet = setSel.value;
         renderList();
@@ -1768,7 +1910,7 @@ add $t5, $t1, $t4`
 
     function getFiltered() {
       return EB.QUESTIONS.filter(q => {
-        if (currentSet !== 'all' && q.examSet !== currentSet) return false;
+        if (!matchesExamSet(q, currentSet)) return false;
         if (currentFilter !== 'all' && q.topic !== currentFilter) return false;
         if (searchQuery) {
           const hay = (q.title + ' ' + q.source + ' ' + q.prompt).toLowerCase();
@@ -1994,17 +2136,13 @@ add $t5, $t1, $t4`
     const keyInput = $('gemini-api-key');
     const modelSel = $('gemini-model-select');
     function syncTab3Models() {
-      if (!modelSel) return;
-      const list = GT.getModelList ? GT.getModelList() : ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-pro'];
-      const savedM = GT.getSavedModel();
-      if (!list.includes(savedM)) list.unshift(savedM);
-      modelSel.innerHTML = list.map(id =>
-        `<option value="${esc(id)}">${esc(id)}${id === 'gemini-3.5-flash-lite' ? ' (Khuyên dùng)' : ''}</option>`
-      ).join('');
-      modelSel.value = savedM;
+      appBridge.populateModelSelect(modelSel, GT.getSavedModel());
     }
     if (keyInput) keyInput.value = GT.getSavedKey();
     syncTab3Models();
+    if (GT.getSavedKey()) {
+      appBridge.autoRefreshModelsIfNeeded(GT.getSavedKey());
+    }
 
     async function refreshModelList(showFeedback = true) {
       const key = keyInput.value.trim();
@@ -2012,19 +2150,20 @@ add $t5, $t1, $t4`
         if (showFeedback) setStatus('Vui lòng nhập Gemini API Key trước khi tải danh sách model!', 'rose');
         return;
       }
+      if (showFeedback) setStatus('⏳ Đang tải toàn bộ danh sách model khả dụng...', 'cyan');
       try {
         const models = await GT.listAvailableModels(key);
         if (models.length > 0 && modelSel) {
-          const prev = modelSel.value;
-          modelSel.innerHTML = models.map(m =>
-            `<option value="${esc(m.id)}">${esc(m.id)}${m.id === 'gemini-3.5-flash-lite' ? ' (Khuyên dùng)' : ''}</option>`
-          ).join('');
-          if (models.some(m => m.id === prev)) modelSel.value = prev;
-          else if (models.some(m => m.id === 'gemini-3.5-flash-lite')) modelSel.value = 'gemini-3.5-flash-lite';
+          const prev = modelSel.value || GT.getSavedModel();
           GT.saveModelList(models);
-          GT.saveModel(modelSel.value);
+          const nextModel = models.some(m => m.id === prev)
+            ? prev
+            : (models.some(m => m.id === (GT.DEFAULT_MODEL || 'gemini-3.5-flash-lite'))
+              ? (GT.DEFAULT_MODEL || 'gemini-3.5-flash-lite')
+              : models[0].id);
+          GT.saveModel(nextModel);
           appBridge.notifyKeyChanged();
-          if (showFeedback) setStatus(`✓ Đã tải ${models.length} model khả dụng cho API Key của bạn (đang chọn: ${modelSel.value}).`, 'emerald');
+          if (showFeedback) setStatus(`✓ Đã tải ${models.length} model khả dụng cho API Key của bạn (đang chọn: ${nextModel}).`, 'emerald');
         }
       } catch (err) {
         if (showFeedback) setStatus('✕ Không thể tải DS Model: ' + err.message, 'rose');
@@ -2037,7 +2176,8 @@ add $t5, $t1, $t4`
       GT.saveKey(keyInput.value);
       GT.saveModel(modelSel.value);
       appBridge.notifyKeyChanged();
-      setStatus('Đã lưu API Key vào trình duyệt (localStorage).', 'emerald');
+      setStatus('Đã lưu API Key vào trình duyệt (localStorage). Đang cập nhật DS Model...', 'emerald');
+      appBridge.autoRefreshModelsIfNeeded(keyInput.value.trim(), true);
     });
 
     $('gemini-clear-key-btn')?.addEventListener('click', () => {
@@ -2073,7 +2213,7 @@ add $t5, $t1, $t4`
           onStatus: (msg) => setStatus(msg.replace(/`/g, ''), 'amber')
         });
         if (res.switchedFrom) {
-          setStatus(`✓ Kết nối thành công (tự chuyển sang ${res.usedModel} vì ${res.switchedFrom} đang quá tải)!`, 'emerald');
+          appBridge.handleModelAutoSwitch(res);
         } else {
           setStatus(`✓ Kết nối Gemini thành công với model ${res.usedModel}! Sẵn sàng hỏi đáp & kiểm tra.`, 'emerald');
         }
@@ -2173,7 +2313,8 @@ add $t5, $t1, $t4`
             }
           });
           if (reply.switchedFrom) {
-            reply.cleanText = `*(⚡ \`${reply.switchedFrom}\` đang quá tải, đã tự động trả lời bằng \`${reply.usedModel}\`)*\n\n` + reply.cleanText;
+            const notice = appBridge.handleModelAutoSwitch(reply);
+            reply.cleanText = notice + reply.cleanText;
           }
         }
         thinking.remove();
@@ -2233,12 +2374,7 @@ add $t5, $t1, $t4`
     let isBusy = false;
 
     function populateDrawerModels() {
-      if (!modelSelect) return;
-      const list = GT.getModelList ? GT.getModelList() : ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-pro'];
-      const cur = GT.getSavedModel();
-      if (!list.includes(cur)) list.unshift(cur);
-      modelSelect.innerHTML = list.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join('');
-      modelSelect.value = cur;
+      appBridge.populateModelSelect(modelSelect, GT.getSavedModel());
     }
 
     function syncKeyStatus() {
@@ -2259,6 +2395,9 @@ add $t5, $t1, $t4`
     modelSelect?.addEventListener('change', () => {
       GT.saveModel(modelSelect.value);
       appBridge.notifyKeyChanged();
+      if (keyStatus && GT.getSavedKey()) {
+        keyStatus.innerHTML = `<span style="color:var(--emerald)">✓ Đang dùng <code>${esc(modelSelect.value)}</code></span>`;
+      }
     });
 
     $('drawer-fetch-models-btn')?.addEventListener('click', async () => {
@@ -2267,12 +2406,18 @@ add $t5, $t1, $t4`
         if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--rose)">Vui lòng nhập API Key trước!</span>`;
         return;
       }
-      if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--cyan)">Đang tải danh sách model...</span>`;
+      if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--cyan)">Đang tải toàn bộ danh sách model...</span>`;
       try {
         const models = await GT.listAvailableModels(key);
         if (models.length && GT.saveModelList) {
           GT.saveModelList(models);
-          if (!models.some(x => x.id === GT.getSavedModel())) GT.saveModel(models[0].id);
+          const cur = modelSelect?.value || GT.getSavedModel();
+          const nextModel = models.some(x => x.id === cur)
+            ? cur
+            : (models.some(x => x.id === (GT.DEFAULT_MODEL || 'gemini-3.5-flash-lite'))
+              ? (GT.DEFAULT_MODEL || 'gemini-3.5-flash-lite')
+              : models[0].id);
+          GT.saveModel(nextModel);
           appBridge.notifyKeyChanged();
           if (keyStatus) keyStatus.innerHTML = `<span style="color:var(--emerald)">✓ Đã tải ${models.length} model khả dụng</span>`;
         }
@@ -2385,6 +2530,7 @@ add $t5, $t1, $t4`
       GT.saveKey(keyInput.value);
       appBridge.notifyKeyChanged();
       if (keyForm) keyForm.style.display = 'none';
+      appBridge.autoRefreshModelsIfNeeded(keyInput.value.trim(), true);
     });
 
     function appendDrawerMsg(role, text, action = null, studyLinks = null) {
@@ -2435,7 +2581,7 @@ add $t5, $t1, $t4`
       appendDrawerMsg('user', text);
 
       const apiKey = GT.getSavedKey();
-      const model = GT.getSavedModel();
+      const model = modelSelect?.value || GT.getSavedModel();
       const ctx = appBridge.getActiveContext();
 
       isBusy = true;
@@ -2470,7 +2616,8 @@ add $t5, $t1, $t4`
             }
           });
           if (reply.switchedFrom) {
-            reply.cleanText = `*(⚡ \`${reply.switchedFrom}\` đang quá tải, đã tự động trả lời bằng \`${reply.usedModel}\`)*\n\n` + reply.cleanText;
+            const notice = appBridge.handleModelAutoSwitch(reply);
+            reply.cleanText = notice + reply.cleanText;
           }
         }
         thinking.remove();
@@ -2480,7 +2627,7 @@ add $t5, $t1, $t4`
         appendDrawerMsg('ai', reply.cleanText, reply.action, reply.studyLinks);
       } catch (err) {
         thinking.remove();
-        appendDrawerMsg('ai', `**⚠ Lỗi Gemini API:** \`${err.message}\`\n\nThử sang Tab 3 bấm **🔄 DS Model** để kiểm tra model khả dụng cho Key của bạn.`);
+        appendDrawerMsg('ai', `**⚠ Lỗi Gemini API:** \`${err.message}\`\n\nBạn có thể đổi sang model khác ở ô chọn ngay trên đầu khung chat hoặc bấm **🔑 Cài Key → 🔄 DS Model** để cập nhật danh sách model khả dụng.`);
       } finally {
         isBusy = false;
         sendBtn.disabled = false;

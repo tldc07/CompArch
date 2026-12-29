@@ -2450,7 +2450,7 @@ body.lecture-open .mips-ref-drawer {
    AI DRAWER COMPACT MODEL SELECTOR
    ========================================================================== */
 .ai-drawer-model-select {
-  max-width: 175px;
+  max-width: 185px;
   min-width: 0;
   padding: 4px 8px;
   font-size: 11.5px;
@@ -2459,6 +2459,34 @@ body.lecture-open .mips-ref-drawer {
   color: var(--emerald);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gemini-switch-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 20px);
+  z-index: 9999;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--amber);
+  border: 1.5px solid var(--amber);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.gemini-switch-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* ==========================================================================
@@ -3321,4 +3349,155 @@ body.rex-open {
 .fsm-state.prev-state {
   border-style: dashed;
   border-color: var(--amber);
+}
+
+/* ==========================================================================
+   Visual Flow SVGs, VM Translation Pipeline, Bank 2D Grid & FP Add/Sub Cards
+   ========================================================================== */
+.viz-svg-card {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  overflow-x: auto;
+}
+.viz-svg-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 280px;
+}
+.sub-pill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.sub-pill-tab {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.sub-pill-tab:hover {
+  border-color: var(--cyan);
+  color: var(--text-primary);
+}
+.sub-pill-tab.active {
+  background: var(--cyan-dim);
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.vm-flow-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.vm-flow-node {
+  padding: 8px 7px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-input);
+  text-align: center;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.vm-flow-node.is-active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  transform: translateY(-2px);
+}
+.vm-flow-node.is-hit {
+  border-color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.vm-flow-node.is-fault {
+  border-color: var(--rose);
+  background: var(--rose-dim);
+}
+.vm-flow-node.is-skip {
+  opacity: 0.52;
+  border-style: dashed;
+}
+.bank-2d-grid {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.bank-2d-cell {
+  padding: 5px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: center;
+  line-height: 1.3;
+}
+.bank-2d-cell.is-target {
+  border: 2px solid var(--emerald);
+  background: var(--emerald-dim);
+  font-weight: 800;
+}
+.cs-map-bar {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  margin: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.cs-map-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+.cs-map-seg:last-child { border-right: none; }
+.cs-map-seg.is-active {
+  background: var(--emerald-dim);
+  color: var(--emerald);
+}
+.cs-map-seg.is-hole {
+  background: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(244,63,94,0.12) 5px, rgba(244,63,94,0.12) 10px);
+  color: var(--rose);
+}
+.fp-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.fp-step-card {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-input);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.fp-step-card.is-active {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+}
+.fp-step-card.is-future {
+  opacity: 0.5;
 }
